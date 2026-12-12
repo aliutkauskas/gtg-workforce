@@ -58,7 +58,7 @@ function view(u, col, d) {
       case "hours": case "diary": case "tasks": return inP(u, d.projectId) ? d : null;
       case "pdocs": return inP(u, d.projectId) && d.share ? d : null;
       case "rates": return !u.site && inP(u, d.projectId) ? omit(d, ["pay", "payOt"]) : null;
-      case "invoices": return !u.site && d.clientId === u.clientId ? d : null;
+      case "invoices": return !u.site && d.clientId === u.clientId && d.status !== "draft" ? d : null;
       case "cusers": return d.id === u.cuserId ? d : null;
       default: return null;
     }

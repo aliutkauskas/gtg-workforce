@@ -156,7 +156,7 @@ const diary=[
 {id:'dy-20261211-p1',projectId:'p1',date:'2026-12-11',author:'Rasa Vaitkienė',headcount:3,weather:'Cloudy',temp:-2,work:'Welded columns C4 to C7 in Hall B. Started bracing on grid line 3.',delays:'',incident:'',deliveries:'Steel delivery from Baltic Steelworks at 10:00.',photos:[]},
 {id:'dy-20261210-p1',projectId:'p1',date:'2026-12-10',author:'Rasa Vaitkienė',headcount:3,weather:'Snow',temp:-4,work:'Columns C1 to C3 finished and checked by QC.',delays:'Crane not available until 11:00 because of snow.',incident:'',deliveries:'',photos:[]},
 {id:'dy-20261211-p2',projectId:'p2',date:'2026-12-11',author:'Laura Stankevičienė',headcount:3,weather:'Wind',temp:1,work:'Block 14 side shell fitting, 60% done.',delays:'',incident:'Near miss: unsecured plate moved in the wind. Toolbox talk held at 13:00.',deliveries:'',photos:[]},
-{id:'dy-20261211-p4',projectId:'p4',date:'2026-12-11',author:'Laura Stankevičienė',headcount:3,weather:'Sunny',temp:-1,work:'HEL16: termination done SD05 to SD07, cabling pulled on the fire alarm loop.',delays:'',incident:'',deliveries:'FE180 fire-rated cable delivered, stored in container 2.',photos:[]},
+{id:'dy-20261211-p4',projectId:'p4',date:'2026-12-11',author:'Laura Stankevičienė',headcount:3,weather:'Sunny',temp:-1,work:'Level 1: termination done SD05 to SD07, cabling pulled on the fire alarm loop.',delays:'',incident:'',deliveries:'FE180 fire-rated cable delivered, stored in container 2.',photos:[]},
 {id:'dy-20261210-p3',projectId:'p3',date:'2026-12-10',author:'Laura Stankevičienė',headcount:3,weather:'Cloudy',temp:0,work:'Packing line 2 running both shifts. Training for a new line leader.',delays:'Line 3 stopped 40 min for a belt change.',incident:'',deliveries:'',photos:[]}];
 const clocks=[
 {id:'ck1',workerId:'w1',projectId:'p1',in:'2026-12-12T07:02',inLoc:{lat:54.90672,lng:23.97541,acc:12},out:'',outLoc:null},
@@ -166,22 +166,22 @@ const settings=[{id:'features',clock:true}];
 const tasks=(()=>{const out=[];const ST=['Containment','Cabling','Termination','Testing'];
  const NOTE={Containment:'Tray fixed above the ceiling, fire-stopped at the wall',Cabling:'FE180 cable pulled and labelled',Termination:'Both ends terminated, glands tight',Testing:'IR test 500 V, all readings above 200 MΩ'};
  const W=['Ivan Melnyk','Bohdan Shevchenko'];
- const ph=[['HEL16 smoke dampers','2026-11-02',4,['HEL16-SD01 > HEL16-SD02','HEL16-SD02 > HEL16-SD03','HEL16-SD03 > HEL16-SD04','HEL16-SD04 > HEL16-SD05','HEL16-SD05 > HEL16-SD06','HEL16-SD06 > HEL16-SD07','HEL16-SD07 > HEL16-SD08','HEL16-SD08 > HEL16-SCP'],[4,4,4,4,3,3,2,1]],
-  ['HEL16 fire alarm loop','2026-11-23',4,['HEL16-FAP > HEL16-D01','HEL16-D01 > HEL16-D02','HEL16-D02 > HEL16-D03','HEL16-D03 > HEL16-MCP1','HEL16-MCP1 > HEL16-S01','HEL16-S01 > HEL16-FAP'],[3,2,2,1,0,0]],
-  ['HEL17 smoke dampers','2026-12-14',4,['HEL17-SD01 > HEL17-SD02','HEL17-SD02 > HEL17-SD03','HEL17-SD03 > HEL17-SD04','HEL17-SD04 > HEL17-SD05','HEL17-SD05 > HEL17-SCP'],[1,0,0,0,0]]];
+ const ph=[['Level 1 smoke dampers','2026-11-02',4,['L1-SD01 > L1-SD02','L1-SD02 > L1-SD03','L1-SD03 > L1-SD04','L1-SD04 > L1-SD05','L1-SD05 > L1-SD06','L1-SD06 > L1-SD07','L1-SD07 > L1-SD08','L1-SD08 > L1-SCP'],[4,4,4,4,3,3,2,1]],
+  ['Level 1 fire alarm loop','2026-11-23',4,['L1-FAP > L1-D01','L1-D01 > L1-D02','L1-D02 > L1-D03','L1-D03 > L1-MCP1','L1-MCP1 > L1-S01','L1-S01 > L1-FAP'],[3,2,2,1,0,0]],
+  ['Level 2 smoke dampers','2026-12-14',4,['L2-SD01 > L2-SD02','L2-SD02 > L2-SD03','L2-SD03 > L2-SD04','L2-SD04 > L2-SD05','L2-SD05 > L2-SCP'],[1,0,0,0,0]]];
  let k=0;const add=(d,n)=>{const x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
  ph.forEach(([phase,st,step,L,dn],pi)=>L.forEach((c,i)=>{const [from,to]=c.split(' > ');const start=add(st,i*step),end=add(start,step+2);const done={},log=[];
   ST.slice(0,dn[i]).forEach((s,j)=>{let d=add(start,j*2);if(d>'2026-12-12')d='2026-12-1'+(1+j%2);const by=W[(i+j)%2];const note=(i+j)%3===0?NOTE[s]:'';done[s]={d,at:d+'T1'+(4+j)+':00:00Z',by,note,photo:''};log.push({d,at:d+'T1'+(4+j)+':00:00Z',s,by,note})});
   out.push({id:'cr'+(++k),projectId:'p4',phase,from,to,seq:i+1,start,end,done,log})}));return out})();
 const pd=(id,projectId,title,category,ref,rev,status,date,share)=>({id,projectId,title,category,ref,rev,status,date,share,fileUrl:'',fileName:'',fileType:'',by:'Laura Stankevičienė'});
 const pdocs=[
-pd('pd1','p4','HEL16 smoke damper wiring schematic','Drawings','AEC-E-HEL16-201','C','approved','2026-10-20',true),
-pd('pd2','p4','HEL16 containment layout','Drawings','AEC-E-HEL16-110','B','approved','2026-10-22',true),
-pd('pd3','p4','HEL17 smoke damper wiring schematic','Drawings','AEC-E-HEL17-201','A','issued','2026-12-04',true),
+pd('pd1','p4','Level 1 smoke damper wiring schematic','Drawings','AEC-E-L1-201','C','approved','2026-10-20',true),
+pd('pd2','p4','Level 1 containment layout','Drawings','AEC-E-L1-110','B','approved','2026-10-22',true),
+pd('pd3','p4','Level 2 smoke damper wiring schematic','Drawings','AEC-E-L2-201','A','issued','2026-12-04',true),
 pd('pd4','p4','Cable schedule, fire and smoke systems','Drawings','AEC-E-CS-001','D','issued','2026-12-01',true),
 pd('pd5','p4','RAMS: cable pulling and work at height','RAMS / method statements','GTG-RAMS-052','2','approved','2026-10-28',true),
 pd('pd6','p4','Inspection and test plan, electrical','Quality (ITP, test reports)','GTG-ITP-011','1','approved','2026-10-28',true),
-pd('pd7','p4','IR test sheets HEL16 SD01–SD04','Quality (ITP, test reports)','TR-HEL16-01','1','issued','2026-12-10',true),
+pd('pd7','p4','IR test sheets L1 SD01–SD04','Quality (ITP, test reports)','TR-L1-01','1','issued','2026-12-10',true),
 pd('pd8','p4','Electrician qualification certificates','Certificates','EQ-2026','1','approved','2026-10-15',true),
 pd('pd9','p4','Subcontract and rates','Contract and variations','SC-AEC-2026','1','approved','2026-09-01',false)];
 

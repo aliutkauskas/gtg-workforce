@@ -28,7 +28,12 @@
       localStorage.setItem('gtg-session', JSON.stringify(me.session)); localStorage.setItem('gtg_me', JSON.stringify({ name: me.name, email: me.email }));
       location.hash = ''; location.reload();
     },
-    forgot() { alertBox('Forgotten password', 'Ask your administrator to set a new password for you. They can do it under Logins.') },
+    async forgot(email) {
+      email = String(email || '').trim();
+      if (!email) { alertBox('Forgotten password', 'Type your email address in the Email box first, then press “Forgot password?” again.'); return }
+      try { await api('/api/collections/users/request-password-reset', { method: 'POST', json: { email: email } }) } catch (_) { }
+      alertBox('Check your email', 'If ' + email + ' has a login, we have sent it a link to choose a new password. The link works for 3 days. If nothing arrives in a few minutes, check spam or ask your administrator.');
+    },
     signOut: signOut,
   };
   // Sign-out button in the app.
@@ -97,6 +102,25 @@
     alertBox('Your database is empty', 'Load the sample data to try every feature, or start empty and add your own clients, projects and workers.', [
       ['Start empty', () => sessionStorage.setItem('gtg_nosample', '1')],
       ['Load sample data', async () => { try { await api('/api/gtg/sample', { method: 'POST' }); await loadAll() } catch (x) { alertBox('Could not load', x.message) } }, true]]);
+  }
+
+  // ----- set-password links from emails: /#reset=TOKEN -----
+  const rm = location.hash.match(/^#reset=([\w.\-]+)/);
+  if (rm) {
+    const token = rm[1]; history.replaceState(null, '', location.pathname);
+    const show = () => {
+      const w = document.createElement('div'); w.className = 'srvbox';
+      w.innerHTML = '<form role="dialog" aria-modal="true" aria-labelledby="rst"><h2 id="rst">Choose your password</h2><p>Use at least 10 characters. A short sentence is easy to remember.</p>' +
+        '<label>New password<input name="password" type="password" minlength="10" required autocomplete="new-password"></label><label>New password again<input name="again" type="password" minlength="10" required autocomplete="new-password"></label><p class="srverr" role="alert"></p><div class="srvb"><button class="pri" type="submit">Save password</button></div></form>';
+      document.body.appendChild(w); w.querySelector('input').focus();
+      w.querySelector('form').onsubmit = async ev => {
+        ev.preventDefault(); const f = Object.fromEntries(new FormData(ev.target)); const er = w.querySelector('.srverr');
+        if (f.password !== f.again) { er.textContent = 'The two passwords are different.'; return }
+        try { await api('/api/collections/users/confirm-password-reset', { method: 'POST', json: { token: token, password: f.password, passwordConfirm: f.again } }); w.remove(); alertBox('Password saved', 'Now sign in with your email address and your new password.') }
+        catch (x) { er.textContent = /token/i.test(x.message || '') || x.code === '400' ? 'This link has expired or was already used. Use “Forgot password?” to get a new one.' : x.message }
+      };
+    };
+    if (document.body) show(); else document.addEventListener('DOMContentLoaded', show);
   }
 
   // ----- first run: create the owner account -----

@@ -94,7 +94,8 @@ routerAdd("POST", "/api/gtg/users", (e) => {
   let r = null; if (b.id) r = $app.findRecordById("users", b.id);
   if (me !== "superadmin" && (b.role === "superadmin" || (r && r.getString("role") === "superadmin"))) throw new ForbiddenError("Only the super admin can manage super admin logins");
   if (r && r.id === e.auth.id && (b.role !== me || b.disabled)) throw new BadRequestError("You can't change your own role or disable yourself");
-  if (!r) { r = new Record($app.findCollectionByNameOrId("users")); r.setVerified(true); if (!b.password) throw new BadRequestError("Set a first password") }
+  const isNew = !r;
+  if (!r) { r = new Record($app.findCollectionByNameOrId("users")); r.setVerified(true); if (!b.password && !b.welcome) throw new BadRequestError("Set a first password, or send a welcome email"); if (!b.password) r.setPassword($security.randomString(32)) }
   r.setEmail(String(b.email || "").trim().toLowerCase()); r.set("name", String(b.name || "").trim()); r.set("role", b.role);
   r.set("workerId", b.role === "worker" ? String(b.workerId || "") : "");
   let clientId = "";
@@ -104,7 +105,9 @@ routerAdd("POST", "/api/gtg/users", (e) => {
   r.set("disabled", !!b.disabled);
   if (b.password) { if (String(b.password).length < 10) throw new BadRequestError("Passwords need at least 10 characters"); r.setPassword(String(b.password)) }
   $app.save(r);
-  return e.json(200, { id: r.id });
+  let mailed = false, mailError = "";
+  if (isNew && b.welcome) { try { require(`${__hooks}/gtg_mail.js`).welcome(r); mailed = true } catch (x) { mailError = String(x && x.message || x) } }
+  return e.json(200, { id: r.id, mailed: mailed, mailError: mailError });
 }, $apis.requireAuth("users"));
 
 routerAdd("DELETE", "/api/gtg/users/{id}", (e) => {
@@ -145,3 +148,50 @@ routerAdd("POST", "/api/gtg/sample", (e) => {
   });
   return e.json(200, { ok: true });
 }, $apis.requireAuth("users"));
+
+// ---------- email ----------
+routerAdd("GET", "/api/gtg/mail", (e) => {
+  if (e.auth.getString("role") !== "superadmin") throw new ForbiddenError("Super admin only");
+  const M = require(`${__hooks}/gtg_mail.js`);
+  const s = $app.settings(), r = M.sysGet().data;
+  return e.json(200, { enabled: s.smtp.enabled, host: s.smtp.host, port: s.smtp.port, tls: s.smtp.tls, username: s.smtp.username, hasPassword: !!s.smtp.password,
+    senderAddress: s.meta.senderAddress, senderName: s.meta.senderName, appURL: s.meta.appURL, reminders: r.enabled !== false, log: r.log || [] });
+}, $apis.requireAuth("users"));
+routerAdd("POST", "/api/gtg/mail", (e) => {
+  if (e.auth.getString("role") !== "superadmin") throw new ForbiddenError("Super admin only");
+  const M = require(`${__hooks}/gtg_mail.js`);
+  const b = e.requestInfo().body || {}, s = $app.settings();
+  if (b.host !== undefined) {
+    s.smtp.host = String(b.host || "").trim(); s.smtp.port = parseInt(b.port, 10) || 465; s.smtp.tls = !!b.tls; s.smtp.username = String(b.username || "").trim(); s.smtp.authMethod = "PLAIN";
+    if (b.password) s.smtp.password = String(b.password);
+    s.smtp.enabled = !!b.enabled && !!s.smtp.host && !!s.smtp.password;
+    s.meta.senderAddress = String(b.senderAddress || "").trim(); s.meta.senderName = String(b.senderName || "GTG Workforce").trim();
+    if (b.appURL) s.meta.appURL = String(b.appURL).trim().replace(/\/+$/, "");
+    $app.save(s);
+  }
+  if (b.reminders !== undefined) { const cur = M.sysGet(); M.sysSave(cur, Object.assign({}, cur.data, { enabled: !!b.reminders })) }
+  return e.json(200, { ok: true, enabled: s.smtp.enabled });
+}, $apis.requireAuth("users"));
+routerAdd("POST", "/api/gtg/mail/test", (e) => {
+  if (e.auth.getString("role") !== "superadmin") throw new ForbiddenError("Super admin only");
+  const M = require(`${__hooks}/gtg_mail.js`);
+  try { M.send(e.auth.email(), "GTG Workforce test email", M.shell("Email works", ["This is a test from your GTG Workforce server. Welcome emails, password links and timesheet reminders will look like this."], "Open GTG Workforce", M.appUrl())) }
+  catch (x) { throw new BadRequestError("Sending failed: " + (x && x.message || x)) }
+  return e.json(200, { ok: true, to: e.auth.email() });
+}, $apis.requireAuth("users"));
+routerAdd("POST", "/api/gtg/reminders/run", (e) => {
+  if (e.auth.getString("role") !== "superadmin") throw new ForbiddenError("Super admin only");
+  const M = require(`${__hooks}/gtg_mail.js`);
+  if (!$app.settings().smtp.enabled) throw new BadRequestError("Set up email first");
+  return e.json(200, M.runReminders("manual"));
+}, $apis.requireAuth("users"));
+routerAdd("POST", "/api/gtg/users/{id}/invite", (e) => {
+  const me = e.auth.getString("role"); if (me !== "superadmin" && me !== "admin") throw new ForbiddenError("Admins only");
+  const M = require(`${__hooks}/gtg_mail.js`);
+  const r = $app.findRecordById("users", e.request.pathValue("id"));
+  if (me !== "superadmin" && r.getString("role") === "superadmin") throw new ForbiddenError("Only the super admin can do that");
+  try { M.welcome(r) } catch (x) { throw new BadRequestError(String(x && x.message || x)) }
+  return e.json(200, { ok: true });
+}, $apis.requireAuth("users"));
+// Every hour; sends at 08:00 Vilnius time, once a day.
+cronAdd("gtg_timesheet_reminders", "0 * * * *", () => { require(`${__hooks}/gtg_mail.js`).cronTick() });
