@@ -1,0 +1,49 @@
+# Compose file for the Hostinger Docker Manager (prebuilt image, no build step).
+# Variables come from the project's environment in hPanel: DOMAIN, GTG_SETUP_CODE, ADMIN_IPS.
+services:
+  app:
+    image: ghcr.io/aliutkauskas/gtg-workforce:latest
+    restart: unless-stopped
+    environment:
+      - GTG_SETUP_CODE=${GTG_SETUP_CODE}
+    volumes:
+      - pb_data:/pb/pb_data
+    ports:
+      - "127.0.0.1:8090:8090"
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [app]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - DOMAIN=${DOMAIN}
+      - ADMIN_IPS=${ADMIN_IPS:-127.0.0.1/32}
+    configs:
+      - source: caddyfile
+        target: /etc/caddy/Caddyfile
+    volumes:
+      - caddy_data:/data
+volumes:
+  pb_data:
+  caddy_data:
+configs:
+  caddyfile:
+    content: |
+      {$$DOMAIN} {
+        encode zstd gzip
+        header {
+          Strict-Transport-Security "max-age=31536000"
+          X-Content-Type-Options "nosniff"
+          Referrer-Policy "strict-origin-when-cross-origin"
+          X-Frame-Options "DENY"
+          -Server
+        }
+        @admin {
+          path /_ /_/*
+          not remote_ip {$$ADMIN_IPS}
+        }
+        respond @admin "Not found" 404
+        reverse_proxy app:8090
+      }
