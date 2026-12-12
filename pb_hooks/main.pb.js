@@ -1,0 +1,147 @@
+/// <reference path="../pb_data/types.d.ts" />
+// GTG Workforce API. All data access goes through these routes so the role rules in gtg_lib.js always apply.
+
+// Everything this person may see, grouped by collection.
+routerAdd("GET", "/api/gtg/all", (e) => {
+  const L = require(`${__hooks}/gtg_lib.js`);
+  const u = L.me(e.auth);
+  const out = {}; L.COLS.forEach(c => out[c] = []);
+  $app.findAllRecords("docs").forEach(r => {
+    const col = r.getString("col"); if (!out[col]) return;
+    const v = L.view(u, col, Object.assign(L.parse(r), { id: r.getString("key") }));
+    if (v) out[col].push(v);
+  });
+  return e.json(200, out);
+}, $apis.requireAuth("users"));
+
+routerAdd("GET", "/api/gtg/doc/{col}/{key}", (e) => {
+  const L = require(`${__hooks}/gtg_lib.js`);
+  const col = e.request.pathValue("col"), key = e.request.pathValue("key");
+  const d = L.getDoc(col, key); if (!d) throw new NotFoundError("Not found");
+  const v = L.view(L.me(e.auth), col, Object.assign(d.data, { id: key }));
+  if (!v) throw new NotFoundError("Not found");
+  return e.json(200, v);
+}, $apis.requireAuth("users"));
+
+routerAdd("PUT", "/api/gtg/doc/{col}/{key}", (e) => {
+  const L = require(`${__hooks}/gtg_lib.js`);
+  const col = e.request.pathValue("col"), key = e.request.pathValue("key");
+  if (L.COLS.indexOf(col) < 0) throw new BadRequestError("Unknown collection");
+  const body = e.requestInfo().body || {};
+  const nw = Object.assign({}, body, { id: key });
+  const u = L.me(e.auth), ex = L.getDoc(col, key);
+  const old = ex ? Object.assign(ex.data, { id: key }) : null;
+  if (!L.canWrite(u, col, old, nw)) throw new ForbiddenError("You can't change this.");
+  let rec = ex ? ex.rec : new Record($app.findCollectionByNameOrId("docs"));
+  rec.set("col", col); rec.set("key", key); rec.set("data", L.omit(nw, ["id"]));
+  $app.save(rec);
+  L.broadcast(col, key, false);
+  return e.json(200, { ok: true });
+}, $apis.requireAuth("users"));
+
+routerAdd("DELETE", "/api/gtg/doc/{col}/{key}", (e) => {
+  const L = require(`${__hooks}/gtg_lib.js`);
+  const col = e.request.pathValue("col"), key = e.request.pathValue("key");
+  const ex = L.getDoc(col, key); if (!ex) return e.json(200, { ok: true });
+  if (!L.canWrite(L.me(e.auth), col, Object.assign(ex.data, { id: key }), null)) throw new ForbiddenError("You can't delete this.");
+  $app.delete(ex.rec);
+  L.broadcast(col, key, true);
+  return e.json(200, { ok: true });
+}, $apis.requireAuth("users"));
+
+// Who am I: the session the app uses.
+routerAdd("GET", "/api/gtg/me", (e) => {
+  const a = e.auth, role = a.getString("role");
+  const s = { role: role };
+  if (role === "worker") s.id = a.getString("workerId");
+  if (role === "client") { s.id = a.getString("clientId"); s.u = a.getString("cuserId"); }
+  return e.json(200, { session: s, name: a.getString("name"), email: a.email() });
+}, $apis.requireAuth("users"));
+
+// Change my own password.
+routerAdd("POST", "/api/gtg/password", (e) => {
+  const b = e.requestInfo().body || {};
+  const a = $app.findRecordById("users", e.auth.id);
+  if (!a.validatePassword(String(b.old || ""))) throw new BadRequestError("Your current password is wrong.");
+  if (String(b.password || "").length < 10) throw new BadRequestError("Use at least 10 characters.");
+  a.setPassword(String(b.password)); $app.save(a);
+  return e.json(200, { ok: true });
+}, $apis.requireAuth("users"));
+
+// Image and file links (/_blob/<id>) work in <img> tags: the sign-in cookie is checked, then the file is served.
+routerAdd("GET", "/_blob/{id}", (e) => {
+  const m = (e.request.header.get("Cookie") || "").match(/(?:^|;\s*)gtg_t=([^;]+)/);
+  if (!m) throw new UnauthorizedError("Sign in first");
+  let a; try { a = $app.findAuthRecordByToken(decodeURIComponent(m[1]), "auth") } catch (_) { throw new UnauthorizedError("Sign in again") }
+  if (a.getBool("disabled")) throw new UnauthorizedError("Account disabled");
+  let f; try { f = $app.findRecordById("files", e.request.pathValue("id")) } catch (_) { throw new NotFoundError("File not found") }
+  return e.redirect(302, "/api/files/files/" + f.id + "/" + f.getString("file") + "?token=" + a.newFileToken());
+});
+
+// Logins admin (super admin and admin).
+routerAdd("GET", "/api/gtg/users", (e) => {
+  const role = e.auth.getString("role"); if (role !== "superadmin" && role !== "admin") throw new ForbiddenError("Admins only");
+  const out = $app.findAllRecords("users").map(r => ({ id: r.id, email: r.email(), name: r.getString("name"), role: r.getString("role"), workerId: r.getString("workerId"), cuserId: r.getString("cuserId"), clientId: r.getString("clientId"), disabled: r.getBool("disabled"), created: r.getString("created") }));
+  return e.json(200, out);
+}, $apis.requireAuth("users"));
+
+routerAdd("POST", "/api/gtg/users", (e) => {
+  const L = require(`${__hooks}/gtg_lib.js`);
+  const me = e.auth.getString("role"); if (me !== "superadmin" && me !== "admin") throw new ForbiddenError("Admins only");
+  const b = e.requestInfo().body || {};
+  const ROLES = ["superadmin", "admin", "manager", "accountant", "client", "worker"];
+  if (ROLES.indexOf(b.role) < 0) throw new BadRequestError("Choose a role");
+  let r = null; if (b.id) r = $app.findRecordById("users", b.id);
+  if (me !== "superadmin" && (b.role === "superadmin" || (r && r.getString("role") === "superadmin"))) throw new ForbiddenError("Only the super admin can manage super admin logins");
+  if (r && r.id === e.auth.id && (b.role !== me || b.disabled)) throw new BadRequestError("You can't change your own role or disable yourself");
+  if (!r) { r = new Record($app.findCollectionByNameOrId("users")); r.setVerified(true); if (!b.password) throw new BadRequestError("Set a first password") }
+  r.setEmail(String(b.email || "").trim().toLowerCase()); r.set("name", String(b.name || "").trim()); r.set("role", b.role);
+  r.set("workerId", b.role === "worker" ? String(b.workerId || "") : "");
+  let clientId = "";
+  if (b.role === "client") { const cu = L.getDoc("cusers", String(b.cuserId || "")); if (!cu) throw new BadRequestError("Choose the client user"); clientId = cu.data.clientId || "" }
+  if (b.role === "worker" && !L.getDoc("workers", String(b.workerId || ""))) throw new BadRequestError("Choose the worker");
+  r.set("cuserId", b.role === "client" ? String(b.cuserId || "") : ""); r.set("clientId", clientId);
+  r.set("disabled", !!b.disabled);
+  if (b.password) { if (String(b.password).length < 10) throw new BadRequestError("Passwords need at least 10 characters"); r.setPassword(String(b.password)) }
+  $app.save(r);
+  return e.json(200, { id: r.id });
+}, $apis.requireAuth("users"));
+
+routerAdd("DELETE", "/api/gtg/users/{id}", (e) => {
+  const me = e.auth.getString("role"); if (me !== "superadmin" && me !== "admin") throw new ForbiddenError("Admins only");
+  const r = $app.findRecordById("users", e.request.pathValue("id"));
+  if (r.id === e.auth.id) throw new BadRequestError("You can't delete yourself");
+  if (me !== "superadmin" && r.getString("role") === "superadmin") throw new ForbiddenError("Only the super admin can do that");
+  $app.delete(r);
+  return e.json(200, { ok: true });
+}, $apis.requireAuth("users"));
+
+// First run: create the super admin with the setup code printed by install.sh.
+routerAdd("GET", "/api/gtg/setup", (e) => {
+  let n = 0; try { n = $app.countRecords("users") } catch (_) {}
+  return e.json(200, { needed: n === 0 });
+});
+routerAdd("POST", "/api/gtg/setup", (e) => {
+  let n = 0; try { n = $app.countRecords("users") } catch (_) {}
+  if (n > 0) throw new BadRequestError("Already set up");
+  const b = e.requestInfo().body || {}, code = $os.getenv("GTG_SETUP_CODE");
+  if (!code || String(b.code || "") !== code) throw new ForbiddenError("The setup code is wrong");
+  if (String(b.password || "").length < 10) throw new BadRequestError("Use at least 10 characters");
+  const r = new Record($app.findCollectionByNameOrId("users"));
+  r.setEmail(String(b.email || "").trim().toLowerCase()); r.setPassword(String(b.password)); r.setVerified(true);
+  r.set("name", String(b.name || "Owner")); r.set("role", "superadmin"); r.set("disabled", false);
+  $app.save(r);
+  return e.json(200, { ok: true });
+});
+
+// Super admin: load the sample data into an empty database (for training and trying things).
+routerAdd("POST", "/api/gtg/sample", (e) => {
+  if (e.auth.getString("role") !== "superadmin") throw new ForbiddenError("Super admin only");
+  if ($app.countRecords("docs") > 0) throw new BadRequestError("The database already has data");
+  const makeSeed = require(`${__hooks}/seed.js`);
+  const s = makeSeed(), col = $app.findCollectionByNameOrId("docs");
+  $app.runInTransaction((tx) => {
+    Object.keys(s).forEach(c => (s[c] || []).forEach(d => { const r = new Record(col); r.set("col", c); r.set("key", d.id); const x = Object.assign({}, d); delete x.id; r.set("data", x); tx.save(r) }));
+  });
+  return e.json(200, { ok: true });
+}, $apis.requireAuth("users"));

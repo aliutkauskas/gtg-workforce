@@ -1,0 +1,17 @@
+{$DOMAIN} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Frame-Options "DENY"
+		-Server
+	}
+	# The database admin panel is closed to the internet. Open it over SSH, or add your office IP to ADMIN_IPS in .env.
+	@admin {
+		path /_ /_/*
+		not remote_ip {$ADMIN_IPS}
+	}
+	respond @admin "Not found" 404
+	reverse_proxy app:8090
+}

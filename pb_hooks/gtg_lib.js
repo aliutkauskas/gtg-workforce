@@ -1,0 +1,102 @@
+// GTG Workforce: who may read and write which documents.
+// Every document lives in the "docs" collection as {col, key, data}.
+const STAFF = ["superadmin", "admin", "manager", "accountant"];
+const BUDGET = ["contractValue", "targetMargin", "bWages", "bCars", "bHousing", "bFlights", "bOther"];
+const COLS = ["settings","clients","projects","workers","hours","cars","houses","stays","flights","docs","invoices","costs","payslips","rates","templates","requests","cusers","tools","diary","clocks","tasks","pdocs"];
+
+function parse(rec) { try { return JSON.parse(rec.getString("data") || "{}") } catch (_) { return {} } }
+function getDoc(col, key) {
+  try { const r = $app.findFirstRecordByFilter("docs", "col = {:c} && key = {:k}", { c: col, k: key }); return { rec: r, data: parse(r) } } catch (_) { return null }
+}
+function listCol(col) { return $app.findRecordsByFilter("docs", "col = {:c}", "", 0, 0, { c: col }).map(r => Object.assign(parse(r), { id: r.getString("key") })) }
+function omit(o, keys) { const x = Object.assign({}, o); keys.forEach(k => delete x[k]); return x }
+function canon(v) { if (Array.isArray(v)) return "[" + v.map(canon).join(",") + "]"; if (v && typeof v === "object") return "{" + Object.keys(v).sort().map(k => JSON.stringify(k) + ":" + canon(v[k])).join(",") + "}"; return JSON.stringify(v) }
+function pick(o, keys) { const x = {}; keys.forEach(k => { if (o[k] !== undefined) x[k] = o[k] }); return x }
+
+// Who is asking: role plus the worker / client-user links on the login.
+function me(auth) {
+  const u = { id: auth.id, role: auth.getString("role"), name: auth.getString("name"), workerId: auth.getString("workerId"), cuserId: auth.getString("cuserId") };
+  if (u.role === "worker") {
+    const w = getDoc("workers", u.workerId); u.pid = w ? w.data.projectId : "";
+    u.houses = listCol("stays").filter(s => s.workerId === u.workerId).map(s => s.houseId);
+  }
+  if (u.role === "client") {
+    const c = getDoc("cusers", u.cuserId); u.cu = c ? Object.assign(c.data, { id: u.cuserId }) : null;
+    const cid = u.cu ? u.cu.clientId : "__none__", ids = (u.cu && u.cu.projectIds) || [];
+    u.clientId = cid;
+    u.P = listCol("projects").filter(p => p.clientId === cid && (!ids.length || ids.indexOf(p.id) >= 0)).map(p => p.id);
+    u.site = !u.cu || u.cu.role === "site";
+  }
+  return u;
+}
+const inP = (u, pid) => u.P.indexOf(pid) >= 0;
+
+// What this person can see of one document (null = nothing).
+function view(u, col, d) {
+  if (STAFF.indexOf(u.role) >= 0) return d;
+  if (u.role === "worker") {
+    const own = d.workerId === u.workerId;
+    switch (col) {
+      case "settings": return /^close-/.test(d.id) ? null : d;
+      case "projects": return omit(d, BUDGET);
+      case "clients": return pick(d, ["id", "name", "type"]);
+      case "workers": return d.id === u.workerId ? d : null;
+      case "hours": case "flights": case "docs": case "payslips": case "requests": case "clocks": case "stays": case "cars": case "tools": return own ? d : null;
+      case "houses": return u.houses.indexOf(d.id) >= 0 ? omit(d, ["rent", "landlord"]) : null;
+      case "rates": return own ? omit(d, ["bill", "billOt"]) : null;
+      case "templates": return d;
+      case "tasks": return d.projectId === u.pid ? d : null;
+      default: return null;
+    }
+  }
+  if (u.role === "client") {
+    switch (col) {
+      case "settings": return /^close-/.test(d.id) ? null : d;
+      case "clients": return d.id === u.clientId ? d : null;
+      case "projects": return inP(u, d.id) ? omit(d, BUDGET) : null;
+      case "workers": return inP(u, d.projectId) ? pick(d, ["id", "first", "last", "position", "nat", "projectId", "status", "start", "kind"]) : null;
+      case "hours": case "diary": case "tasks": return inP(u, d.projectId) ? d : null;
+      case "pdocs": return inP(u, d.projectId) && d.share ? d : null;
+      case "rates": return !u.site && inP(u, d.projectId) ? omit(d, ["pay", "payOt"]) : null;
+      case "invoices": return !u.site && d.clientId === u.clientId ? d : null;
+      case "cusers": return d.id === u.cuserId ? d : null;
+      default: return null;
+    }
+  }
+  return null;
+}
+
+// May this person write (or delete, when nw is null) this document?
+function canWrite(u, col, old, nw) {
+  if (STAFF.indexOf(u.role) >= 0) {
+    if (col === "settings" && (old || nw || {}).id === "permissions") return u.role === "superadmin";
+    return true;
+  }
+  const both = [old, nw].filter(Boolean);
+  if (u.role === "worker") {
+    const own = both.every(d => d.workerId === u.workerId);
+    if (col === "hours") return own && (!old || old.status !== "approved") && (!nw || nw.status === "pending");
+    if (col === "docs") {
+      if (own && !old && nw && nw.type === "Signed agreement" && nw.requestId) { const q = getDoc("requests", nw.requestId); return !!q && q.data.workerId === u.workerId && q.data.status === "signed" }
+      return own && (!old || old.status !== "approved") && (!nw || ["pending", undefined].indexOf(nw.status) >= 0);
+    }
+    if (col === "clocks") return own;
+    if (col === "requests") return own && !!old && !!nw && ["submitted", "signed"].indexOf(nw.status) >= 0 && old.status !== "approved";
+    if (col === "tasks") return !!old && !!nw && old.projectId === u.pid && nw.projectId === u.pid && canon(omit(old, ["done", "log"])) === canon(omit(nw, ["done", "log"]));
+    return false;
+  }
+  if (u.role === "client") {
+    if (col === "hours") return !!old && !!nw && both.every(d => inP(u, d.projectId)) && old.workerId === nw.workerId && canon(omit(old, ["status", "approvedBy", "approvedAt", "note", "reason"])) === canon(omit(nw, ["status", "approvedBy", "approvedAt", "note", "reason"]));
+    if (col === "diary") return both.every(d => inP(u, d.projectId));
+    return false;
+  }
+  return false;
+}
+
+function broadcast(col, key, del) {
+  const msg = new SubscriptionMessage({ name: "gtg", data: JSON.stringify({ col: col, key: key, del: !!del }) });
+  const clients = $app.subscriptionsBroker().clients();
+  for (let id in clients) { if (clients[id].hasSubscription("gtg")) clients[id].send(msg) }
+}
+
+module.exports = { STAFF, COLS, parse, getDoc, listCol, me, view, canWrite, broadcast, omit };

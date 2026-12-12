@@ -1,0 +1,190 @@
+function makeSeed(){
+let s=7;const rnd=()=>{s=(s*16807)%2147483647;return (s-1)/2147483646};
+const clients=[
+{id:'c1',type:'subcontracting',name:'Baltic Steelworks UAB',code:'305112233',vat:'LT100012345617',address:'Pramonės pr. 16, Kaunas',contact:'Rimantas Jonaitis',email:'r.jonaitis@balticsteel.example',phone:'+370 600 11223'},
+{id:'c2',type:'recruitment',name:'Nordic Shipyard UAB',code:'302998877',vat:'LT100098765412',address:'Minijos g. 180, Klaipėda',contact:'Ingrida Petrauskienė',email:'i.petrauskiene@nordicship.example',phone:'+370 600 44556'},
+{id:'c3',type:'recruitment',name:'Vilnius Agro Foods UAB',code:'304556677',vat:'LT100055566713',address:'Ukmergės g. 280, Vilnius',contact:'Darius Kazlauskas',email:'d.kazlauskas@agrofoods.example',phone:'+370 600 77889'},
+{id:'c4',type:'subcontracting',name:'Amber Energy Construct UAB',code:'306667788',vat:'LT100066677719',address:'Tilžės g. 140, Šiauliai',contact:'Agnė Vaitkutė',email:'a.vaitkute@amberenergy.example',phone:'+370 600 99001'}];
+const projects=[
+{id:'p1',contractValue:100000,targetMargin:25,bWages:55000,bCars:5000,bHousing:4500,bFlights:1500,bOther:1000,name:'Steel frame welding',clientId:'c1',site:'Kaunas FEZ, Hall B',rate:24.5,otRate:30,start:'2026-09-01',end:'2027-03-31',status:'active',type:'recruitment'},
+{id:'p2',contractValue:120000,targetMargin:22,bWages:85000,bCars:12000,bHousing:9000,bFlights:5000,bOther:1500,name:'Hull block assembly',clientId:'c2',site:'Klaipėda, Dock 3',rate:27,otRate:34,start:'2026-08-15',end:'2027-06-30',status:'active'},
+{id:'p3',contractValue:28000,targetMargin:20,bWages:26000,bCars:2000,bHousing:3500,bFlights:1000,bOther:500,name:'Packing line staffing',clientId:'c3',site:'Vilnius, Ukmergės g. 280',rate:18.5,otRate:23,start:'2026-10-01',end:'2027-01-31',status:'active'},
+{id:'p4',contractValue:75000,targetMargin:20,bWages:42000,bCars:4500,bHousing:3000,bFlights:1200,bOther:1000,name:'Fire and smoke control electrics',stages:['Containment','Cabling','Termination','Testing'],clientId:'c4',site:'Kuršėnai, Šiauliai district',rate:22,otRate:27.5,start:'2026-09-15',end:'2027-02-28',status:'active'},
+{id:'p5',contractValue:60000,targetMargin:22,bWages:40000,bCars:3000,bHousing:3000,bFlights:2000,bOther:1000,name:'Warehouse fit-out',clientId:'c1',site:'Kaunas, Veiverių g. 150',rate:21,otRate:26,start:'2027-01-11',end:'2027-04-30',status:'planned',type:'recruitment'}];
+const W=[
+['w1','Tomas','Petrauskas','Welder','Lithuania','p1',14.5],
+['w2','Oleksandr','Kovalenko','Welder','Ukraine','p1',14],
+['w3','Rajesh','Kumar','Pipe fitter','India','p2',15],
+['w4','Mark','Dela Cruz','Shipfitter','Philippines','p2',15],
+['w5','Andrius','Navickas','Forklift operator','Lithuania','p3',11.5],
+['w6','Dilnoza','Karimova','Packer','Uzbekistan','p3',10.5],
+['w7','Ivan','Melnyk','Electrician','Ukraine','p4',14],
+['w8','Sanjay','Patel','Solar installer','India','p4',12.5],
+['w9','Joel','Santos','Shipfitter','Philippines','p2',15],
+['w10','Greta','Mikalajūnaitė','Quality controller','Lithuania','p3',12],
+['w11','Bohdan','Shevchenko','Electrician','Ukraine','p4',14],
+['w12','Aziz','Rakhimov','Welder','Uzbekistan','p1',13.5]];
+const workers=W.map(([id,first,last,position,nat,projectId,wage],i)=>({id,first,last,position,nat,projectId,wage,status:'active',start:['2026-09-01','2026-09-08','2026-08-17','2026-08-17','2026-10-01','2026-10-05','2026-09-15','2026-09-21','2026-09-01','2026-10-01','2026-09-15','2026-09-08'][i],phone:'+370 6'+String(10000000+i*7351).slice(1),email:(first+'.'+last).toLowerCase().replace(/[^a-z.]/g,'')+'@mail.example'}));
+workers.forEach(w=>{w.taxProfile=['w3','w7','w11'].includes(w.id)?'sub':['w2','w9'].includes(w.id)?'fin':'a1';if(w.taxProfile==='fin')w.finTaxRate=25});
+const cars=[
+{id:'car1',plate:'LKM 482',model:'VW Transporter T6.1',year:2022,workerId:'w1',insurance:'2027-03-14',inspection:'2027-08-01',mileage:84210,monthly:690},
+{id:'car2',plate:'JHT 117',model:'Ford Transit Custom',year:2021,workerId:'w3',insurance:'2026-12-28',inspection:'2027-05-19',mileage:112400,monthly:640},
+{id:'car3',plate:'MBS 905',model:'Toyota Proace',year:2023,workerId:'w7',insurance:'2027-06-30',inspection:'2026-12-20',mileage:51300,monthly:720},
+{id:'car4',plate:'KRA 336',model:'Škoda Octavia Combi',year:2020,workerId:'w5',insurance:'2027-02-02',inspection:'2027-02-02',mileage:168900,monthly:410},
+{id:'car5',plate:'NFE 721',model:'Renault Trafic',year:2022,workerId:'w9',insurance:'2027-04-11',inspection:'2027-09-30',mileage:77800,monthly:650},
+{id:'car6',plate:'GDA 058',model:'Dacia Dokker',year:2019,workerId:'',insurance:'2027-01-09',inspection:'2026-11-30',mileage:201450,monthly:290}];
+const houses=[
+{id:'hs1',name:'Kaunas apartment',address:'Savanorių pr. 120-4, Kaunas',beds:4,rent:900,landlord:'Kauno Nuoma UAB'},
+{id:'hs2',name:'Klaipėda house',address:'Taikos pr. 45-12, Klaipėda',beds:6,rent:1150,landlord:'J. Rimkus (private)'},
+{id:'hs3',name:'Vilnius apartment',address:'Ukmergės g. 210-8, Vilnius',beds:3,rent:850,landlord:'Sostinės Būstas UAB'},
+{id:'hs4',name:'Šiauliai apartment',address:'Tilžės g. 60-3, Šiauliai',beds:4,rent:700,landlord:'V. Paulauskienė (private)'}];
+const stays=[
+{id:'st1',workerId:'w2',houseId:'hs1',checkIn:'2026-09-07',checkOut:'',deduction:150},
+{id:'st2',workerId:'w12',houseId:'hs1',checkIn:'2026-09-07',checkOut:'',deduction:150},
+{id:'st3',workerId:'w3',houseId:'hs2',checkIn:'2026-08-16',checkOut:'',deduction:150},
+{id:'st4',workerId:'w4',houseId:'hs2',checkIn:'2026-08-16',checkOut:'2026-12-19',deduction:150},
+{id:'st5',workerId:'w9',houseId:'hs2',checkIn:'2026-08-31',checkOut:'',deduction:150},
+{id:'st6',workerId:'w6',houseId:'hs3',checkIn:'2026-10-04',checkOut:'',deduction:120},
+{id:'st7',workerId:'w7',houseId:'hs4',checkIn:'2026-09-14',checkOut:'',deduction:120},
+{id:'st8',workerId:'w8',houseId:'hs4',checkIn:'2026-09-20',checkOut:'',deduction:120},
+{id:'st9',workerId:'w11',houseId:'hs4',checkIn:'2026-09-14',checkOut:'',deduction:120},
+{id:'st10',workerId:'w8',houseId:'hs1',checkIn:'2026-09-14',checkOut:'2026-09-20',deduction:0},
+{id:'st11',workerId:'w4',houseId:'hs2',checkIn:'2027-01-05',checkOut:'',deduction:150}];
+const flights=[
+{id:'f1',workerId:'w3',from:'DEL Delhi',to:'VNO Vilnius',date:'2026-08-15',airline:'Turkish Airlines',ref:'TK7QX2',cost:612,billTo:'company',paid:true},
+{id:'f2',workerId:'w4',from:'MNL Manila',to:'VNO Vilnius',date:'2026-08-15',airline:'Qatar Airways',ref:'QR4LM9',cost:845,billTo:'client',paid:true},
+{id:'f3',workerId:'w9',from:'MNL Manila',to:'VNO Vilnius',date:'2026-08-30',airline:'Qatar Airways',ref:'QR8PZ1',cost:798,billTo:'client',paid:true},
+{id:'f4',workerId:'w6',from:'TAS Tashkent',to:'RIX Riga',date:'2026-10-03',airline:'Uzbekistan Airways',ref:'HY2KD7',cost:389,billTo:'company',paid:true},
+{id:'f5',workerId:'w12',from:'TAS Tashkent',to:'RIX Riga',date:'2026-09-06',airline:'Uzbekistan Airways',ref:'HY9RT3',cost:402,billTo:'company',paid:true},
+{id:'f6',workerId:'w8',from:'BOM Mumbai',to:'VNO Vilnius',date:'2026-09-13',airline:'LOT Polish Airlines',ref:'LO5WB8',cost:574,billTo:'company',paid:true},
+{id:'f7',workerId:'w4',from:'VNO Vilnius',to:'MNL Manila',date:'2026-12-19',airline:'Qatar Airways',ref:'QR6GH4',cost:910,billTo:'client',paid:false},
+{id:'f8',workerId:'w4',from:'MNL Manila',to:'VNO Vilnius',date:'2027-01-04',airline:'Qatar Airways',ref:'QR6GH4',cost:0,billTo:'client',paid:false},
+{id:'f9',workerId:'w3',from:'VNO Vilnius',to:'DEL Delhi',date:'2026-12-22',airline:'Turkish Airlines',ref:'TK3NV5',cost:688,billTo:'company',paid:false},
+{id:'f10',workerId:'w3',from:'DEL Delhi',to:'VNO Vilnius',date:'2027-01-08',airline:'Turkish Airlines',ref:'TK3NV5',cost:0,billTo:'company',paid:false}];
+const mkTicket=(f,w)=>{const x=s=>String(s).replace(/[<>&"]/g,'');const svg=`<svg xmlns='http://www.w3.org/2000/svg' width='800' height='420' viewBox='0 0 800 420' font-family='Arial,sans-serif'><rect width='800' height='420' rx='18' fill='#fff' stroke='#d6d3cc' stroke-width='2'/><rect width='800' height='70' rx='18' fill='#11131a'/><rect y='52' width='800' height='18' fill='#11131a'/><text x='32' y='45' fill='#fff' font-size='24' font-weight='700'>E-TICKET · ITINERARY RECEIPT</text><text x='768' y='45' fill='#ff5a1f' font-size='20' font-weight='700' text-anchor='end'>${x(f.ref)}</text><text x='32' y='115' fill='#6a6f7c' font-size='15'>PASSENGER</text><text x='32' y='142' fill='#11131a' font-size='24' font-weight='700'>${x((w.last+' / '+w.first).toUpperCase())}</text><text x='32' y='200' fill='#6a6f7c' font-size='15'>FROM</text><text x='32' y='236' fill='#11131a' font-size='34' font-weight='700'>${x(f.from)}</text><text x='430' y='200' fill='#6a6f7c' font-size='15'>TO</text><text x='430' y='236' fill='#11131a' font-size='34' font-weight='700'>${x(f.to)}</text><text x='32' y='300' fill='#6a6f7c' font-size='15'>DATE</text><text x='32' y='328' fill='#11131a' font-size='22' font-weight='700'>${x(f.date)}</text><text x='260' y='300' fill='#6a6f7c' font-size='15'>CARRIER</text><text x='260' y='328' fill='#11131a' font-size='22' font-weight='700'>${x(f.airline)}</text><text x='560' y='300' fill='#6a6f7c' font-size='15'>BAGGAGE</text><text x='560' y='328' fill='#11131a' font-size='22' font-weight='700'>1 x 23 kg</text><text x='32' y='392' fill='#6a6f7c' font-size='13'>Sample ticket for the GTG beta. Check in online 24 h before departure and bring your passport.</text></svg>`;return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)};
+
+const docs=[
+['w1','Driving licence B','Driving licence','2031-05-12','approved'],
+['w2','Passport','ID document','2029-02-18','approved'],
+['w2','Temporary residence permit','Residence permit','2026-12-30','approved'],
+['w2','Welding certificate EN ISO 9606-1','Certificate','2027-04-02','approved'],
+['w3','Passport','ID document','2030-07-01','approved'],
+['w3','National D visa (work)','Visa / work permit','2027-02-14','approved'],
+['w4','Passport','ID document','2028-11-22','approved'],
+['w4','Work permit','Visa / work permit','2026-12-24','pending'],
+['w5','Forklift operator licence','Certificate','2026-12-31','approved'],
+['w6','Passport','ID document','2031-03-30','approved'],
+['w6','Medical certificate','Medical','2026-12-02','approved'],
+['w7','Electrical safety qualification (ESA)','Certificate','2027-09-15','approved'],
+['w7','Temporary residence permit','Residence permit','2027-09-14','approved'],
+['w8','Passport','ID document','2029-10-10','approved'],
+['w8','Working at height training','Certificate','2027-01-20','pending'],
+['w9','Passport','ID document','2030-01-25','approved'],
+['w10','Medical certificate','Medical','2027-06-01','approved'],
+['w11','Electrical safety qualification (ESA)','Certificate','2027-03-03','pending'],
+['w12','Passport','ID document','2028-06-06','approved'],
+['w12','Welding certificate EN ISO 9606-1','Certificate','2026-11-28','rejected']].map((d,i)=>({id:'d'+(i+1),workerId:d[0],title:d[1],type:d[2],expires:d[3],status:d[4],uploaded:'2026-'+(d[4]==='pending'?'12-0'+(3+i%5):'10-1'+(i%9))}));
+const hours=[];const shift={p1:['07:00','15:30'],p2:['07:00','15:30'],p3:['08:00','16:30'],p4:['08:00','16:30']};
+const pad=n=>String(n).padStart(2,'0');
+[1,2,3,4,7,8,9,10,11].forEach(day=>{workers.forEach(w=>{
+ const ot=rnd()<0.22?(rnd()<0.5?1:2):0;const [a,b]=shift[w.projectId];const endH=+b.slice(0,2)+ot;
+ let status=day<=4?'approved':'pending';let note='';
+ const sub=['w3','w7','w11'].includes(w.id);const fr=sub?0:(rnd()<0.12?0.5:1);hours.push(sub?{id:'h-202612'+pad(day)+'-'+w.id,workerId:w.id,projectId:w.projectId,date:'2026-12-'+pad(day),start:a,end:pad(endH)+b.slice(2),hours:8+ot,ot,status,note}:{id:'h-202612'+pad(day)+'-'+w.id,workerId:w.id,projectId:w.projectId,date:'2026-12-'+pad(day),start:'',end:'',dayFrac:fr,hours:fr*8,ot:0,status,note});
+})});
+
+const homes={Lithuania:'',Ukraine:'vul. Shevchenka 14, kv. 7, Lviv, Ukraine',India:'12 MG Road, Pune 411001, India',Philippines:'45 Rizal St., Cebu City 6000, Philippines',Uzbekistan:'Amir Temur ko\'chasi 88, Tashkent, Uzbekistan'};
+const permit={Lithuania:'EU / EEA citizen',Ukraine:'Temporary residence permit (TRP)',India:'National D visa',Philippines:'Work permit',Uzbekistan:'Temporary residence permit (TRP)'};
+workers.forEach((w,i)=>{const st=stays.find(x=>x.workerId===w.id&&!x.checkOut);const h=st?houses.find(x=>x.id===st.houseId):null;const lt=w.nat==='Lithuania';
+ Object.assign(w,{kind:['w3','w7','w11'].includes(w.id)?'subcontractor':'employee',dob:(1978+i*2)+'-0'+(1+i%9)+'-1'+(i%9),personalCode:lt?'3'+(78+i*2)+'0'+(1+i%9)+'1'+(i%9)+'0'+(100+i*7):'',passportNo:(w.nat.slice(0,2).toUpperCase())+String(4821930+i*13791).slice(0,7),passportExpiry:2027+(i%5)+'-0'+(1+(i*5)%9)+'-15',permitType:permit[w.nat],permitNo:lt?'':'LT'+String(900120+i*311),permitExpiry:lt?'':(w.id==='w2'?'2026-12-30':w.id==='w4'?'2026-12-24':2027+(i%2)+'-0'+(2+i%7)+'-20'),homeAddress:lt?'':homes[w.nat],ltAddress:h?h.address:(['Žalgirio g. 12-5, Kaunas','Laisvės al. 40-2, Kaunas','Kalvarijų g. 98-14, Vilnius'][i%3]),emergencyName:['Rasa Petrauskienė','Olena Kovalenko','Priya Kumar','Ana Dela Cruz','Jūratė Navickienė','Bakhrom Karimov','Iryna Melnyk','Meera Patel','Liza Santos','Paulius Mikalajūnas','Nadia Shevchenko','Malika Rakhimova'][i],emergencyPhone:'+'+(lt?'370 6':'38 0')+String(1234567+i*1111).slice(0,7),contractType:lt?'Employment contract':'Fixed-term contract',iban:'LT'+String(12+i)+' 7300 0101 '+String(2345+i*91).padStart(4,'0')+' '+String(6789+i*37).padStart(4,'0'),bank:['Swedbank','SEB','Luminor','Revolut'][i%4],licence:['B','B, C','B','B','B, forklift','—','B','B','B, C, CE','B','B','—'][i],skills:['MIG/MAG welding','MIG/MAG welding','Pipe fitting, TIG','Ship fitting','Forklift','Packing','Electrical installation','Solar panels, working at height','Ship fitting','Quality control','Electrical installation','TIG welding'][i],sizes:['L / 44','XL / 45','M / 42','M / 41','L / 43','S / 38','L / 44','M / 42','M / 41','S / 38','XL / 45','L / 43'][i]})});
+Object.assign(clients[0],{contactRole:'Production manager',siteAddress:'Kaunas FEZ, Hall B',approver:'Rimantas Jonaitis',approverEmail:'r.jonaitis@balticsteel.example',billingEmail:'invoices@balticsteel.example',terms:30,contractNo:'GTG-FC-2026/014',contractStart:'2026-08-20',contractEnd:'2027-08-19'});
+Object.assign(clients[1],{contactRole:'HR director',siteAddress:'Minijos g. 180, Dock 3',approver:'Tomas Stankus',approverEmail:'t.stankus@nordicship.example',billingEmail:'ap@nordicship.example',terms:45,contractNo:'GTG-FC-2026/009',contractStart:'2026-08-01',contractEnd:'2027-07-31'});
+Object.assign(clients[2],{contactRole:'Operations manager',siteAddress:'Ukmergės g. 280, Vilnius',approver:'Darius Kazlauskas',approverEmail:'d.kazlauskas@agrofoods.example',billingEmail:'buhalterija@agrofoods.example',terms:30,contractNo:'GTG-FC-2026/021',contractStart:'2026-09-25',contractEnd:'2027-01-31'});
+Object.assign(clients[3],{contactRole:'Site manager',siteAddress:'Kuršėnai solar park',approver:'Agnė Vaitkutė',approverEmail:'a.vaitkute@amberenergy.example',billingEmail:'finance@amberenergy.example',terms:14,contractNo:'GTG-FC-2026/017',contractStart:'2026-09-10',contractEnd:'2027-03-01'});
+const templates=[
+{id:'tpl-passport',name:'Passport copy',kind:'upload',docType:'ID document',needsExpiry:true,trigger:'onboard',desc:'Photo of the page with your photo and details. All corners visible.',body:''},
+{id:'tpl-trp',name:'Residence permit or visa',kind:'upload',docType:'Residence permit',needsExpiry:true,trigger:'onboard',desc:'Both sides of the card, or the visa page.',body:''},
+{id:'tpl-vca',name:'VCA safety certificate',kind:'upload',docType:'Certificate',needsExpiry:true,trigger:'',desc:'Your VCA Basic or VOL-VCA certificate. Required on site.',body:''},
+{id:'tpl-medical',name:'Medical check certificate',kind:'upload',docType:'Medical',needsExpiry:true,trigger:'',desc:'Valid occupational health check.',body:''},
+{id:'tpl-car',name:'Vehicle handover agreement',kind:'sign',docType:'Signed agreement',needsExpiry:false,trigger:'car',desc:'Please read and sign before you drive the car.',body:"VEHICLE HANDOVER AGREEMENT\n\nDate: {date}\nCompany: GTG Global Engineering (\"the Company\")\nEmployee: {worker}, {position}\n\n1. The Company hands over the vehicle {car}, registration plate {plate}, for work use on the project {project}.\n2. The employee confirms the vehicle was received clean, with no new damage, with documents, keys and a fuel card.\n3. The vehicle may only be used for work trips and travel between accommodation and site. Private use needs written permission.\n4. The employee must follow traffic rules. Fines received while the vehicle is in their use are paid by the employee.\n5. Any accident or damage must be reported to HR the same day, with photos.\n6. Damage caused by gross negligence or by driving under the influence may be deducted from salary, as Lithuanian labour law allows.\n7. The vehicle must be returned on request or when employment ends, in the same condition apart from normal wear."},
+{id:'tpl-house',name:'Accommodation rules',kind:'sign',docType:'Signed agreement',needsExpiry:false,trigger:'housing',desc:'Please read and sign on check-in.',body:"ACCOMMODATION RULES\n\nDate: {date}\nEmployee: {worker}\nAddress: {address}\n\n1. The accommodation is provided by the Company for the time of the assignment. The monthly deduction from salary is {deduction}.\n2. Keep the rooms clean. Shared areas are cleaned on a weekly rota.\n3. No smoking inside. No guests staying overnight without permission from HR.\n4. Quiet hours are 22:00 to 07:00.\n5. Report any damage or repairs needed to HR straight away.\n6. On check-out the room is inspected. Damage beyond normal wear may be deducted from salary.\n7. Keys must be returned on the check-out date."}];
+const requests=[
+{id:'rq1',workerId:'w12',templateId:'tpl-vca',name:'VCA safety certificate',kind:'upload',docType:'Certificate',needsExpiry:true,note:'Your old welding certificate expired. Please upload your VCA certificate too.',due:'2026-12-18',status:'open',created:'2026-12-10',body:'',carId:''},
+{id:'rq2',workerId:'w2',templateId:'tpl-trp',name:'Residence permit or visa',kind:'upload',docType:'Residence permit',needsExpiry:true,note:'Your TRP expires 30 Dec. Upload the renewed card when you have it.',due:'2026-12-28',status:'open',created:'2026-12-09',body:'',carId:''},
+{id:'rq3',workerId:'w8',templateId:'tpl-vca',name:'VCA safety certificate',kind:'upload',docType:'Certificate',needsExpiry:true,note:'',due:'2026-12-14',status:'submitted',submitted:'2026-12-11',created:'2026-12-05',fileName:'vca_sanjay_patel.jpg',expires:'2036-11-30',body:'',carId:''},
+{id:'rq4',workerId:'w3',templateId:'tpl-car',name:'Vehicle handover agreement',kind:'sign',docType:'Signed agreement',needsExpiry:false,note:'Please read and sign before you drive the car.',due:'2026-12-15',status:'open',created:'2026-12-08',body:"VEHICLE HANDOVER AGREEMENT\n\nDate: 08 Dec 2026\nCompany: GTG Global Engineering (\"the Company\")\nEmployee: Rajesh Kumar, Pipe fitter\n\n1. The Company hands over the vehicle Ford Transit Custom, registration plate JHT 117, for work use on the project Hull block assembly.\n2. The employee confirms the vehicle was received clean, with no new damage, with documents, keys and a fuel card.\n3. The vehicle may only be used for work trips and travel between accommodation and site. Private use needs written permission.\n4. The employee must follow traffic rules. Fines received while the vehicle is in their use are paid by the employee.\n5. Any accident or damage must be reported to HR the same day, with photos.\n6. Damage caused by gross negligence or by driving under the influence may be deducted from salary, as Lithuanian labour law allows.\n7. The vehicle must be returned on request or when employment ends, in the same condition apart from normal wear.",carId:'car2'},
+{id:'rq5',workerId:'w1',templateId:'tpl-car',name:'Vehicle handover agreement',kind:'sign',docType:'Signed agreement',needsExpiry:false,note:'',due:'2026-09-05',status:'signed',signedName:'Tomas Petrauskas',signedAt:'2026-09-01',created:'2026-09-01',body:"VEHICLE HANDOVER AGREEMENT\n\nDate: 01 Sep 2026\nCompany: GTG Global Engineering (\"the Company\")\nEmployee: Tomas Petrauskas, Welder\n\n1. The Company hands over the vehicle VW Transporter T6.1, registration plate LKM 482, for work use on the project Steel frame welding.\n2. The employee confirms the vehicle was received clean, with no new damage, with documents, keys and a fuel card.\n3. The vehicle may only be used for work trips and travel between accommodation and site. Private use needs written permission.\n4. The employee must follow traffic rules. Fines received while the vehicle is in their use are paid by the employee.\n5. Any accident or damage must be reported to HR the same day, with photos.\n6. Damage caused by gross negligence or by driving under the influence may be deducted from salary, as Lithuanian labour law allows.\n7. The vehicle must be returned on request or when employment ends, in the same condition apart from normal wear.",carId:'car1'}];
+const nov={};workers.forEach(w=>{nov[w.id]=Math.round(rnd()*12)});
+const invoices=[];let n=41;
+const mkLines=(cid,factor)=>{const L=[];projects.filter(p=>p.clientId===cid&&p.status==='active').forEach(p=>{workers.filter(w=>w.projectId===p.id).forEach(w=>{L.push({desc:w.first+' '+w.last+' · '+p.name+' · regular hours',qty:factor,price:p.rate});const o=nov[w.id];if(o)L.push({desc:w.first+' '+w.last+' · '+p.name+' · overtime',qty:o,price:p.otRate});})});return L};
+let n9=37;clients.forEach(c=>{const L=[];projects.filter(p=>p.clientId===c.id&&p.status==='active'&&p.start<='2026-09-30').forEach(p=>{workers.filter(w=>w.projectId===p.id&&w.start<='2026-09-30').forEach(w=>{const d=Math.max(0,Math.min(30,31-+w.start.slice(8,10)));const q=w.start<='2026-09-01'?168:Math.round(168*d/30);if(q)L.push({desc:w.first+' '+w.last+' · '+p.name+' · regular hours',qty:q,price:p.rate})})});if(L.length){invoices.push({id:'inv'+n9,number:'GTG-2026-00'+n9,clientId:c.id,period:'2026-09',issued:'2026-10-01',due:'2026-10-31',status:'paid',vatRate:21,lines:L})}n9++});
+clients.forEach(c=>{invoices.push({id:'inv'+n,number:'GTG-2026-00'+n,clientId:c.id,period:'2026-10',issued:'2026-11-02',due:'2026-11-30',status:c.id==='c3'?'sent':'paid',vatRate:21,lines:mkLines(c.id,176)});n++});
+clients.forEach(c=>{const L=mkLines(c.id,160);if(c.id==='c2')L.push({desc:'Flight rebill · Mark Dela Cruz · MNL–VNO (Aug)',qty:1,price:845},{desc:'Flight rebill · Joel Santos · MNL–VNO (Aug)',qty:1,price:798});invoices.push({id:'inv'+n,number:'GTG-2026-00'+n,clientId:c.id,period:'2026-11',issued:'2026-12-01',due:'2026-12-31',status:c.id==='c1'?'paid':'sent',vatRate:21,lines:L});n++});
+flights.forEach(f=>{if(['f7','f8','f9','f10'].includes(f.id)){const w=workers.find(x=>x.id===f.workerId);f.ticketUrl=mkTicket(f,w);f.ticketName='e-ticket_'+f.ref+'_'+f.date+'.svg';f.ticketType='image/svg+xml';f.ticketAt='2026-12-10'}});
+const payslips=workers.map(w=>{const st=stays.find(x=>x.workerId===w.id&&x.checkIn<='2026-11-30'&&(!x.checkOut||x.checkOut>='2026-11-01'));return {id:'ps-2026-11-'+w.id,workerId:w.id,period:'2026-11',hours:160,ot:nov[w.id],wage:w.wage,deduction:st?st.deduction:0,status:'paid',paidOn:'2026-12-10'}});
+const costs=[];let k=1;
+houses.forEach(h=>{['2026-11','2026-12'].forEach(m=>{costs.push({id:'co'+k++,category:'Housing',vatRate:h.landlord.includes('private')?'0':'21',supplier:h.landlord,ref:'Rent '+h.name+' '+m,date:m+'-01',due:m+'-15',amount:h.rent,status:m==='2026-11'?'paid':(h.id==='hs2'?'paid':'unpaid')})})});
+costs.push({id:'co'+k++,category:'Cars',supplier:'Baltic Fleet Leasing UAB',ref:'Lease invoice BFL-88213 (6 vehicles, Dec)',date:'2026-12-01',due:'2026-12-20',amount:3400,status:'unpaid'});
+costs.push({id:'co'+k++,category:'Cars',supplier:'Circle K Lietuva',ref:'Fuel cards, November',date:'2026-12-03',due:'2026-12-17',amount:1862.4,status:'unpaid'});
+costs.push({id:'co'+k++,category:'Cars',supplier:'Baltic Fleet Leasing UAB',ref:'Lease invoice BFL-87102 (6 vehicles, Nov)',date:'2026-11-01',due:'2026-11-20',amount:3400,status:'paid'});
+costs.push({id:'co'+k++,category:'Other',supplier:'Saugus Darbas UAB',ref:'Safety boots and PPE, 12 sets',projectId:'p1',date:'2026-11-18',due:'2026-12-02',amount:1134,status:'paid'});
+costs.push({id:'co-sub1',category:'Subcontractor',vatRate:'rc',supplier:'Rajesh Kumar (self-employed)',ref:'Invoice RK-2026-11, Hull block assembly',date:'2026-12-02',due:'2026-12-16',amount:4180,status:'unpaid'});
+costs.push({id:'co-vca',category:'Other',supplier:'Saugaus Darbo Centras UAB',ref:'VCA course and site induction, 4 people',date:'2026-11-24',due:'2026-12-08',amount:640,status:'paid',projectId:'p4'});
+costs.push({id:'co'+k++,category:'Flights',supplier:'Kelionių Centras UAB',ref:'Christmas trips: Dela Cruz, Kumar',date:'2026-12-05',due:'2026-12-15',amount:1598,status:'unpaid'});
+const rates=workers.map((w,i)=>{const p=projects.find(x=>x.id===w.projectId);const bill=w.id==='w1'?50:Math.round((p.rate+[0,1.5,-1,2.5][i%4])*100)/100;return {id:w.id+'_'+p.id,workerId:w.id,projectId:p.id,bill,billOt:w.id==='w1'?62:Math.round(bill*1.25*100)/100,pay:w.id==='w1'?18:w.wage,payOt:0,updated:'2026-12-01'}});
+const cusers=[
+{id:'cu1',clientId:'c1',name:'Rimantas Jonaitis',jobTitle:'Production manager',email:'r.jonaitis@balticsteel.example',phone:'+370 600 11223',role:'commercial',projectIds:[]},
+{id:'cu2',clientId:'c1',name:'Paulius Grigas',jobTitle:'Hall B supervisor',email:'p.grigas@balticsteel.example',phone:'+370 600 11240',role:'site',projectIds:['p1']},
+{id:'cu3',clientId:'c1',name:'Eglė Bartkė',jobTitle:'Warehouse project lead',email:'e.bartke@balticsteel.example',phone:'+370 600 11251',role:'site',projectIds:['p5']},
+{id:'cu4',clientId:'c2',name:'Ingrida Petrauskienė',jobTitle:'HR director',email:'i.petrauskiene@nordicship.example',phone:'+370 600 44556',role:'commercial',projectIds:[]},
+{id:'cu5',clientId:'c2',name:'Tomas Stankus',jobTitle:'Dock 3 foreman',email:'t.stankus@nordicship.example',phone:'+370 600 44570',role:'site',projectIds:['p2']},
+{id:'cu6',clientId:'c3',name:'Darius Kazlauskas',jobTitle:'Operations manager',email:'d.kazlauskas@agrofoods.example',phone:'+370 600 77889',role:'commercial',projectIds:[]},
+{id:'cu7',clientId:'c4',name:'Agnė Vaitkutė',jobTitle:'Commercial manager',email:'a.vaitkute@amberenergy.example',phone:'+370 600 99001',role:'commercial',projectIds:[]},
+{id:'cu8',clientId:'c4',name:'Mindaugas Rutkus',jobTitle:'Site manager, Kuršėnai',email:'m.rutkus@amberenergy.example',phone:'+370 600 99015',role:'site',projectIds:['p4']}];
+
+const tools=[
+{id:'t1',name:'Hilti TE 30 rotary hammer',category:'Power tool',serial:'HT30-55102',value:780,serviceDue:'2027-03-01',status:'issued',workerId:'w8',issuedOn:'2026-09-21',projectId:'p4'},
+{id:'t2',name:'Kemppi X5 MIG welder',category:'Welding',serial:'KX5-20811',value:4200,serviceDue:'2026-12-20',status:'issued',workerId:'w1',issuedOn:'2026-09-01',projectId:'p1'},
+{id:'t3',name:'Kemppi X5 MIG welder',category:'Welding',serial:'KX5-20812',value:4200,serviceDue:'2027-02-15',status:'issued',workerId:'w12',issuedOn:'2026-09-08',projectId:'p1'},
+{id:'t4',name:'Fluke 1664 FC installation tester',category:'Measuring',serial:'FL1664-7731',value:1650,serviceDue:'2027-01-10',status:'issued',workerId:'w7',issuedOn:'2026-09-15',projectId:'p4'},
+{id:'t5',name:'Makita 18V cordless drill set',category:'Power tool',serial:'MK18-3391',value:320,serviceDue:'',status:'issued',workerId:'w11',issuedOn:'2026-09-15',projectId:'p4'},
+{id:'t6',name:'Bosch GLL laser level',category:'Measuring',serial:'BGLL-1180',value:540,serviceDue:'2026-12-05',status:'repair',workerId:'',projectId:''},
+{id:'t7',name:'Full body safety harness',category:'Safety equipment',serial:'SH-0044',value:160,serviceDue:'2027-05-01',status:'issued',workerId:'w9',issuedOn:'2026-09-01',projectId:'p2'},
+{id:'t8',name:'Chain block 2 t',category:'Lifting',serial:'CB2-901',value:410,serviceDue:'2026-12-28',status:'store',workerId:'',projectId:''},
+{id:'t9',name:'Aluminium scaffold tower',category:'Access / ladders',serial:'AST-12',value:1250,serviceDue:'2027-04-30',status:'store',workerId:'',projectId:'p2'},
+{id:'t10',name:'Angle grinder 125 mm',category:'Power tool',serial:'AG125-662',value:140,serviceDue:'',status:'lost',workerId:'',projectId:'p3',notes:'Reported missing 28 Nov'}];
+const diary=[
+{id:'dy-20261211-p1',projectId:'p1',date:'2026-12-11',author:'Rasa Vaitkienė',headcount:3,weather:'Cloudy',temp:-2,work:'Welded columns C4 to C7 in Hall B. Started bracing on grid line 3.',delays:'',incident:'',deliveries:'Steel delivery from Baltic Steelworks at 10:00.',photos:[]},
+{id:'dy-20261210-p1',projectId:'p1',date:'2026-12-10',author:'Rasa Vaitkienė',headcount:3,weather:'Snow',temp:-4,work:'Columns C1 to C3 finished and checked by QC.',delays:'Crane not available until 11:00 because of snow.',incident:'',deliveries:'',photos:[]},
+{id:'dy-20261211-p2',projectId:'p2',date:'2026-12-11',author:'Laura Stankevičienė',headcount:3,weather:'Wind',temp:1,work:'Block 14 side shell fitting, 60% done.',delays:'',incident:'Near miss: unsecured plate moved in the wind. Toolbox talk held at 13:00.',deliveries:'',photos:[]},
+{id:'dy-20261211-p4',projectId:'p4',date:'2026-12-11',author:'Laura Stankevičienė',headcount:3,weather:'Sunny',temp:-1,work:'HEL16: termination done SD05 to SD07, cabling pulled on the fire alarm loop.',delays:'',incident:'',deliveries:'FE180 fire-rated cable delivered, stored in container 2.',photos:[]},
+{id:'dy-20261210-p3',projectId:'p3',date:'2026-12-10',author:'Laura Stankevičienė',headcount:3,weather:'Cloudy',temp:0,work:'Packing line 2 running both shifts. Training for a new line leader.',delays:'Line 3 stopped 40 min for a belt change.',incident:'',deliveries:'',photos:[]}];
+const clocks=[
+{id:'ck1',workerId:'w1',projectId:'p1',in:'2026-12-12T07:02',inLoc:{lat:54.90672,lng:23.97541,acc:12},out:'',outLoc:null},
+{id:'ck2',workerId:'w12',projectId:'p1',in:'2026-12-12T07:05',inLoc:{lat:54.90661,lng:23.97520,acc:15},out:'',outLoc:null},
+{id:'ck3',workerId:'w9',projectId:'p2',in:'2026-12-12T06:58',inLoc:null,out:'',outLoc:null}];
+const settings=[{id:'features',clock:true}];
+const tasks=(()=>{const out=[];const ST=['Containment','Cabling','Termination','Testing'];
+ const NOTE={Containment:'Tray fixed above the ceiling, fire-stopped at the wall',Cabling:'FE180 cable pulled and labelled',Termination:'Both ends terminated, glands tight',Testing:'IR test 500 V, all readings above 200 MΩ'};
+ const W=['Ivan Melnyk','Bohdan Shevchenko'];
+ const ph=[['HEL16 smoke dampers','2026-11-02',4,['HEL16-SD01 > HEL16-SD02','HEL16-SD02 > HEL16-SD03','HEL16-SD03 > HEL16-SD04','HEL16-SD04 > HEL16-SD05','HEL16-SD05 > HEL16-SD06','HEL16-SD06 > HEL16-SD07','HEL16-SD07 > HEL16-SD08','HEL16-SD08 > HEL16-SCP'],[4,4,4,4,3,3,2,1]],
+  ['HEL16 fire alarm loop','2026-11-23',4,['HEL16-FAP > HEL16-D01','HEL16-D01 > HEL16-D02','HEL16-D02 > HEL16-D03','HEL16-D03 > HEL16-MCP1','HEL16-MCP1 > HEL16-S01','HEL16-S01 > HEL16-FAP'],[3,2,2,1,0,0]],
+  ['HEL17 smoke dampers','2026-12-14',4,['HEL17-SD01 > HEL17-SD02','HEL17-SD02 > HEL17-SD03','HEL17-SD03 > HEL17-SD04','HEL17-SD04 > HEL17-SD05','HEL17-SD05 > HEL17-SCP'],[1,0,0,0,0]]];
+ let k=0;const add=(d,n)=>{const x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
+ ph.forEach(([phase,st,step,L,dn],pi)=>L.forEach((c,i)=>{const [from,to]=c.split(' > ');const start=add(st,i*step),end=add(start,step+2);const done={},log=[];
+  ST.slice(0,dn[i]).forEach((s,j)=>{let d=add(start,j*2);if(d>'2026-12-12')d='2026-12-1'+(1+j%2);const by=W[(i+j)%2];const note=(i+j)%3===0?NOTE[s]:'';done[s]={d,at:d+'T1'+(4+j)+':00:00Z',by,note,photo:''};log.push({d,at:d+'T1'+(4+j)+':00:00Z',s,by,note})});
+  out.push({id:'cr'+(++k),projectId:'p4',phase,from,to,seq:i+1,start,end,done,log})}));return out})();
+const pd=(id,projectId,title,category,ref,rev,status,date,share)=>({id,projectId,title,category,ref,rev,status,date,share,fileUrl:'',fileName:'',fileType:'',by:'Laura Stankevičienė'});
+const pdocs=[
+pd('pd1','p4','HEL16 smoke damper wiring schematic','Drawings','AEC-E-HEL16-201','C','approved','2026-10-20',true),
+pd('pd2','p4','HEL16 containment layout','Drawings','AEC-E-HEL16-110','B','approved','2026-10-22',true),
+pd('pd3','p4','HEL17 smoke damper wiring schematic','Drawings','AEC-E-HEL17-201','A','issued','2026-12-04',true),
+pd('pd4','p4','Cable schedule, fire and smoke systems','Drawings','AEC-E-CS-001','D','issued','2026-12-01',true),
+pd('pd5','p4','RAMS: cable pulling and work at height','RAMS / method statements','GTG-RAMS-052','2','approved','2026-10-28',true),
+pd('pd6','p4','Inspection and test plan, electrical','Quality (ITP, test reports)','GTG-ITP-011','1','approved','2026-10-28',true),
+pd('pd7','p4','IR test sheets HEL16 SD01–SD04','Quality (ITP, test reports)','TR-HEL16-01','1','issued','2026-12-10',true),
+pd('pd8','p4','Electrician qualification certificates','Certificates','EQ-2026','1','approved','2026-10-15',true),
+pd('pd9','p4','Subcontract and rates','Contract and variations','SC-AEC-2026','1','approved','2026-09-01',false)];
+
+return {tasks,pdocs,settings,tools,diary,clocks,cusers,templates,requests,rates,clients,projects,workers,cars,houses,stays,flights,docs,hours,invoices,payslips,costs};
+}
+if(typeof module!=='undefined')module.exports=makeSeed;
