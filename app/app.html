@@ -222,6 +222,16 @@ details.fin summary{cursor:pointer;font:700 16px Manrope,Inter,sans-serif;margin
 .dacc{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}.dacc button{justify-content:flex-start;text-align:left;gap:10px;padding:8px 10px;border-radius:12px;min-height:52px}.dacc .av{width:30px;height:30px;font-size:11px}.dacc small{display:block;color:var(--mute);font-weight:500;font-size:12px}.dacc button.star{border-color:var(--acc)}
 @media(max-width:860px){.login .l{position:relative;height:auto;padding:20px}.mimic{max-height:240px}.lfull{width:96px}.login .rgt{padding:24px 20px}}
 @media(prefers-reduced-motion:reduce){.mimic *,.live i,.mst b{animation:none!important}.mimic .mflow.f2{opacity:1}.mimic .mnode{fill:#059669}}
+
+.login.one{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;min-height:100vh;padding:32px 16px;background:radial-gradient(70% 55% at 85% 0%,#2563eb55,transparent 60%),radial-gradient(60% 50% at 0% 100%,#22d3ee2e,transparent 70%),#0b1d33}
+.lcard{width:100%;max-width:460px;background:var(--card);border-radius:24px;overflow:hidden;box-shadow:0 30px 80px #0008,0 0 0 1px #ffffff14}
+.ltop{position:relative;background:radial-gradient(80% 70% at 100% 0%,#2563eb40,transparent 60%),#0d2240;padding:18px 20px 14px;display:flex;flex-direction:column;gap:6px}
+.lbrand{display:flex;align-items:center;gap:10px;color:#fff}.lbrand img{width:34px;height:34px}.lbrand b{display:block;font:800 16px Manrope,Inter,sans-serif}.lbrand small{color:#8fa6c6;font-size:12px}
+.ltop .mimic{width:100%;max-height:none;height:auto;margin:2px 0}.ltop .mstat{justify-content:space-between;gap:10px}
+.lcard .lform{max-width:none;padding:24px 28px 8px;gap:14px}.lcard .lform h2{font-size:26px}
+.lcard .demo{border-top:1px solid var(--line);padding:14px 28px 22px;margin:8px 0 0}.lcard .demo>div{max-height:320px;overflow:auto}.lcard .dacc{grid-template-columns:1fr}
+.lcard .lform .linkb{align-self:center;margin-bottom:8px}.lfoot{color:#6f86a8;font-size:12px;margin:0}
+@media(max-width:520px){.login.one{padding:12px 10px;justify-content:flex-start}.lcard .lform{padding:20px 18px 6px}.lcard .demo{padding:12px 18px 18px}.ltop .mst{display:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -956,17 +966,18 @@ function login(){
  const srv=!!window.GTG_AUTH;const L=srv?[]:demoAccts();
  const grp=(h,r)=>{const x=L.filter(a=>r.includes(a.r));return x.length?`<h4>${h}</h4><div class="dacc">${x.map(a=>`<button type="button" data-a="login" data-r="${a.r}" data-i="${e(a.i||'')}"${a.u?` data-u="${e(a.u)}"`:''} class="${a.r==='superadmin'?'star':''}"><span class="av" style="background:${a.r==='superadmin'?'linear-gradient(135deg,#22d3ee,#1d4ed8)':hue(a.r+(a.i||a.t))}">${e(a.a)}</span><span><b>${e(a.t)}</b><small>${e(a.s)}</small></span></button>`).join('')}</div>`:''};
  const logo=BR().logoUrl&&String(BR().logoUrl).match(/^(\/_blob\/|data:)/)?e(BR().logoUrl):LOGO_FULL;
- return `<div class="login"><div class="l"><img class="lfull" src="${logo}" alt="GTGlobal Engineering">
-  <div class="mwrap">${mimicSVG()}</div>
+ return `<div class="login one"><div class="lcard"><div class="ltop"><div class="lbrand"><img src="${LOGO_MARK}" alt=""><div><b>${e(BR().name||'GTGlobal')}</b><small>${e(BR().tag||'Engineering · Workforce')}</small></div></div>
+  ${mimicSVG()}
   <div class="mstat"><span class="live"><i></i>LIVE</span><span id="lclk">${new Date().toLocaleTimeString('en-GB')}</span><span class="mst">${['Containment','Cabling','Termination','Testing'].map((s,i)=>`<b style="animation-delay:${i*2}s">${s}</b>`).join('')}</span></div></div>
- <div class="rgt"><form class="lform" id="lf" autocomplete="on"><h2>Sign in</h2><p class="note">Use your work email and password.</p>
+ <form class="lform" id="lf" autocomplete="on"><h2>Sign in</h2>
   <label for="le">Email<input id="le" name="email" type="email" autocomplete="username" required placeholder="name@company.com"></label>
   <label for="lp">Password<span class="pw"><input id="lp" name="password" type="password" autocomplete="current-password" required><button type="button" class="sm" data-a="pwShow" aria-label="Show password">Show</button></span></label>
   <p class="lerr" id="lerr" role="alert"></p>
   <button class="pri big" type="submit">Sign in</button>
   <button type="button" class="linkb" data-a="pwForgot">Forgot password?</button></form>
-  ${srv?'':`<details class="demo"><summary>Beta demo accounts <span class="note">· password: ${DEMO_PW}</span></summary><p class="note">Tap an account to sign in as that role.</p>${grp('Company',['superadmin','admin','manager','accountant'])}${grp('Clients',['client'])}${grp('Workers',['worker'])}</details>`}
-  ${mode==='loading'?'<p class="note">Loading…</p>':''}</div></div>`;
+ ${srv?'':`<details class="demo"><summary>Beta demo accounts <span class="note">· password: ${DEMO_PW}</span></summary>${grp('Company',['superadmin','admin','manager','accountant'])}${grp('Clients',['client'])}${grp('Workers',['worker'])}</details>`}
+ ${mode==='loading'?'<p class="note" style="padding:0 28px 20px">Loading…</p>':''}</div>
+ <p class="lfoot">© ${new Date().getFullYear()} ${e(BR().name||'GTGlobal Engineering')}</p></div>`;
 }
 async function doLogin(em,pw){em=String(em||'').trim().toLowerCase();const er=$('#lerr');
  if(window.GTG_AUTH){try{await GTG_AUTH.login(em,pw)}catch(x){if(er)er.textContent=x&&x.message||'Email or password is wrong.'}return}
