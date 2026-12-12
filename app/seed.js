@@ -119,6 +119,8 @@ const mkLines=(cid,factor)=>{const L=[];projects.filter(p=>p.clientId===cid&&p.s
 let n9=37;clients.forEach(c=>{const L=[];projects.filter(p=>p.clientId===c.id&&p.status==='active'&&p.start<='2026-09-30').forEach(p=>{workers.filter(w=>w.projectId===p.id&&w.start<='2026-09-30').forEach(w=>{const d=Math.max(0,Math.min(30,31-+w.start.slice(8,10)));const q=w.start<='2026-09-01'?168:Math.round(168*d/30);if(q)L.push({desc:w.first+' '+w.last+' · '+p.name+' · regular hours',qty:q,price:p.rate})})});if(L.length){invoices.push({id:'inv'+n9,number:'GTG-2026-00'+n9,clientId:c.id,period:'2026-09',issued:'2026-10-01',due:'2026-10-31',status:'paid',vatRate:21,lines:L})}n9++});
 clients.forEach(c=>{invoices.push({id:'inv'+n,number:'GTG-2026-00'+n,clientId:c.id,period:'2026-10',issued:'2026-11-02',due:'2026-11-30',status:c.id==='c3'?'sent':'paid',vatRate:21,lines:mkLines(c.id,176)});n++});
 clients.forEach(c=>{const L=mkLines(c.id,160);if(c.id==='c2')L.push({desc:'Flight rebill · Mark Dela Cruz · MNL–VNO (Aug)',qty:1,price:845},{desc:'Flight rebill · Joel Santos · MNL–VNO (Aug)',qty:1,price:798});invoices.push({id:'inv'+n,number:'GTG-2026-00'+n,clientId:c.id,period:'2026-11',issued:'2026-12-01',due:'2026-12-31',status:c.id==='c1'?'paid':'sent',vatRate:21,lines:L});n++});
+{const CL=[['Level 1 smoke dampers',30000],['Level 1 fire alarm loop',18000],['Level 2 smoke dampers',22000],['Testing, commissioning and documentation',5000]];const CP={'2026-09':[10,0,0,0],'2026-10':[35,10,0,20],'2026-11':[80,45,15,40]};let cn=0,td=0;
+invoices.filter(i=>i.clientId==='c4').sort((a,b)=>a.period<b.period?-1:1).forEach(i=>{const pc=CP[i.period];if(!pc)return;const lines=CL.map((x,k)=>({desc:x[0],value:x[1],pct:pc[k]}));const t=lines.reduce((s,l)=>s+l.value*l.pct/100,0);Object.assign(i,{kind:'claim',projectId:'p4',claimNo:++cn,retention:5,prev:td,attn:'Agnė Vaitkutė',lines,history:[{at:i.issued+'T09:00:00Z',by:'Vaida Jankauskienė',what:'Created as draft'}]});td=t})}
 flights.forEach(f=>{if(['f7','f8','f9','f10'].includes(f.id)){const w=workers.find(x=>x.id===f.workerId);f.ticketUrl=mkTicket(f,w);f.ticketName='e-ticket_'+f.ref+'_'+f.date+'.svg';f.ticketType='image/svg+xml';f.ticketAt='2026-12-10'}});
 const payslips=workers.map(w=>{const st=stays.find(x=>x.workerId===w.id&&x.checkIn<='2026-11-30'&&(!x.checkOut||x.checkOut>='2026-11-01'));return {id:'ps-2026-11-'+w.id,workerId:w.id,period:'2026-11',hours:160,ot:nov[w.id],wage:w.wage,deduction:st?st.deduction:0,status:'paid',paidOn:'2026-12-10'}});
 const costs=[];let k=1;
@@ -162,7 +164,7 @@ const clocks=[
 {id:'ck1',workerId:'w1',projectId:'p1',in:'2026-12-12T07:02',inLoc:{lat:54.90672,lng:23.97541,acc:12},out:'',outLoc:null},
 {id:'ck2',workerId:'w12',projectId:'p1',in:'2026-12-12T07:05',inLoc:{lat:54.90661,lng:23.97520,acc:15},out:'',outLoc:null},
 {id:'ck3',workerId:'w9',projectId:'p2',in:'2026-12-12T06:58',inLoc:null,out:'',outLoc:null}];
-const settings=[{id:'features',clock:true}];
+const settings=[{id:'features',clock:true},{id:'company',name:'GTGlobal Engineering',tagline:'Electrical engineering and workforce',email:'info@gtglobaleng.com',web:'gtglobaleng.com',retention:5}];
 const tasks=(()=>{const out=[];const ST=['Containment','Cabling','Termination','Testing'];
  const NOTE={Containment:'Tray fixed above the ceiling, fire-stopped at the wall',Cabling:'FE180 cable pulled and labelled',Termination:'Both ends terminated, glands tight',Testing:'IR test 500 V, all readings above 200 MΩ'};
  const W=['Ivan Melnyk','Bohdan Shevchenko'];

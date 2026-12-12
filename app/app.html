@@ -283,6 +283,32 @@ details.fin summary{cursor:pointer;font:700 16px Manrope,Inter,sans-serif;margin
 }
 @keyframes sheetup{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
 @media(max-width:600px){.hero .figs{grid-template-columns:1fr 1fr!important;gap:8px}.hero .figs>div{padding:12px}.hero .figs b{font-size:20px}}
+.modal.m-inv{width:min(920px,100%);background:var(--soft);padding:14px}
+.ivwrap{border-radius:10px;overflow:hidden;box-shadow:0 10px 34px #0b1d3324;border:1px solid #0b1d3312}
+.ivbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:14px}.ivbar .sp,.ie-foot .sp{flex:1 1 0}
+.hist{font-size:12.5px;color:var(--mute);max-width:100%}.ivbar .hist{order:9;flex-basis:100%}.hist summary{cursor:pointer;padding:6px 2px}.hist ol{margin:6px 0 0;padding-left:18px;display:grid;gap:4px}.hist i{color:var(--ink)}
+.modal.m-ie{width:min(1000px,100%)}
+.ie-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}.ie-top .note{margin:4px 0 0;max-width:60ch}
+.modal form#ief,.modal form#pef{display:block;margin-top:18px}
+.ie-h{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:12px}
+.ie-l{margin-top:18px;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.ie-row{display:grid;grid-template-columns:minmax(0,1fr) 84px 78px 120px 116px 36px;gap:8px;padding:8px 10px;align-items:center;border-top:1px solid var(--line)}
+.ie-row.claim{grid-template-columns:minmax(0,1fr) 150px 110px 136px 36px}
+.ie-row.hd{border-top:0;background:var(--soft);font-size:12px;font-weight:600;color:var(--mute);padding:9px 10px}.ie-row.hd .am{text-align:right}
+.ie-row input{min-height:40px;padding:7px 10px;font-size:14px;box-shadow:none;border-radius:10px}
+.ie-row output{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;font-size:14px}
+button.ic{min-height:36px;width:36px;padding:0;display:grid;place-items:center;font-size:20px;line-height:1;color:var(--mute);background:none;border:0;box-shadow:none;border-radius:10px}button.ic:hover{color:var(--r);background:var(--rb)}
+.ie-add{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.modal label.ie-n{margin-top:16px}
+.ie-sum{display:flex;flex-wrap:wrap;gap:6px 22px;justify-content:flex-end;align-items:baseline;margin-top:16px;padding:14px 16px;background:var(--soft);border-radius:14px;font-size:13px;color:var(--mute)}.ie-sum b{color:var(--ink);margin-left:4px;font-variant-numeric:tabular-nums}.ie-sum .big{color:var(--ink);font-weight:600}.ie-sum .big b{font:800 20px Manrope,Inter,sans-serif}
+.ie-foot{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:14px}.ie-foot input{flex:1 1 260px;width:auto}
+.modal label .link.sm2{font-size:12px;color:var(--acc);margin-top:2px}
+.pe-two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+.pe-l{border:1px solid var(--line);border-radius:14px;padding:12px 12px 10px}.pe-l .note{margin:4px 0}
+.pe-lh{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:13px}
+.pe-row{display:grid;grid-template-columns:minmax(0,1fr) 110px 36px;gap:6px;margin-top:6px}.pe-row input{min-height:40px;font-size:14px;padding:7px 10px;box-shadow:none;border-radius:10px}
+@media(max-width:700px){.ie-h{grid-template-columns:1fr 1fr}.ie-h label:nth-child(-n+2){grid-column:1/-1}.ie-row,.ie-row.claim{grid-template-columns:1fr 1fr 1fr 36px;padding:10px}.ie-row .d{grid-column:1/-1}.ie-row.hd{display:none}.ie-row:not(.claim) output{grid-column:1/4;grid-row:3}.pe-two{grid-template-columns:1fr}.modal.m-inv{padding:8px}.ie-sum{justify-content:flex-start}}
+@media print{#app,.toast{display:none!important}.ov{position:static!important;background:none!important;padding:0!important;display:block!important;backdrop-filter:none!important;overflow:visible!important}.modal.m-inv{width:auto!important;box-shadow:none!important;padding:0!important;background:#fff!important;border:0!important;animation:none!important}.ivwrap{box-shadow:none;border:0;border-radius:0}.noprint{display:none!important}@page{size:A4;margin:12mm}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -392,7 +418,6 @@ const curStay=wid=>D.stays.find(s=>s.workerId===wid&&stayOn(s,today));
 const nextStay=wid=>D.stays.filter(s=>s.workerId===wid&&s.checkIn>today).sort((a,b)=>a.checkIn<b.checkIn?-1:1)[0];
 const carOf=wid=>D.cars.find(c=>c.workerId===wid);
 const nextFlight=wid=>D.flights.filter(f=>f.workerId===wid&&f.date>=today).sort((a,b)=>a.date<b.date?-1:1)[0];
-const invNet=i=>sum(i.lines||[],l=>l.qty*l.price);
 const invSt=i=>i.status==='sent'&&i.due<today?'overdue':i.status;
 const docSt=d=>d.expires&&d.expires<today?'expired':d.status;
 const stayStatus=s=>s.checkIn>today?'upcoming':(s.checkOut&&s.checkOut<today?'ended':'current');
@@ -404,7 +429,7 @@ const mmaFor=per=>String(per||thisMonth)>='2027-01'?1245:1153;
 const profOf=w=>(w&&w.taxProfile)||(isSub(w)?'sub':'a1');
 const pc=x=>(Math.round(x*10000)/100).toLocaleString('en-GB')+'%';
 const empRate=w=>{const p=profOf(w);if(p==='sub')return 0;if(p==='fin'){const R=TAXP.fin;return R.eTyel+R.eUnemp+R.eHealth+R.eIns}return TAX.emp};
-function pay(p){const w=by('workers',p.workerId);const prof=p.profile||profOf(w);const gross=p.regPay!=null?(+p.regPay||0)+(+p.otPay||0):p.hours*p.wage+p.ot*p.wage*1.5;const ded=+p.deduction||0;
+function pay(p){const w=by('workers',p.workerId);const prof=p.profile||profOf(w);const gross=(p.regPay!=null?(+p.regPay||0)+(+p.otPay||0):p.hours*p.wage+p.ot*p.wage*1.5)+sum(p.adds||[],a=>a.amount);const ded=(+p.deduction||0)+sum(p.deds||[],a=>a.amount);
  if(prof==='sub')return {prof,gross,ded,tax:0,lines:[],empLines:[],emp:0,net:gross-ded,allow:0,taxable:0};
  if(prof==='fin'){const R=TAXP.fin;const wr=w&&+w.finTaxRate>0?w.finTaxRate/100:R.wht;const L=[[`Withholding tax ${pc(wr)} (from the tax card)`,gross*wr],[`Pension TyEL ${pc(R.tyel)}`,gross*R.tyel],[`Unemployment insurance ${pc(R.unemp)}`,gross*R.unemp],[`Health insurance ${pc(R.health)}`,gross*R.health]];
   const EL=[[`TyEL ${pc(R.eTyel)}`,gross*R.eTyel],[`Unemployment ${pc(R.eUnemp)}`,gross*R.eUnemp],[`Health insurance ${pc(R.eHealth)}`,gross*R.eHealth],[`Accident and group life about ${pc(R.eIns)}`,gross*R.eIns]];const tax=sum(L,x=>x[1]);return {prof,gross,ded,tax,lines:L,empLines:EL,emp:sum(EL,x=>x[1]),net:gross-tax-ded,allow:0,taxable:gross}}
@@ -425,7 +450,7 @@ const CLS={pending:'a',approved:'g',rejected:'r',paid:'g',sent:'b',draft:'n',ove
 const LBL={pending:'Pending',approved:'Approved',rejected:'Rejected',paid:'Paid',sent:'Sent',draft:'Draft',overdue:'Overdue',current:'Living there',upcoming:'Upcoming',ended:'Checked out',expired:'Expired',unpaid:'Unpaid',active:'Active',planned:'Planned',finished:'Finished',inactive:'Inactive',booked:'Booked',flown:'Flown'};
 const pill=s=>`<span class="pill ${CLS[s]||'n'}">${e(LBL[s]||s)}</span>`;
 function exp(d){if(!d)return '—';const n=days(today,d);let w='';if(n<0)w=`<small class="warn r">Expired ${-n} d ago</small>`;else if(n<=30)w=`<small class="warn a">${n} days left</small>`;return fd(d)+w}
-const IC={tool:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',back:'<path d="M15 18l-6-6 6-6"/>',grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/>',chart:'<path d="M12 20V10M18 20V4M6 20v-4"/>',home:'<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',users:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',brief:'<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',car:'<path d="M5 17h14M5 17a2 2 0 1 0 4 0M15 17a2 2 0 1 0 4 0M3 17v-5l2-5h11l3 5h2v5"/><path d="M5 12h16"/>',bed:'<path d="M2 20V6M2 16h20v4M22 16v-4a3 3 0 0 0-3-3h-9v7"/><circle cx="6.5" cy="11.5" r="2"/>',plane:'<path d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>',file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/>',receipt:'<path d="M4 2v20l3-2 3 2 2-2 2 2 3-2 3 2V2l-3 2-3-2-2 2-2-2-3 2z"/><path d="M8 8h8M8 12h8M8 16h5"/>',wallet:'<rect x="2" y="5" width="20" height="15" rx="2.5"/><path d="M16 12.5h2M2 9h20"/>',coins:'<circle cx="9" cy="9" r="6"/><path d="M15.4 9.6A6 6 0 1 1 9.6 15.4"/>',shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/>',building:'<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M16 6h.01M12 6h.01M8 10h.01M16 10h.01M12 10h.01M8 14h.01M16 14h.01M12 14h.01"/>',out:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',alert:'<path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/>',check:'<path d="M20 6L9 17l-5-5"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>',euro:'<path d="M18 6.5A7 7 0 1 0 18 17.5M4 10h10M4 14h10"/>',up:'<path d="M7 17L17 7M8 7h9v9"/>'};
+const IC={edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',down:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',plus:'<path d="M12 5v14M5 12h14"/>',print:'<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/>',tool:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',back:'<path d="M15 18l-6-6 6-6"/>',grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/>',chart:'<path d="M12 20V10M18 20V4M6 20v-4"/>',home:'<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',users:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',brief:'<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',car:'<path d="M5 17h14M5 17a2 2 0 1 0 4 0M15 17a2 2 0 1 0 4 0M3 17v-5l2-5h11l3 5h2v5"/><path d="M5 12h16"/>',bed:'<path d="M2 20V6M2 16h20v4M22 16v-4a3 3 0 0 0-3-3h-9v7"/><circle cx="6.5" cy="11.5" r="2"/>',plane:'<path d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>',file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/>',receipt:'<path d="M4 2v20l3-2 3 2 2-2 2 2 3-2 3 2V2l-3 2-3-2-2 2-2-2-3 2z"/><path d="M8 8h8M8 12h8M8 16h5"/>',wallet:'<rect x="2" y="5" width="20" height="15" rx="2.5"/><path d="M16 12.5h2M2 9h20"/>',coins:'<circle cx="9" cy="9" r="6"/><path d="M15.4 9.6A6 6 0 1 1 9.6 15.4"/>',shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/>',building:'<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M16 6h.01M12 6h.01M8 10h.01M16 10h.01M12 10h.01M8 14h.01M16 14h.01M12 14h.01"/>',out:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',alert:'<path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/>',check:'<path d="M20 6L9 17l-5-5"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>',euro:'<path d="M18 6.5A7 7 0 1 0 18 17.5M4 10h10M4 14h10"/>',up:'<path d="M7 17L17 7M8 7h9v9"/>'};
 const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]||''}</svg>`;
 const PIC={email:'info',logins:'users',mywork:'check',progress:'chart',close:'check',tools:'tool',diary:'book',ops:'car',money:'coins',rates:'euro',dash:'grid',fin:'chart',cdash:'building',wdash:'home',hours:'clock',workers:'users',projects:'brief',cars:'car',housing:'bed',flights:'plane',budget:'chart',docs:'file',invoices:'receipt',payslips:'wallet',costs:'coins',perms:'shield'};
 const PGRP={};
@@ -768,10 +793,10 @@ function projMonth(p,m){
  if(m>thisMonth)return fin_(r);
  const a=m+'-01',b=m===thisMonth?today:mEnd(m),dm=dim(m);
  const tag=' · '+p.name+' · ';
- const invL=D.invoices.filter(i=>i.clientId===p.clientId&&i.period===m).flatMap(i=>(i.lines||[]).filter(l=>l.projectId===p.id||String(l.desc||'').includes(tag)));
+ const invM=D.invoices.filter(i=>i.clientId===p.clientId&&i.period===m);const whole=invM.filter(i=>invKind(i)!=='hours'&&i.projectId===p.id);const invL=invM.filter(i=>invKind(i)==='hours').flatMap(i=>(i.lines||[]).filter(l=>l.projectId===p.id||String(l.desc||'').includes(tag)));
  const hs=D.hours.filter(h=>h.projectId===p.id&&h.date.startsWith(m)&&h.status!=='rejected');
  hs.forEach(h=>{const x=rateOf(h.workerId,p.id);const ot=+h.ot||0,reg=(+h.hours||0)-ot;r.earned+=reg*x.bill+ot*x.billOt});
- if(invL.length){r.inv=sum(invL,l=>(+l.qty||0)*(+l.price||0));r.rev=r.inv;r.hrs=sum(invL,l=>+l.qty||0);r.src='invoiced'}else{r.rev=r.earned;r.hrs=sum(hs,h=>+h.hours||0);r.src=hs.length?'hours':''}
+ if(invL.length||whole.length){r.inv=sum(invL,l=>(+l.qty||0)*(+l.price||0))+sum(whole,i=>invCalc(i).rev);r.rev=r.inv;r.hrs=whole.length?sum(hs,h=>+h.hours||0):sum(invL,l=>+l.qty||0);r.src='invoiced'}else{r.rev=r.earned;r.hrs=sum(hs,h=>+h.hours||0);r.src=hs.length?'hours':''}
  const ids=new Set([...D.workers.filter(w=>w.projectId===p.id).map(w=>w.id),...hs.map(h=>h.workerId)]);
  ids.forEach(wid=>{const w=by('workers',wid);if(!w)return;const x=rateOf(wid,p.id),k=1+empRate(w);
   const ps=D.payslips.find(s=>s.period===m&&s.workerId===wid);if(ps&&w.projectId===p.id){const q=pay(ps);r.wages+=q.gross+q.emp;return}
@@ -935,15 +960,19 @@ P.docs=()=>{
 };
 P.invoices=()=>{
  const r=S.role;let L=r==='client'?D.invoices.filter(i=>i.clientId===S.id&&i.status!=='draft'):D.invoices;
- L=[...L].sort((a,b)=>a.number<b.number?1:-1);const fin=perm('invoices.manage');
- const rows=L.map(i=>{const n=invNet(i),t=n*(1+i.vatRate/100),st=invSt(i);return `<tr><td><button class="link" data-a="viewInv" data-id="${e(i.id)}">${e(i.number)}</button><small>${fm(i.period)}</small></td>${r!=='client'?`<td>${e(cname(i.clientId))}</td>`:''}<td class="num">${eur(n)}</td><td class="num"><b>${eur(t)}</b></td><td>${fd(i.issued)}</td><td>${fd(i.due)}</td><td>${pill(st)}${(i.reminders||[]).length?`<small>${i.reminders.length} reminder${i.reminders.length>1?'s':''}, last ${fd(i.reminders[i.reminders.length-1])}</small>`:''}</td><td><div class="acts">${fin&&i.status==='draft'?`<button class="sm" data-a="invSet" data-id="${e(i.id)}" data-s="sent">Mark sent</button>`:''}${fin&&st==='overdue'?`<button class="sm${remDue(i)?' pri':''}" data-a="remind" data-id="${e(i.id)}">Remind</button>`:''}${fin&&['sent'].includes(i.status)?`<button class="sm ok" data-a="invSet" data-id="${e(i.id)}" data-s="paid">Mark paid</button>`:''}<button class="sm" data-a="viewInv" data-id="${e(i.id)}">View</button></div></td></tr>`});
- const open=L.filter(i=>['sent','overdue'].includes(invSt(i)));
- return head(r==='client'?'Invoices':'Client invoices',`${L.length} invoices · ${eur(sum(open,i=>invNet(i)*(1+i.vatRate/100)))} outstanding incl. VAT`,fin?`<button class="pri" data-a="genInv">Create from approved hours</button>`:'')+tbl(['Invoice',...(r!=='client'?['Client']:[]),'#Net','#Total incl. VAT','Issued','Due','Status',''],rows);
+ const fin=perm('invoices.manage');if(r!=='client'&&F.status)L=L.filter(i=>invSt(i)===F.status);
+ L=[...L].sort((a,b)=>(a.issued||'')<(b.issued||'')?1:(a.issued||'')>(b.issued||'')?-1:a.number<b.number?1:-1);
+ const ktxt=i=>{const k=invKind(i);return k==='claim'?`Progress claim ${e(i.claimNo||'')} · ${e(pname(i.projectId))}`:k==='items'?(i.projectId?e(pname(i.projectId)):'Free lines'):'Hours · '+fm(i.period)};
+ const rows=L.map(i=>{const x=invCalc(i),st=invSt(i);const ed=(i.history||[]).filter(h=>/^Changed/.test(h.what||'')).length;return `<tr><td><button class="link" data-a="viewInv" data-id="${e(i.id)}">${e(i.number)}</button><small>${ktxt(i)}${ed&&r!=='client'?` · edited${ed>1?' '+ed+'×':''}`:''}</small></td>${r!=='client'?`<td>${e(cname(i.clientId))}</td>`:''}<td class="num">${eur(x.net)}</td><td class="num"><b>${eur(x.total)}</b>${i.rc?'<small>reverse charge</small>':''}</td><td>${fd(i.issued)}</td><td>${fd(i.due)}</td><td>${pill(st)}${(i.reminders||[]).length?`<small>${i.reminders.length} reminder${i.reminders.length>1?'s':''}, last ${fd(i.reminders[i.reminders.length-1])}</small>`:''}</td><td><div class="acts">${fin&&i.status==='draft'?`<button class="sm" data-a="invSet" data-id="${e(i.id)}" data-s="sent">Mark sent</button>`:''}${fin&&st==='overdue'?`<button class="sm${remDue(i)?' pri':''}" data-a="remind" data-id="${e(i.id)}">Remind</button>`:''}${fin&&['sent'].includes(i.status)?`<button class="sm ok" data-a="invSet" data-id="${e(i.id)}" data-s="paid">Mark paid</button>`:''}${fin?`<button class="sm" data-a="invEdit" data-id="${e(i.id)}">Edit</button>`:''}<button class="sm" data-a="viewInv" data-id="${e(i.id)}">View</button></div></td></tr>`});
+ const all=r==='client'?D.invoices.filter(i=>i.clientId===S.id&&i.status!=='draft'):D.invoices;const open=all.filter(i=>['sent','overdue'].includes(invSt(i)));
+ return head(r==='client'?'Invoices':'Client invoices',`${all.length} invoices · ${eur(sum(open,i=>invCalc(i).total))} outstanding incl. VAT`,fin?`<button data-a="coEdit">${ic('building')}Company details</button><button class="pri" data-a="invNew">${ic('plus')}New invoice</button>`:'')+
+ (r!=='client'?`<div class="tabs" role="tablist">${[['','All'],['draft','Drafts'],['sent','Sent'],['overdue','Overdue'],['paid','Paid']].map(([k,l])=>`<button role="tab" aria-selected="${(F.status||'')===k}" class="${(F.status||'')===k?'on':''}" data-a="invTab" data-s="${k}">${l}${k?` <span class="cnt">${all.filter(i=>invSt(i)===k).length}</span>`:''}</button>`).join('')}</div>`:'')+
+ tbl(['Invoice',...(r!=='client'?['Client']:[]),'#Net','#Total incl. VAT','Issued','Due','Status',''],rows,'stack',F.status?'No invoices with this status':'No invoices yet. Create one with New invoice.');
 };
 P.payslips=()=>{
  const r=S.role;let L=r==='worker'?D.payslips.filter(p=>p.workerId===S.id):D.payslips.filter(p=>p.period===F.period);
  L=[...L].sort((a,b)=>a.period<b.period?1:a.period>b.period?-1:wname(a.workerId).localeCompare(wname(b.workerId)));const fin=r!=='worker',pm=perm('payslips.manage');
- const rows=L.map(p=>{const c=pay(p);return `<tr>${fin?`<td>${wlink(p.workerId)}</td>`:`<td>${fm(p.period)}</td>`}<td class="num">${num(p.hours)} h${p.ot?`<small>+${num(p.ot)} h OT</small>`:''}</td><td class="num">${eur(c.gross)}</td><td class="num">${eur(c.tax)}<small>${e(TAXP[c.prof].label)}</small></td><td class="num">${c.ded?eur(c.ded):'—'}<small>${c.ded?'housing':''}</small></td><td class="num"><b>${eur(c.net)}</b></td><td>${pill(p.status)}${p.paidOn?`<small>${fd(p.paidOn)}</small>`:''}</td><td><div class="acts">${pm&&p.status!=='paid'?`<button class="sm ok" data-a="payPaid" data-id="${e(p.id)}">Mark paid</button>`:''}<button class="sm" data-a="viewPay" data-id="${e(p.id)}">View</button></div></td></tr>`});
+ const rows=L.map(p=>{const c=pay(p);return `<tr>${fin?`<td>${wlink(p.workerId)}</td>`:`<td>${fm(p.period)}</td>`}<td class="num">${num(p.hours)} h${p.ot?`<small>+${num(p.ot)} h OT</small>`:''}</td><td class="num">${eur(c.gross)}</td><td class="num">${eur(c.tax)}<small>${e(TAXP[c.prof].label)}</small></td><td class="num">${c.ded?eur(c.ded):'—'}<small>${c.ded?((p.deds||[]).length?'housing and other':'housing'):''}</small></td><td class="num"><b>${eur(c.net)}</b></td><td>${pill(p.status)}${p.paidOn?`<small>${fd(p.paidOn)}</small>`:''}</td><td><div class="acts">${pm&&p.status!=='paid'?`<button class="sm ok" data-a="payPaid" data-id="${e(p.id)}">Mark paid</button>`:''}${pm?`<button class="sm" data-a="payEdit" data-id="${e(p.id)}">Edit</button>`:''}<button class="sm" data-a="viewPay" data-id="${e(p.id)}">View</button></div></td></tr>`});
  const per=[...new Set([thisMonth,prevMonth,...D.payslips.map(p=>p.period)])].sort().reverse();
  return head(r==='worker'?'My payslips':'Payslips',fin?`${fm(F.period)} · gross ${eur(sum(L,p=>pay(p).gross))} · net ${eur(sum(L,p=>pay(p).net))} · ${L.filter(p=>p.status!=='paid').length} unpaid`:'Your monthly pay statements',fin?`<select data-f="period" id="f-per">${opt(per.map(p=>[p,fm(p)]),F.period)}</select>${pm?'<button class="pri" data-a="genPay">Generate from approved hours</button>':''}`:'')+
  tbl([fin?'Worker':'Month','#Hours','#Gross','#Tax & social','#Deductions','#Net pay','Status',''],rows,'stack scroll',fin?'No payslips for this month yet. Generate them from approved hours.':'No payslips yet')+`<p class="note">Tax follows each worker's profile: Employee A1 (Lithuanian tax on the minimum wage plus a tax-free daily allowance), Employee FIN (Finnish withholding and contributions) or Subcontractor (no payslip, invoices with reverse-charge VAT). Rates are 2026 estimates; the accountant should confirm them before real payroll.</p>`;
@@ -1097,7 +1126,7 @@ function toast(t){document.querySelectorAll('.toast').forEach(x=>x.remove());con
 // ---------- modal & forms ----------
 const layer=$('#layer');
 function close(){layer.innerHTML=''}
-function modal(html,wide){layer.innerHTML=`<div class="ov" data-a="ovClose"><div class="modal${wide?' wide':''}" role="dialog" aria-modal="true">${html}</div></div>`;const f=layer.querySelector('input,select,textarea,button');f&&f.focus()}
+function modal(html,wide){layer.innerHTML=`<div class="ov" data-a="ovClose"><div class="modal${wide?' wide'+(typeof wide==='string'?' m-'+wide:''):''}" role="dialog" aria-modal="true">${html}</div></div>`;const f=layer.querySelector('input,select,textarea,button');f&&f.focus()}
 let onSave=null;
 function form(title,fields,vals,save,extra='',wide){
  onSave=save;vals=vals||{};
@@ -1144,20 +1173,160 @@ function hoursForm(h){
 }
 const tm=s=>{const[a,b]=(s||'0:0').split(':').map(Number);return a+b/60};
 
-function viewInvoice(i){
- const c=by('clients',i.clientId)||{};const n=invNet(i),v=n*i.vatRate/100;
- modal(`<div class="inv"><div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap"><div><span class="logo" style="display:inline-grid">GTG</span><p style="margin:8px 0 0;font-size:13px">GTG Global Engineering<br>Company details to be added</p></div><div style="text-align:right"><h2>Invoice ${e(i.number)}</h2><p style="margin:6px 0 0;font-size:13px">Issued ${fd(i.issued)}<br>Due ${fd(i.due)}<br>Period ${fm(i.period)}</p></div></div>
- <p style="margin:18px 0;font-size:13px"><b>Bill to</b><br>${e(c.name)}<br>${e(c.address)}<br>Company code ${e(c.code)} · VAT ${e(c.vat)}</p>
- <table><thead><tr><th>Description</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Amount</th></tr></thead><tbody>${(i.lines||[]).map(l=>`<tr><td>${e(l.desc)}</td><td class="num">${num(l.qty)}</td><td class="num">${eur(l.price)}</td><td class="num">${eur(l.qty*l.price)}</td></tr>`).join('')}
- <tr><td colspan="3" class="num">Net</td><td class="num">${eur(n)}</td></tr><tr><td colspan="3" class="num">VAT ${e(i.vatRate)}%</td><td class="num">${eur(v)}</td></tr><tr><td colspan="3" class="num"><b>Total</b></td><td class="num"><b>${eur(n+v)}</b></td></tr></tbody></table></div>
- <div style="display:flex;justify-content:space-between;gap:8px;margin-top:14px;align-items:center;flex-wrap:wrap">${pill(invSt(i))}<span class="note">PDF export and e-mail sending come in the next version.</span><button data-a="close">Close</button></div>`,1);
+// ---------- invoices: calculation, document, editor ----------
+const r2=x=>Math.round((+x||0)*100)/100;
+const INVK={claim:['Progress claim','Contract value × % complete, less previous claims and retention. For subcontracting work.'],items:['Free lines','Any lines you type: quantity × unit price. For fixed prices, extras and variations.'],hours:['Approved hours','Client-approved hours × the client rate. For recruitment.']};
+const invKind=i=>i.kind||'hours';
+function invCalc(i){const L=i.lines||[];const vr=+i.vatRate||0;
+ if(invKind(i)==='claim'){const rows=L.map(l=>({...l,amt:r2((+l.value||0)*(+l.pct||0)/100)}));const cv=sum(rows,x=>+x.value||0),toDate=sum(rows,x=>x.amt),prev=+i.prev||0,sub=r2(toDate-prev),ret=r2(sub*(+i.retention||0)/100),net=r2(sub-ret),vat=r2(net*vr/100);return {rows,cv,toDate,prev,sub,ret,net,vat,total:r2(net+vat),rev:sub}}
+ const rows=L.map(l=>({...l,amt:r2((+l.qty||0)*(+l.price||0))}));const net=r2(sum(rows,x=>x.amt)),vat=r2(net*vr/100);return {rows,net,vat,total:r2(net+vat),rev:net}}
+const invNet=i=>invCalc(i).net;
+const COMP=()=>by('settings','company')||{};
+const rcDef=c=>!!(c&&c.vat&&!/^LT/i.test(String(c.vat).trim()));
+const vatLbl=i=>i.rc?'VAT 0%, reverse charge':`VAT ${+i.vatRate||0}%`;
+const nextInvNo=()=>{const yr=today.slice(0,4);const nmax=Math.max(0,...D.invoices.filter(i=>String(i.number).includes(yr)).map(i=>+String(i.number).split('-').pop()||0));return `GTG-${yr}-${String(nmax+1).padStart(4,'0')}`};
+const claimsOf=(pid,exId)=>D.invoices.filter(i=>invKind(i)==='claim'&&i.projectId===pid&&i.id!==exId).sort((a,b)=>(a.issued||'')<(b.issued||'')?-1:(a.issued||'')>(b.issued||'')?1:(+a.claimNo||0)-(+b.claimNo||0));
+const prevClaimed=(pid,exId,before)=>{const L=claimsOf(pid,exId).filter(i=>!before||(i.issued||'')<=before);const l=L[L.length-1];return l?invCalc(l).toDate:0};
+function claimFromProgress(pid){const p=by('projects',pid);if(!p)return [];const cv=+p.contractValue||0;const g=progOf(pid);
+ if(!g.T.length)return [{desc:p.name,value:cv,pct:Math.round(g.act||0)}];
+ const n=g.T.length;return g.ph.map(([k,T])=>({desc:k,value:r2(cv*T.length/n),pct:Math.round(sum(T,t=>cPct(t,g.S_))/T.length)}))}
+function hoursLines(clientId,period,pid){const ids=pid?[pid]:D.projects.filter(p=>p.clientId===clientId).map(p=>p.id);
+ const hs=D.hours.filter(h=>h.status==='approved'&&(h.date||'').startsWith(period)&&ids.includes(h.projectId));
+ const g={};hs.forEach(h=>{const k=h.projectId+'|'+h.workerId;g[k]=g[k]||{reg:0,ot:0};g[k].reg+=h.hours-h.ot;g[k].ot+=h.ot});
+ const lines=[];Object.entries(g).forEach(([k,v])=>{const[p_,wid]=k.split('|');const p=by('projects',p_);const rt=rateOf(wid,p_);if(v.reg)lines.push({desc:`${wname(wid)} · ${p.name} · regular hours`,qty:v.reg,unit:'h',price:rt.bill,projectId:p_});if(v.ot)lines.push({desc:`${wname(wid)} · ${p.name} · overtime`,qty:v.ot,unit:'h',price:rt.billOt,projectId:p_})});
+ D.flights.filter(f=>f.billTo==='client'&&f.cost&&(f.date||'').startsWith(period)&&ids.includes(f.projectId||by('workers',f.workerId)?.projectId)).forEach(f=>lines.push({desc:`Flight rebill · ${wname(f.workerId)} · ${f.from.split(' ')[0]}–${f.to.split(' ')[0]}`,qty:1,unit:'pc',price:f.cost}));
+ return lines}
+const logoSrc=forFile=>{const u=String(BR().logoUrl||'');return u.startsWith('data:')||(!forFile&&u.startsWith('/_blob/'))?u:LOGO_MARK};
+function invDoc(i,forFile){const c=by('clients',i.clientId)||{};const co=COMP();const p=i.projectId&&by('projects',i.projectId);const x=invCalc(i);const k=invKind(i);
+ const nm=co.name||BR().name&&BR().name+' Engineering'||'GTGlobal Engineering';const ln=(...a)=>a.filter(Boolean).map(e).join('<br>');
+ const termD=i.issued&&i.due?days(i.issued,i.due):0;
+ const meta=[['Invoice date',fd(i.issued)],['Due date',fd(i.due)],['Period',i.period?fm(i.period):''],['Your reference',i.ref],['Attention',i.attn]].filter(m=>m[1]&&m[1]!=='—');
+ const tb=k==='claim'?`<table><thead><tr><th>Description</th><th class="am cv">Contract value</th><th class="am">Complete</th><th class="am">Claimed to date</th></tr></thead><tbody>${x.rows.map(l=>`<tr><td>${e(l.desc)}${l.note?`<small>${e(l.note)}</small>`:''}</td><td class="am cv">${eur(l.value)}</td><td class="am">${num(+l.pct||0)}%</td><td class="am">${eur(l.amt)}</td></tr>`).join('')}<tr class="st"><td>Total</td><td class="am cv">${eur(x.cv)}</td><td class="am">${x.cv?num(Math.round(x.toDate/x.cv*1000)/10)+'%':''}</td><td class="am">${eur(x.toDate)}</td></tr></tbody></table>`
+  :`<table><thead><tr><th>Description</th><th class="am">Quantity</th><th class="am">Unit price</th><th class="am">Amount</th></tr></thead><tbody>${x.rows.map(l=>`<tr><td>${e(l.desc)}${l.note?`<small>${e(l.note)}</small>`:''}</td><td class="am">${num(+l.qty||0)}${(l.unit||(k==='hours'?'h':''))?' '+e(l.unit||'h'):''}</td><td class="am">${eur(l.price)}</td><td class="am">${eur(l.amt)}</td></tr>`).join('')||'<tr><td colspan="4" class="mu">No lines yet</td></tr>'}</tbody></table>`;
+ const tr=(l,v,cl='')=>`<tr class="${cl}"><td>${l}</td><td class="am">${v}</td></tr>`;
+ const tot=(k==='claim'?tr('Claimed to date',eur(x.toDate))+tr('Less previous claims','− '+eur(x.prev))+tr('This claim',eur(x.sub),'sb')+(x.ret?tr(`Less retention ${num(+i.retention||0)}%`,'− '+eur(x.ret)):'')+tr('Net amount',eur(x.net),'sb'):tr('Net amount',eur(x.net)))+tr(e(vatLbl(i)),eur(x.vat))+tr('Total due',eur(x.total),'due');
+ const bank=[co.bank&&['Bank',co.bank],co.iban&&['IBAN',co.iban],co.bic&&['BIC / SWIFT',co.bic],['Reference',i.number]].filter(Boolean);
+ return `<article class="ivd"><header class="ih"><div class="ifrom"><img class="ilogo" src="${logoSrc(forFile)}" alt=""><div><b>${e(nm)}</b><span>${e(co.tagline||'Electrical engineering and workforce')}</span></div></div><div class="it"><h1>Invoice</h1><div class="no">${e(i.number)}</div>${k==='claim'?`<div class="sub">Progress claim no. ${e(i.claimNo||1)}</div>`:''}</div></header><div class="rule"></div>
+ <section class="parties"><div><h4>From</h4><b>${e(nm)}</b><p>${ln(co.address)}${co.code?`<br>Company code ${e(co.code)}`:''}${co.vat?`<br>VAT code ${e(co.vat)}`:''}</p></div><div><h4>Bill to</h4><b>${e(c.name||'')}</b><p>${ln(c.address)}${c.code?`<br>Company code ${e(c.code)}`:''}${c.vat?`<br>VAT code ${e(c.vat)}`:''}</p></div><div><dl class="meta">${meta.map(([a,b])=>`<dt>${a}</dt><dd>${e(b)}</dd>`).join('')}</dl></div></section>
+ ${p?`<div class="proj"><span><b>${e(p.name)}</b>${p.site?` · ${e(p.site)}`:''}</span>${c.contractNo?`<span>Contract ${e(c.contractNo)}</span>`:''}</div>`:''}
+ <div class="tw">${tb}</div><div class="tot"><table><tbody>${tot}</tbody></table></div>
+ ${i.notes?`<p class="nt">${e(i.notes).replace(/\n/g,'<br>')}</p>`:''}
+ <section class="pay"><div class="bank"><h4>Please pay by bank transfer</h4><dl class="meta">${bank.map(([a,b])=>`<dt>${a}</dt><dd>${e(b)}</dd>`).join('')}</dl></div><div class="terms"><p>${termD>0?`Payment is due within ${termD} days, by ${fd(i.due)}.`:`Payment is due by ${fd(i.due)}.`}</p>${i.rc?'<p>Reverse charge: the customer accounts for the VAT.</p>':''}${co.payNote?`<p>${e(co.payNote)}</p>`:''}</div></section>
+ <footer class="if"><span>${e(nm)}</span><span>${[co.email,co.phone,co.web].filter(Boolean).map(e).join(' · ')}</span></footer></article>`}
+const IVD_CSS=`.ivd{--in:#0b1d33;--ib:#2563eb;--ic:#22d3ee;--im:#5b6577;--il:#e3e8f0;background:#fff;color:#0f1726;font:13px/1.55 Inter,system-ui,-apple-system,Segoe UI,sans-serif;padding:44px 46px 30px;max-width:840px;margin:0 auto;border-radius:4px;color-scheme:light;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.ivd *{box-sizing:border-box}.ivd p{margin:4px 0 0}.ivd small{display:block;color:var(--im);font-size:11.5px}
+.ivd .ih{display:flex;justify-content:space-between;align-items:flex-start;gap:24px}
+.ivd .ifrom{display:flex;gap:12px;align-items:center}.ivd .ilogo{width:52px;height:52px;object-fit:contain}.ivd .ifrom b{display:block;font:800 17px/1.2 Manrope,Inter,sans-serif;color:var(--in);letter-spacing:-.01em}.ivd .ifrom span{color:var(--im);font-size:12px}
+.ivd .it{text-align:right}.ivd .it h1{font:800 34px/1 Manrope,Inter,sans-serif;letter-spacing:-.035em;color:var(--in);margin:0}.ivd .it .no{font:700 15px Manrope,Inter,sans-serif;color:var(--ib);margin-top:8px}.ivd .it .sub{color:var(--im);font-size:12px}
+.ivd .rule{height:3px;border-radius:3px;background:linear-gradient(90deg,var(--in),var(--ib) 60%,var(--ic));margin:24px 0 26px}
+.ivd .parties{display:grid;grid-template-columns:1fr 1fr minmax(200px,.9fr);gap:26px}
+.ivd h4{font:600 12px Inter,sans-serif;color:var(--im);margin:0 0 6px}.ivd .parties b{display:block;font:700 14px Manrope,Inter,sans-serif;color:var(--in)}
+.ivd dl.meta{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0}.ivd dl.meta dt{color:var(--im)}.ivd dl.meta dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere}
+.ivd .proj{margin:28px 0 4px;padding:10px 14px;background:#f3f6fb;border-radius:8px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--im)}.ivd .proj b{color:var(--in)}
+.ivd .tw{overflow-x:auto}.ivd table{width:100%;border-collapse:collapse;margin-top:8px}
+.ivd th{font:600 12px Inter,sans-serif;color:var(--im);text-align:left;padding:9px 10px;border-bottom:1.5px solid var(--in);background:none}
+.ivd td{padding:10px;border-bottom:1px solid var(--il);vertical-align:top;color:#0f1726;background:none}
+.ivd .am{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.ivd .mu{color:var(--im);text-align:center}
+.ivd tr.st td{font-weight:700;border-bottom:0}
+.ivd .tot{display:flex;justify-content:flex-end;margin-top:12px}.ivd .tot table{width:min(100%,360px);margin:0}.ivd .tot td{border:0;padding:5px 12px}
+.ivd .tot tr.sb td{font-weight:700;border-top:1px solid var(--il)}
+.ivd .tot tr.due td{background:var(--in);color:#fff;font:800 17px Manrope,Inter,sans-serif;padding:13px 12px}.ivd .tot tr.due td:first-child{border-radius:8px 0 0 8px}.ivd .tot tr.due td:last-child{border-radius:0 8px 8px 0}
+.ivd .nt{margin-top:22px;color:#33405a}
+.ivd .pay{display:grid;grid-template-columns:1.1fr 1fr;gap:22px;margin-top:30px}
+.ivd .bank{background:#f3f6fb;border-radius:10px;padding:14px 16px;border-left:3px solid var(--ib)}.ivd .terms{color:#33405a;align-self:center}
+.ivd .if{margin-top:30px;padding-top:14px;border-top:1px solid var(--il);color:var(--im);font-size:11.5px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media(max-width:640px){.ivd .cv{display:none}.ivd{padding:22px 16px;font-size:12.5px}.ivd th,.ivd td{padding:8px 6px}.ivd th{font-size:11px}.ivd .parties,.ivd .pay{grid-template-columns:1fr;gap:16px}.ivd .ih{flex-direction:column-reverse;gap:14px}.ivd .it{text-align:left}.ivd .it h1{font-size:28px}}
+@media print{.ivd{padding:0;max-width:none;box-shadow:none}.ivd .tw{overflow:visible}}`;
+document.head.insertAdjacentHTML('beforeend','<style>'+IVD_CSS+'</style>');
+function invFile(i){return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Invoice ${e(i.number)}</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Manrope:wght@700;800&display=swap"><style>@page{size:A4;margin:14mm}body{margin:0;background:#eef1f5;padding:24px}@media print{body{background:#fff;padding:0}}${IVD_CSS}</style></head><body>${invDoc(i,1)}</body></html>`}
+const histTxt=h=>`${fd((h.at||'').slice(0,10))} · ${e(h.by||'')}: ${e(h.what||'')}${h.note?` <i>“${e(h.note)}”</i>`:''}`;
+const histBox=L=>L&&L.length?`<details class="hist noprint"><summary>${L.length>1?`Edited ${L.length-1}×, last by ${e(L[L.length-1].by||'')} on ${fd((L[L.length-1].at||'').slice(0,10))}`:`${e(L[0].what||'Created')} by ${e(L[0].by||'')} on ${fd((L[0].at||'').slice(0,10))}`}</summary><ol>${L.slice().reverse().map(h=>`<li>${histTxt(h)}</li>`).join('')}</ol></details>`:'';
+function viewInvoice(i){if(!i)return;const fin=perm('invoices.manage');const co=COMP();const miss=fin&&!(co.code&&co.iban);
+ modal(`<div class="ivwrap">${invDoc(i)}</div><div class="ivbar noprint">${pill(invSt(i))}${S.role!=='client'?histBox(i.history):''}<span class="sp"></span>${fin?`<button data-a="invEdit" data-id="${e(i.id)}">${ic('edit')}Edit</button>`:''}<button data-a="invDl" data-id="${e(i.id)}">${ic('down')}Download</button><button data-a="invPrint">${ic('print')}Print or PDF</button><button class="pri" data-a="close">Close</button></div>${miss?`<p class="note noprint" style="margin:10px 2px 0">Your company code and bank details are not on the invoice yet. <button class="link" data-a="coEdit">Add company details</button></p>`:''}`,'inv');
 }
-function viewPayslip(p){
- const w=by('workers',p.workerId)||{};const c=pay(p);const row=(l,v,b)=>`<tr><td>${b?'<b>':''}${l}${b?'</b>':''}</td><td class="num">${b?'<b>':''}${v}${b?'</b>':''}</td></tr>`;
- modal(`<div class="inv"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h2>Payslip · ${fm(p.period)}</h2><p style="margin:6px 0 0;font-size:13px">${e(wn(w))} · ${e(w.position)}<br>Project: ${e(pname(w.projectId))}</p></div><img src="${LOGO_MARK}" alt="GTGlobal" width="44" height="44"></div>
- <table style="margin-top:16px"><tbody>${p.regPay!=null?row(`Regular hours ${num(p.hours)} h${p.hours?' × '+eur(p.regPay/p.hours):''}`,eur(p.regPay))+(p.ot?row(`Overtime ${num(p.ot)} h × ${eur(p.otPay/p.ot)}`,eur(p.otPay)):''):row(`Regular hours ${num(p.hours)} h × ${eur(p.wage)}`,eur(p.hours*p.wage))+(p.ot?row(`Overtime ${num(p.ot)} h × ${eur(p.wage*1.5)}`,eur(p.ot*p.wage*1.5)):'')}${row('Gross pay',eur(c.gross),1)}${c.allow?row(`of which salary taxed in Lithuania (minimum wage ${eur(c.mma)})`,eur(c.taxable))+row('of which daily allowance, tax-free',eur(c.allow)):''}${c.lines.map(([l,v])=>row(l,'− '+eur(v))).join('')}${c.ded?row('Accommodation deduction','− '+eur(c.ded)):''}${row('Net pay',eur(c.net),1)}</tbody></table>
- <p style="font-size:12px;margin:12px 0 0"><b>${e(TAXP[c.prof].label)}.</b> ${e(TAXP[c.prof].desc)}${c.empLines.length?` Employer pays on top: ${c.empLines.map(([l,v])=>e(l)+' '+eur(v)).join(', ')}.`:''} Rates are 2026 estimates for the beta; the accountant should confirm them.</p></div>
- <div style="display:flex;justify-content:space-between;margin-top:14px;align-items:center">${pill(p.status)}<button data-a="close">Close</button></div>`,1);
+// editor
+let IE=null;
+const VATO=[['21','21%'],['9','9%'],['5','5%'],['0','0%'],['rc','0%, reverse charge']];
+function ieRows(){const k=invKind(IE);const x=invCalc(IE);const inp=(j,f,t,v,ph,ex='')=>`<input name="l.${j}.${f}" ${t==='n'?'type="number" step="any" inputmode="decimal"':''} value="${e(v??'')}" placeholder="${ph}" aria-label="${ph}"${ex}>`;
+ return k==='claim'?`<div class="ie-row hd claim"><span>Description</span><span>Contract value €</span><span>Complete %</span><span class="am">Claimed to date</span><span></span></div>${IE.lines.map((l,j)=>`<div class="ie-row claim">${inp(j,'desc','t',l.desc,'Description',' class="d"')}${inp(j,'value','n',l.value,'Contract value €')}${inp(j,'pct','n',l.pct,'Complete %',' min="0" max="100"')}<output id="ie-a${j}">${eur(x.rows[j].amt)}</output><button type="button" class="ic" data-a="ieDel" data-j="${j}" aria-label="Remove line">×</button></div>`).join('')}`
+ :`<div class="ie-row hd"><span>Description</span><span>Qty</span><span>Unit</span><span>Unit price €</span><span class="am">Amount</span><span></span></div>${IE.lines.map((l,j)=>`<div class="ie-row">${inp(j,'desc','t',l.desc,'Description',' class="d"')}${inp(j,'qty','n',l.qty,'Qty')}${inp(j,'unit','t',l.unit,'Unit',' list="ie-units"')}${inp(j,'price','n',l.price,'Unit price €')}<output id="ie-a${j}">${eur(x.rows[j].amt)}</output><button type="button" class="ic" data-a="ieDel" data-j="${j}" aria-label="Remove line">×</button></div>`).join('')}`}
+function ieSum(){const x=invCalc(IE);return invKind(IE)==='claim'?`<span>Claimed to date <b>${eur(x.toDate)}</b></span><span>This claim <b>${eur(x.sub)}</b></span>${x.ret?`<span>Retention <b>− ${eur(x.ret)}</b></span>`:''}<span>${e(vatLbl(IE))} <b>${eur(x.vat)}</b></span><span class="big">Total due <b>${eur(x.total)}</b></span>`:`<span>Net <b>${eur(x.net)}</b></span><span>${e(vatLbl(IE))} <b>${eur(x.vat)}</b></span><span class="big">Total due <b>${eur(x.total)}</b></span>`}
+function ieRender(){const i=IE;const k=invKind(i);const pr=D.projects.filter(p=>!i.clientId||p.clientId===i.clientId);const isNew=!D.invoices.some(x=>x.id===i.id);const vsel=i.rc?'rc':String(+i.vatRate||0);
+ const pa=i.projectId&&k==='claim'?prevClaimed(i.projectId,i.id,i.issued):null;const lab=(l,h)=>`<label>${l}${h}</label>`;
+ modal(`<div class="ie-top"><div><h2>${isNew?'New invoice':'Edit invoice '+e(i.number)}</h2><p class="note">${e(INVK[k][0])} · ${e(INVK[k][1])}</p></div>${!isNew&&i.status!=='draft'?`<span class="pill a">Already ${e(invSt(i))}: changes are kept in the history</span>`:''}</div>
+ <form id="ief" autocomplete="off"><div class="ie-h">
+ ${lab('Client',`<select name="clientId" required>${opt(D.clients.map(c=>[c.id,c.name]),i.clientId)}</select>`)}
+ ${lab('Project'+(k==='claim'?'':' (optional)'),`<select name="projectId"${k==='claim'?' required':''}>${opt(pr.map(p=>[p.id,p.name]),i.projectId,k==='claim'?undefined:'Not linked to one project')}</select>`)}
+ ${lab('Invoice no.',`<input name="number" value="${e(i.number)}" required>`)}
+ ${lab('Invoice date',`<input name="issued" type="date" value="${e(i.issued)}" required>`)}
+ ${lab('Due date',`<input name="due" type="date" value="${e(i.due)}" required>`)}
+ ${lab('Period',`<input name="period" type="month" value="${e(i.period)}">`)}
+ ${lab('Client reference or PO',`<input name="ref" value="${e(i.ref||'')}" placeholder="Optional">`)}
+ ${lab('Attention',`<input name="attn" value="${e(i.attn||'')}" placeholder="Person who checks it">`)}
+ ${lab('VAT',`<select name="vat">${opt(VATO,vsel)}</select>`)}
+ ${k==='claim'?lab('Claim no.',`<input name="claimNo" type="number" min="1" value="${e(i.claimNo||1)}">`)+lab('Retention %',`<input name="retention" type="number" step="any" value="${e(i.retention??5)}">`)+lab(`Less previous claims €`,`<input name="prev" type="number" step="any" value="${e(i.prev??0)}">${pa!=null&&Math.abs(pa-(+i.prev||0))>.005?`<button type="button" class="link sm2" data-a="iePrev">Use ${eur(pa)} from earlier claims</button>`:''}`):''}
+ </div>
+ <div class="ie-l">${ieRows()}</div>
+ <div class="ie-add"><button type="button" data-a="ieAdd">${ic('plus')}Add line</button>${k==='claim'&&i.projectId?`<button type="button" data-a="ieProg">${ic('chart')}Fill from progress</button>`:''}${k!=='claim'?`<button type="button" data-a="ieHours">${ic('clock')}Add approved hours</button>`:''}</div>
+ <datalist id="ie-units">${['h','day','pc','m','lot','week','month','circuit'].map(u=>`<option value="${u}">`).join('')}</datalist>
+ <label class="ie-n">Notes on the invoice<textarea name="notes" rows="2" placeholder="Optional, printed under the totals">${e(i.notes||'')}</textarea></label>
+ <div class="ie-sum" id="ie-sum">${ieSum()}</div>
+ <div class="ie-foot">${isNew?'':`<input name="why" placeholder="What changed and why (kept in the history)" aria-label="Reason for the change">`}<span class="sp"></span><button type="button" data-a="close">Cancel</button><button class="pri" type="submit">${isNew?'Create draft':'Save changes'}</button></div></form>`,'ie');
+}
+function ieSync(){const f=$('#ief');if(!f)return;f.querySelectorAll('[name]').forEach(el=>{const n=el.name,v=el.value;if(n.startsWith('l.')){const[,j,k]=n.split('.');const l=IE.lines[+j];if(!l)return;l[k]=['value','pct','qty','price'].includes(k)?(v===''?'':+v):v;return}
+ if(n==='vat'){IE.rc=v==='rc';IE.vatRate=v==='rc'?0:+v;return}if(n==='why')return;IE[n]=['retention','prev','claimNo'].includes(n)?(v===''?0:+v):v})}
+document.addEventListener('input',ev=>{if(!ev.target.closest('#ief'))return;ieSync();const x=invCalc(IE);x.rows.forEach((r,j)=>{const o=$('#ie-a'+j);if(o)o.textContent=eur(r.amt)});const s=$('#ie-sum');if(s)s.innerHTML=ieSum()});
+document.addEventListener('change',ev=>{if(!ev.target.closest('#ief'))return;const n=ev.target.name;if(n==='clientId'||n==='projectId'||n==='vat'){ieSync();if(n==='clientId'){const p=by('projects',IE.projectId);if(p&&p.clientId!==IE.clientId)IE.projectId=D.projects.find(q=>q.clientId===IE.clientId&&(invKind(IE)!=='claim'||ptype(q)==='subcontracting'))?.id||'';const c=by('clients',IE.clientId);if(c){IE.rc=rcDef(c);IE.vatRate=IE.rc?0:21}}ieRender()}});
+const IEF=['number','clientId','projectId','issued','due','period','ref','attn','vatRate','rc','claimNo','retention','prev','notes','lines'];
+const IEL={number:'number',clientId:'client',projectId:'project',issued:'invoice date',due:'due date',period:'period',ref:'reference',attn:'attention',vatRate:'VAT',rc:'VAT',claimNo:'claim no.',retention:'retention',prev:'previous claims',notes:'notes',lines:'lines'};
+document.addEventListener('submit',ev=>{if(ev.target.id!=='ief')return;ev.preventDefault();ieSync();const why=(ev.target.why&&ev.target.why.value.trim())||'';
+ IE.lines=IE.lines.filter(l=>String(l.desc||'').trim()||+l.qty||+l.price||+l.value);
+ const old=D.invoices.find(x=>x.id===IE.id);const now=new Date().toISOString();const by_=whoName();
+ if(old){const ch=[...new Set(IEF.filter(k=>JSON.stringify(old[k]??'')!==JSON.stringify(IE[k]??'')).map(k=>IEL[k]))];if(!ch.length){close();toast('Nothing changed');return}
+  const a=invCalc(old).total,b=invCalc(IE).total;IE.history=[...(old.history||[{at:old.issued+'T00:00:00Z',by:'',what:'Created'}]),{at:now,by:by_,what:'Changed '+ch.join(', ')+(Math.abs(a-b)>.004?` (total ${eur(a)} → ${eur(b)})`:''),note:why}]}
+ else IE.history=[{at:now,by:by_,what:'Created as draft'}];
+ const inv=IE;IE=null;close();put('invoices',inv);toast(old?'Saved. The change is in the history.':'Draft '+inv.number+' created');setTimeout(()=>viewInvoice(by('invoices',inv.id)),60)});
+function invNewDraft(o){const c=by('clients',o.clientId);const k=o.kind;const p=o.projectId&&by('projects',o.projectId);const rc=rcDef(c);
+ const i={id:uid('inv'),kind:k,number:nextInvNo(),clientId:o.clientId,projectId:o.projectId||'',period:o.period,issued:today,due:addDays(today,+c?.terms||30),status:'draft',vatRate:rc?0:21,rc,lines:[],attn:c?.contact||''};
+ if(k==='claim'){i.claimNo=claimsOf(o.projectId).length+1;i.retention=+(p&&p.retention)||+COMP().retention||5;i.prev=prevClaimed(o.projectId,i.id,today);const last=claimsOf(o.projectId).pop();const pg=claimFromProgress(o.projectId);i.lines=last?last.lines.map(l=>{const g=pg.find(x=>x.desc===l.desc);return {...l,pct:g?Math.max(+l.pct||0,g.pct):l.pct}}):pg;if(last){i.retention=last.retention??i.retention;i.ref=last.ref||'';i.attn=last.attn||i.attn;i.rc=!!last.rc;i.vatRate=last.vatRate}}
+ else if(k==='hours')i.lines=hoursLines(o.clientId,o.period,o.projectId);
+ if(!i.lines.length)i.lines=[k==='claim'?{desc:'',value:'',pct:''}:{desc:'',qty:1,unit:'',price:''}];
+ return i}
+// payslip editor
+let PE=null;
+const peLines=(key,lbl)=>`<div class="pe-l"><div class="pe-lh"><b>${lbl}</b><button type="button" class="sm" data-a="peAdd" data-k="${key}">${ic('plus')}Add</button></div>${(PE[key]||[]).map((l,j)=>`<div class="pe-row"><input name="${key}.${j}.desc" value="${e(l.desc||'')}" placeholder="Description" aria-label="Description"><input name="${key}.${j}.amount" type="number" step="any" inputmode="decimal" value="${e(l.amount??'')}" placeholder="€" aria-label="Amount €"><button type="button" class="ic" data-a="peDel" data-k="${key}" data-j="${j}" aria-label="Remove">×</button></div>`).join('')||'<p class="note">None</p>'}</div>`;
+function peSum(){const c=pay(PE);return `<span>Gross <b>${eur(c.gross)}</b></span><span>Tax and social <b>− ${eur(c.tax)}</b></span><span>Deductions <b>− ${eur(c.ded)}</b></span><span class="big">Net pay <b>${eur(c.net)}</b></span>`}
+function peRender(){const p=PE;const w=by('workers',p.workerId)||{};
+ modal(`<div class="ie-top"><div><h2>Edit payslip · ${e(wn(w))}</h2><p class="note">${fm(p.period)} · ${e(TAXP[p.profile||profOf(w)].label)}. Taxes are recalculated from the amounts.</p></div>${p.status==='paid'?'<span class="pill a">Already paid: changes are kept in the history</span>':''}</div>
+ <form id="pef" autocomplete="off"><div class="ie-h">
+ <label>Regular hours<input name="hours" type="number" step="any" value="${e(p.hours)}"></label><label>Regular pay €<input name="regPay" type="number" step="any" value="${e(p.regPay)}"></label>
+ <label>Overtime hours<input name="ot" type="number" step="any" value="${e(p.ot)}"></label><label>Overtime pay €<input name="otPay" type="number" step="any" value="${e(p.otPay)}"></label>
+ <label>Housing deduction €<input name="deduction" type="number" step="any" value="${e(p.deduction||0)}"></label><label>Paid on<input name="paidOn" type="date" value="${e(p.paidOn||'')}"></label></div>
+ <div class="pe-two">${peLines('adds','Additions to gross pay (bonus, per diem, correction)')}${peLines('deds','Deductions from net pay (advance, fine, equipment)')}</div>
+ <label class="ie-n">Note on the payslip<textarea name="note" rows="2" placeholder="Optional, the worker sees it">${e(p.note||'')}</textarea></label>
+ <div class="ie-sum" id="pe-sum">${peSum()}</div>
+ <div class="ie-foot"><input name="why" placeholder="What changed and why (kept in the history)" aria-label="Reason for the change"><span class="sp"></span><button type="button" data-a="close">Cancel</button><button class="pri" type="submit">Save changes</button></div></form>`,'ie');
+}
+function peSync(){const f=$('#pef');if(!f)return;f.querySelectorAll('[name]').forEach(el=>{const n=el.name,v=el.value;if(n==='why')return;if(/^(adds|deds)\./.test(n)){const[k,j,fl]=n.split('.');const l=PE[k][+j];if(l)l[fl]=fl==='amount'?(v===''?'':+v):v;return}PE[n]=['hours','ot','regPay','otPay','deduction'].includes(n)?(v===''?0:+v):v})}
+document.addEventListener('input',ev=>{if(!ev.target.closest('#pef'))return;peSync();const s=$('#pe-sum');if(s)s.innerHTML=peSum()});
+document.addEventListener('submit',ev=>{if(ev.target.id!=='pef')return;ev.preventDefault();peSync();const why=ev.target.why.value.trim();
+ ['adds','deds'].forEach(k=>PE[k]=(PE[k]||[]).filter(l=>String(l.desc||'').trim()||+l.amount));
+ const old=by('payslips',PE.id);const o2={...old};if(o2.regPay==null){o2.regPay=r2(o2.hours*o2.wage);o2.otPay=r2(o2.ot*o2.wage*1.5)}const F_={hours:'hours',ot:'overtime hours',regPay:'regular pay',otPay:'overtime pay',deduction:'housing deduction',adds:'additions',deds:'deductions',note:'note',paidOn:'paid date'};
+ const ch=Object.keys(F_).filter(k=>JSON.stringify(o2[k]??(k==='adds'||k==='deds'?[]:''))!==JSON.stringify(PE[k]??'')).map(k=>F_[k]);if(!ch.length){close();toast('Nothing changed');return}
+ const a=pay(old).net,b=pay(PE).net;PE.history=[...(old.history||[]),{at:new Date().toISOString(),by:whoName(),what:'Changed '+ch.join(', ')+(Math.abs(a-b)>.004?` (net ${eur(a)} → ${eur(b)})`:''),note:why}];
+ const p=PE;PE=null;close();put('payslips',p);toast('Payslip saved. The change is in the history.');setTimeout(()=>viewPayslip(by('payslips',p.id)),60)});
+function viewPayslip(p){if(!p)return;
+ const w=by('workers',p.workerId)||{};const c=pay(p);const co=COMP();const row=(l,v,cl='')=>`<tr class="${cl}"><td>${l}</td><td class="am">${v}</td></tr>`;const pm=perm('payslips.manage');
+ const earn=(p.regPay!=null?row(`Regular hours · ${num(p.hours)} h${p.hours?' × '+eur(p.regPay/p.hours):''}`,eur(p.regPay))+(p.ot?row(`Overtime · ${num(p.ot)} h${p.ot?' × '+eur(p.otPay/p.ot):''}`,eur(p.otPay)):''):row(`Regular hours · ${num(p.hours)} h × ${eur(p.wage)}`,eur(p.hours*p.wage))+(p.ot?row(`Overtime · ${num(p.ot)} h × ${eur(p.wage*1.5)}`,eur(p.ot*p.wage*1.5)):''))+(p.adds||[]).map(a=>row(e(a.desc||'Addition'),eur(a.amount))).join('');
+ modal(`<div class="ivwrap"><article class="ivd"><header class="ih"><div class="ifrom"><img class="ilogo" src="${logoSrc()}" alt=""><div><b>${e(co.name||'GTGlobal Engineering')}</b><span>Payslip</span></div></div><div class="it"><h1>${fm(p.period)}</h1><div class="no">${e(wn(w))}</div><div class="sub">${e(w.position||'')}</div></div></header><div class="rule"></div>
+ <section class="parties"><div><h4>Employee</h4><b>${e(wn(w))}</b><p>${e(w.position||'')}${w.personalCode?`<br>Personal code ${e(w.personalCode)}`:''}</p></div><div><h4>Project</h4><b>${e(pname(w.projectId))}</b><p>${e(by('projects',w.projectId)?.site||'')}</p></div><div><dl class="meta"><dt>Tax profile</dt><dd>${e(TAXP[c.prof].label)}</dd><dt>Status</dt><dd>${p.status==='paid'?'Paid'+(p.paidOn?' '+fd(p.paidOn):''):'Not paid yet'}</dd>${w.iban?`<dt>Paid to</dt><dd>${e(w.iban)}</dd>`:''}</dl></div></section>
+ <div class="tw"><table><thead><tr><th>Earnings</th><th class="am">Amount</th></tr></thead><tbody>${earn}${row('Gross pay',eur(c.gross),'st')}</tbody></table></div>
+ ${c.allow?`<p class="nt">Of the gross, ${eur(c.taxable)} is salary taxed in Lithuania (minimum wage ${eur(c.mma)}) and ${eur(c.allow)} is a tax-free daily allowance.</p>`:''}
+ <div class="tw"><table><thead><tr><th>Deductions</th><th class="am">Amount</th></tr></thead><tbody>${c.lines.map(([l,v])=>row(e(l),'− '+eur(v))).join('')}${(+p.deduction||0)?row('Accommodation','− '+eur(p.deduction)):''}${(p.deds||[]).map(a=>row(e(a.desc||'Deduction'),'− '+eur(a.amount))).join('')}${c.lines.length||c.ded?'':row('None','—')}</tbody></table></div>
+ <div class="tot"><table><tbody>${row('Net pay',eur(c.net),'due')}</tbody></table></div>
+ ${p.note?`<p class="nt">${e(p.note).replace(/\n/g,'<br>')}</p>`:''}
+ <footer class="if"><span>${e(TAXP[c.prof].desc)}${c.empLines.length&&S.role!=='worker'?` Employer pays on top: ${c.empLines.map(([l,v])=>e(l)+' '+eur(v)).join(', ')}.`:''} Rates are 2026 estimates for the accountant to confirm.</span></footer></article></div>
+ <div class="ivbar noprint">${pill(p.status)}${S.role!=='worker'?histBox(p.history):''}<span class="sp"></span>${pm?`<button data-a="payEdit" data-id="${e(p.id)}">${ic('edit')}Edit</button>`:''}<button data-a="invPrint">${ic('print')}Print or PDF</button><button class="pri" data-a="close">Close</button></div>`,'inv');
 }
 
 // ---------- actions ----------
@@ -1243,22 +1412,27 @@ const A={
  checkout:d=>{const s=by('stays',d.id);form('Check out '+wname(s.workerId),[{k:'checkOut',t:'date',l:'Check-out date',d:today,req:1}],{},o=>put('stays',{...s,checkOut:o.checkOut}))},
  flightPaid:d=>{const f=by('flights',d.id);put('flights',{...f,paid:true})},
  docSet:d=>{const x=by('docs',d.id);put('docs',{...x,status:d.s})},
- invSet:d=>{const i=by('invoices',d.id);put('invoices',{...i,status:d.s})},
+ invSet:d=>{const i=by('invoices',d.id);put('invoices',{...i,status:d.s,...(d.s==='paid'?{paidOn:today}:{}),history:[...(i.history||[]),{at:new Date().toISOString(),by:whoName(),what:{sent:'Marked as sent',paid:'Marked as paid'}[d.s]||d.s}]})},
  costPaid:d=>{const c=by('costs',d.id);put('costs',{...c,status:'paid'})},
- payPaid:d=>{const p=by('payslips',d.id);put('payslips',{...p,status:'paid',paidOn:today})},
+ payPaid:d=>{const p=by('payslips',d.id);put('payslips',{...p,status:'paid',paidOn:today,history:[...(p.history||[]),{at:new Date().toISOString(),by:whoName(),what:'Marked as paid'}]})},
  viewInv:d=>viewInvoice(by('invoices',d.id)),
  viewPay:d=>viewPayslip(by('payslips',d.id)),
- genInv:()=>form('Create invoice from approved hours',[{k:'clientId',t:'select',l:'Client',o:D.clients.map(c=>[c.id,c.name]),req:1},{k:'period',t:'month',l:'Month',d:thisMonth,req:1},{k:'due',t:'number',l:'Payment term, days (empty = client terms)'}],{},o=>{if(!o.due)o.due=+by('clients',o.clientId)?.terms||30;
-  const ps=D.projects.filter(p=>p.clientId===o.clientId);const ids=ps.map(p=>p.id);
-  const hs=D.hours.filter(h=>h.status==='approved'&&h.date.startsWith(o.period)&&ids.includes(h.projectId));
-  const g={};hs.forEach(h=>{const k=h.projectId+'|'+h.workerId;g[k]=g[k]||{reg:0,ot:0};g[k].reg+=h.hours-h.ot;g[k].ot+=h.ot});
-  const lines=[];Object.entries(g).forEach(([k,v])=>{const[pid,wid]=k.split('|');const p=by('projects',pid);const rt=rateOf(wid,pid);if(v.reg)lines.push({desc:`${wname(wid)} · ${p.name} · regular hours`,qty:v.reg,price:rt.bill});if(v.ot)lines.push({desc:`${wname(wid)} · ${p.name} · overtime`,qty:v.ot,price:rt.billOt})});
-  D.flights.filter(f=>f.billTo==='client'&&f.cost&&f.date.startsWith(o.period)&&ids.includes(by('workers',f.workerId)?.projectId)).forEach(f=>lines.push({desc:`Flight rebill · ${wname(f.workerId)} · ${f.from.split(' ')[0]}–${f.to.split(' ')[0]}`,qty:1,price:f.cost}));
-  if(!lines.length){toast('No approved hours for that client and month');return}
-  const dup=D.invoices.find(i=>i.clientId===o.clientId&&i.period===o.period);
-  const nmax=Math.max(0,...D.invoices.map(i=>+String(i.number).split('-').pop()||0));const yr=today.slice(0,4);
-  const inv={id:uid('inv'),number:`GTG-${yr}-${String(nmax+1).padStart(4,'0')}`,clientId:o.clientId,period:o.period,issued:today,due:addDays(today,o.due||30),status:'draft',vatRate:21,lines};
-  put('invoices',inv);toast((dup?'Created (note: this client already had an invoice for that month) ':'Draft created ')+inv.number);setTimeout(()=>viewInvoice(inv),50)}),
+ invTab:d=>{F.status=d.s;render()},
+ invNew:()=>{const pr=D.projects.filter(p=>p.status!=='done');form('New invoice',[{k:'kind',t:'select',l:'How do you charge?',o:Object.entries(INVK).map(([k,v])=>[k,v[0]+': '+v[1]]),req:1,full:1,d:'claim'},{k:'projectId',t:'select',l:'Project',o:pr.map(p=>[p.id,p.name+' · '+cname(p.clientId)]),req:1,full:1},{k:'period',t:'month',l:'Period',d:thisMonth,req:1}],{},o=>{const p=by('projects',o.projectId);o.clientId=p.clientId;
+  if(o.kind==='hours'&&!hoursLines(o.clientId,o.period,o.projectId).length){toast('No approved hours on that project in '+fm(o.period));return}
+  const dup=o.kind==='hours'&&D.invoices.find(i=>i.clientId===o.clientId&&i.period===o.period&&invKind(i)==='hours');IE=invNewDraft(o);ieRender();if(dup)toast('Note: '+dup.number+' already bills hours for this client and month')})},
+ invEdit:d=>{const i=by('invoices',d.id);if(!i)return;IE=JSON.parse(JSON.stringify(i));if(!IE.kind)IE.kind='hours';IE.lines=IE.lines||[];ieRender()},
+ ieAdd:()=>{ieSync();IE.lines.push(invKind(IE)==='claim'?{desc:'',value:'',pct:''}:{desc:'',qty:1,unit:'',price:''});ieRender();const r=document.querySelectorAll('#ief .ie-row:not(.hd) input.d');r.length&&r[r.length-1].focus()},
+ ieDel:d=>{ieSync();IE.lines.splice(+d.j,1);ieRender()},
+ ieProg:()=>{ieSync();const L=claimFromProgress(IE.projectId);if(!L.length){toast('No progress on this project yet');return}const keep=new Map(IE.lines.filter(l=>l.desc).map(l=>[l.desc,l]));IE.lines=[...L.map(l=>keep.has(l.desc)?{...keep.get(l.desc),pct:l.pct,value:+keep.get(l.desc).value||l.value}:l),...IE.lines.filter(l=>l.desc&&!L.some(x=>x.desc===l.desc))];ieRender();toast('Percentages updated from the live progress')},
+ ieHours:()=>{ieSync();const L=hoursLines(IE.clientId,IE.period||thisMonth,IE.projectId);if(!L.length){toast('No approved hours for '+fm(IE.period||thisMonth));return}IE.lines=[...IE.lines.filter(l=>String(l.desc||'').trim()),...L];ieRender();toast(L.length+' lines added from approved hours')},
+ iePrev:()=>{ieSync();IE.prev=prevClaimed(IE.projectId,IE.id,IE.issued);ieRender()},
+ invDl:d=>{const i=by('invoices',d.id);saveText('Invoice_'+String(i.number).replace(/[^\w-]+/g,'_')+'.html',invFile(i),'text/html')},
+ invPrint:()=>{try{window.print()}catch{toast('Printing is blocked here. Download the invoice and print it from your browser.')}},
+ coEdit:()=>{const c=COMP();form('Company details on invoices',[{k:'name',l:'Company name',d:'GTGlobal Engineering',req:1},{k:'tagline',l:'Line under the name',d:'Electrical engineering and workforce'},{k:'address',t:'textarea',l:'Address',full:1,rows:2},{k:'code',l:'Company code'},{k:'vat',l:'VAT code'},{k:'bank',l:'Bank'},{k:'iban',l:'IBAN'},{k:'bic',l:'BIC / SWIFT'},{k:'email',t:'email',l:'Email',d:'info@gtglobaleng.com'},{k:'phone',l:'Phone'},{k:'web',l:'Website',d:'gtglobaleng.com'},{k:'retention',t:'number',l:'Default retention on progress claims, %',d:5},{k:'payNote',t:'textarea',l:'Extra payment note (optional)',full:1,rows:2}],c,async o=>{await put('settings',{...c,...o,id:'company'});toast('Company details saved')},'',1)},
+ payEdit:d=>{const p=by('payslips',d.id);if(!p)return;PE=JSON.parse(JSON.stringify(p));if(PE.regPay==null){PE.regPay=r2(PE.hours*PE.wage);PE.otPay=r2(PE.ot*PE.wage*1.5)}PE.adds=PE.adds||[];PE.deds=PE.deds||[];peRender()},
+ peAdd:d=>{peSync();PE[d.k].push({desc:'',amount:''});peRender()},
+ peDel:d=>{peSync();PE[d.k].splice(+d.j,1);peRender()},
  editRate:d=>{const wid=d.w,pid=d.p;const ex=wid&&pid?rateOf(wid,pid):null;const w=wid?by('workers',wid):null;
   form(ex?'Rates for '+wname(wid):'Add rate',[{k:'workerId',t:'select',l:'Worker',o:wOpts(),req:1},{k:'projectId',t:'select',l:'Project / client',o:pOpts(),req:1},...(perm('see.billrates')?[{k:'bill',t:'number',l:'Client pays €/h',req:1},{k:'billOt',t:'number',l:'Client pays for overtime €/h'}]:[]),...(perm('see.wages')?[{k:'pay',t:'number',l:'Worker gets €/h gross',req:1},{k:'payOt',t:'number',l:'Worker gets for overtime €/h (empty = 1.5×)'}]:[])],{workerId:wid,projectId:pid||w?.projectId,bill:ex?.bill,billOt:ex?.r?.billOt||ex?.billOt,pay:ex?.pay,payOt:ex?.r?.payOt||''},o=>{const cur=D.rates.find(x=>x.workerId===o.workerId&&x.projectId===o.projectId)||{};const rec={...cur,...o,id:o.workerId+'_'+o.projectId,updated:today};if(!rec.payOt)rec.payOt=0;put('rates',rec);toast('Rates saved for '+wname(o.workerId))},ex?.r?delBtn('rates',ex.r.id):'')},
  dtab:d=>{F.dtab=d.t;render()},
