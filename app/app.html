@@ -170,19 +170,19 @@ select.login{position:absolute;top:16px;right:16px;z-index:3}
 .sxe{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}.sxe .note{margin:4px 0 0;max-width:70ch}
 .sxk{margin:10px 0 12px}
 .sxs{padding:4px 18px}
-.sx{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1.1fr) 120px 172px;gap:18px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}.sx:first-child{border-top:0}
+.sx{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1.1fr) 124px 200px;gap:18px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}.sx:first-child{border-top:0}
 .sx-n b{display:block;font-size:14.5px}.sx-n small,.sx-b small,.sx-m small{color:var(--mute);font-size:12px}
 .sx-b{display:grid;gap:5px}.sx-l{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.sx-l b{font-variant-numeric:tabular-nums;font-size:14px}
 .sx-b .track{position:relative;overflow:visible}.sx-b .track s{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--ink);border-radius:1px;text-decoration:none}
 .sx-m{text-align:right}.sx-m b{display:block;font:700 15px Manrope,Inter,sans-serif;font-variant-numeric:tabular-nums}
-.sx-a{display:flex;gap:6px;align-items:center;justify-content:flex-end}
+.sx-a{display:flex;gap:6px;align-items:center;justify-content:flex-end;flex-wrap:wrap}.sx-a .pill{white-space:nowrap}
 .sx.ovh{grid-template-columns:1fr 120px;background:none}.sx.ovh .sx-n small{display:block;max-width:60ch}
 .sxd{margin-top:12px}.sxd summary{cursor:pointer;color:var(--acc);font-weight:600;font-size:13.5px;padding:6px 0}.sxd .tbl{margin-top:8px}tr.tot td{background:var(--soft)}
-.ie-row.se{grid-template-columns:minmax(0,1.4fr) 120px 130px minmax(0,1fr) 84px 36px}
+.ie-row.se{grid-template-columns:minmax(0,1.4fr) 110px 120px 84px minmax(0,1fr) 74px 36px}
 .ie-row.se select{min-height:40px;padding:7px 10px;font-size:14px;box-shadow:none;border-radius:10px}
 .ie-row.se input:disabled{background:var(--soft);color:var(--mute)}
 @media(max-width:900px){.sx{grid-template-columns:1fr 1fr;gap:10px 16px}.sx-n{grid-column:1/-1}.sx-m{text-align:left}.sx.ovh{grid-template-columns:1fr auto}.sx.ovh .sx-n{grid-column:auto}.sx.ovh .sx-m{text-align:right}}
-@media(max-width:700px){.ie-row.se{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 72px 36px}.ie-row.se .d{grid-column:1/-1}.ie-row.se [name$=budget]{grid-column:2/5}.ie-row.se select{grid-column:1/3}.ie-row.se.hd{display:none}.sxs{padding:2px 14px}}
+@media(max-width:700px){.ie-row.se{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 72px 36px}.ie-row.se .d{grid-column:1/-1}.ie-row.se [name$=budget]{grid-column:2/3}.ie-row.se [name$=hours]{grid-column:3/5}.ie-row.se select{grid-column:1/3}.ie-row.se.hd{display:none}.sxs{padding:2px 14px}}
 @media(max-width:480px){.sx{grid-template-columns:1fr}.sx-a{justify-content:flex-start}}
 .alist{display:grid;gap:6px;margin-top:12px}.al{display:flex;gap:8px;align-items:flex-start;font-size:13px;padding:8px 10px;border-radius:10px;margin-top:0}.al svg{width:16px;height:16px;flex:none;margin-top:1px}
 .al.r{background:var(--rb);color:var(--r)}.al.a{background:var(--ab);color:var(--a)}.al.g{background:var(--gb);color:var(--g);margin-top:12px}
@@ -365,6 +365,92 @@ button.ic{min-height:36px;width:36px;padding:0;display:grid;place-items:center;f
 .cmtb{display:flex;gap:10px;margin:12px 0 0;padding:12px 14px;border-radius:14px;background:var(--bb);color:var(--ink)}.cmtb .i{color:var(--b);flex:none;margin-top:2px}.cmtb p{margin:2px 0 0}
 small.dn{display:flex;gap:5px;align-items:flex-start;color:var(--b)}small.dn .i{width:13px;height:13px;flex:none;margin-top:2px}
 @media(max-width:600px){.dayrow.emp{grid-template-columns:40px minmax(0,1fr) 34px;gap:6px}.dayrow.emp .seg{flex-wrap:nowrap;gap:3px}.dayrow.emp .seg label{flex:1;min-width:0}.dayrow.emp .seg span{min-width:0;width:100%;padding:0 2px}.dnrow{padding-left:0}.dayhead,.dayrow:not(.emp){grid-template-columns:44px minmax(0,1fr) minmax(0,1fr) 56px 34px}.dayrow:not(.emp) output{display:none}.dayhead span:nth-child(5){display:none}.cmt{max-width:none}}
+
+/* progress v2 */
+.pgh{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.2fr);gap:28px;align-items:start;margin-bottom:16px;padding:22px 24px}
+.pgh small{color:var(--mute);font-size:12.5px}
+.pgh-n{display:flex;align-items:center;gap:12px;margin:2px 0 10px}
+.pgh-n b{font:800 52px/1 Manrope,Inter,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.pgh-n b span{font-size:26px;margin-left:2px;color:var(--mute)}
+.track.big{height:12px;margin:0 0 8px}
+.pgh-f{display:grid;grid-template-columns:1fr 1fr;gap:14px 18px;margin:0}
+.pgh-f dt{color:var(--mute);font-size:12.5px}
+.pgh-f dd{margin:2px 0 0;font:800 22px/1.2 Manrope,Inter,sans-serif;font-variant-numeric:tabular-nums}
+.pgh-f dd small{font:600 14px Inter,sans-serif;color:var(--mute)}
+.pgh-f dd.sm{font-size:16px}
+.pgh-f dd.neg{color:var(--r)}
+.pgtop{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;margin:0 0 18px;align-items:start}
+.pgtop>.card{margin:0}
+.pho .ch,.wkc .ch{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.pho .ch h2,.wkc .ch h2{margin:0}
+.phr{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(80px,1fr) 44px 112px;gap:14px;align-items:center;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:12px 4px;box-shadow:none;min-height:0;color:inherit;font:inherit;cursor:pointer}
+.phr:first-of-type{border-top:0}
+.phr:hover{background:var(--soft);transform:none}
+.phr.on{background:var(--acc2);border-radius:10px}
+.phn b{display:block;font-size:14px}
+.phn small{color:var(--mute);font-size:12px}
+.phr .track{margin:0}
+.phr .num{text-align:right;font-size:14px}
+.phr .pill{justify-self:end}
+.wkh{font:600 12px Inter,sans-serif;color:var(--mute);margin:12px 0 4px}
+.wkh.lr{color:var(--r)}
+.cga{display:none!important}
+.cg .cgp .ic{width:28px;height:28px;min-height:0;padding:0;display:inline-grid;place-items:center;box-shadow:none}
+.cg .cgp .ic .i{width:14px;height:14px}
+.wkr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.wkr b{font-size:14px}
+.wkr small{display:block;color:var(--mute);font-size:12px}
+.wkr.late>div:first-child b{color:var(--r)}
+.wkn{text-align:right}
+.wkn b{font-size:13px}
+.wkc .link{margin-top:8px}
+.cgbar{align-items:center;margin-top:6px}
+.cgbar h2{margin:0 8px 0 0;flex:0 0 auto}
+.segv{display:inline-flex;background:var(--soft);border-radius:10px;padding:3px;margin-left:auto}
+.segv button{min-height:32px;padding:5px 14px;border:0;background:none;box-shadow:none;font-size:13px;color:var(--mute);border-radius:8px}
+.segv button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(15,23,42,.12)}
+.cgw{padding:0;overflow:auto;max-height:70vh}
+.cg{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px}
+.cg th,.cg td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:center;background:var(--card)}
+.cg thead th{position:sticky;top:0;z-index:2;font:600 12px Inter,sans-serif;color:var(--mute);vertical-align:bottom}
+.cg thead th span{display:block;color:var(--ink);font-size:12.5px}
+.cg thead th small{font-weight:500;font-size:11px}
+.cg .cgn{text-align:left;position:sticky;left:0;z-index:1;min-width:150px;padding-left:16px}
+.cg thead .cgn{z-index:3}
+.cg .cgn b{display:block;font-weight:600;white-space:nowrap}
+.cg .cgn small{color:var(--mute);font-size:11.5px;font-weight:500;white-space:nowrap}
+.cg .cgn .to{color:var(--mute)}
+.cg .lt{font-style:normal;color:var(--r);font-weight:600}
+.cg .cgp{text-align:right;white-space:nowrap;padding-right:14px}
+.cg .cgp .ic{margin-left:6px;vertical-align:middle}
+.cg tr.cgph td{text-align:left;background:var(--soft);font:700 12.5px Inter,sans-serif;color:var(--ink);padding:8px 16px;position:sticky;left:0}
+.cg tr.fin .cgn b{color:var(--mute)}
+.cgc{display:inline-grid;place-items:center;width:40px;height:30px;border-radius:8px;background:var(--soft);border:0;padding:0;min-height:0;box-shadow:none;vertical-align:middle}
+.cgc .i{width:15px;height:15px}
+button.cgc{cursor:pointer}
+.cgc.d{background:var(--g);color:#fff}
+.cgc.n{background:var(--acc2);color:var(--acc);outline:2px dashed var(--acc);outline-offset:-2px}
+.cgc.n:hover{background:var(--acc);color:#fff;transform:none}
+.cgc.nx{outline:2px dashed var(--line);outline-offset:-2px;background:none}
+.cgkey{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.cgkey .cgc{width:26px;height:20px;border-radius:6px}
+.cgkey .cgc .i{width:12px;height:12px}
+@media(max-width:1100px){.pgh{grid-template-columns:1fr 1fr}.pglast{grid-column:1/-1;border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:14px}.pgtop{grid-template-columns:1fr}}
+@media(max-width:600px){.pgh{grid-template-columns:1fr;gap:18px;padding:18px}.pgh-n b{font-size:44px}.phr{grid-template-columns:minmax(0,1fr) 44px;gap:6px 10px}.phr .track{grid-column:1/-1;grid-row:2}.phr .pill{grid-column:1/-1;justify-self:start;grid-row:3}
+ .wkr{grid-template-columns:minmax(0,1fr) auto}.wkn{display:none}.cgbar h2{flex-basis:100%}.cgbar input{flex:1 1 100%;max-width:none}.segv{margin-left:0}
+ .cg .cgn{min-width:0;padding-left:10px}.cg .cgn small{white-space:normal}.cg th,.cg td{padding:6px 3px}.cgc{width:30px;height:28px}.cg .cgp{padding-right:8px}.cg .cgp .ic{display:none}.cg thead th small{display:none}.cgf{display:none!important}.cga{display:block!important}}
+
+.sx-h{display:block;margin-top:3px;color:var(--mute);font-size:12px}
+.sx-m small{display:block}
+.sxw{display:grid;gap:6px;margin:0 0 12px}
+.sxw>div{background:var(--ab);border-radius:10px;padding:9px 12px;font-size:13.5px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.vk{margin:0 0 12px}
+.grid.k3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.rtc{display:flex;gap:28px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.rtc>div small{display:block;color:var(--mute);font-size:12px}
+.rtc>div b{display:block;font:800 20px/1.25 Manrope,Inter,sans-serif;font-variant-numeric:tabular-nums}
+.rtc button{margin-left:auto}
+@media(max-width:600px){.grid.k3{grid-template-columns:1fr}.rtc{gap:14px}.rtc>div{flex:1 1 40%}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -374,7 +460,7 @@ small.dn{display:flex;gap:5px;align-items:flex-start;color:var(--b)}small.dn .i{
 <script>
 /*SEED*/
 {
-const COLS=['settings','clients','projects','workers','hours','cars','houses','stays','flights','docs','invoices','costs','payslips','rates','templates','requests','cusers','tools','diary','clocks','tasks','pdocs','leave'];
+const COLS=['settings','clients','projects','workers','hours','cars','houses','stays','flights','docs','invoices','costs','payslips','rates','templates','requests','cusers','tools','diary','clocks','tasks','pdocs','leave','variations','pos'];
 const D={};COLS.forEach(c=>D[c]=[]);
 let db=null,mode='loading';
 // Simplified Lithuanian payroll estimate (beta): check rates with the accountant
@@ -725,7 +811,7 @@ function weekForm(wid,ws){
   if(!sub){const fr=h?(h.dayFrac||Math.min(1,Math.round(h.hours/DAYH*4)/4)):(fresh&&i<5?1:0);return `<div class="dayrow emp${lock?' lock':''}" data-day="${day}"><span><b>${d}</b><small>${fd(day).slice(0,6)}</small></span><div class="seg" role="radiogroup" aria-label="${d}">${[[0,'Off'],...FR].map(([v,l])=>`<label><input type="radio" name="f_${i}" value="${v}"${+fr===v?' checked':''}${lock?' disabled':''}><span>${l.replace(' day','')}</span></label>`).join('')}</div><output id="o_${i}"></output>${dnb(i,d,h)}</div>${dnr(i,d,h)}`}
   return `<div class="dayrow${lock?' lock':''}" data-day="${day}"><span><b>${d}</b><small>${fd(day).slice(0,6)}</small></span><input type="time" name="s_${i}" value="${e(st)}" aria-label="${d} start"${lock?' disabled':''}><input type="time" name="e_${i}" value="${e(en)}" aria-label="${d} end"${lock?' disabled':''}><input type="number" name="b_${i}" value="${br}" min="0" step="5" aria-label="${d} break minutes"${lock?' disabled':''}><output id="o_${i}">${h?num(h.hours)+' h':''}</output>${dnb(i,d,h)}</div>${dnr(i,d,h)}`}).join('');
  modal(`<h2>${es.length?'Edit timesheet':'Weekly timesheet'}</h2><p class="note" style="margin:4px 0 0">Fill in the days you worked and submit the whole week at once. Leave a day empty for a day off.</p>
- <form id="wf"><div class="wtop">${isW?'':`<label>Worker<select name="w" id="wf-w" required>${opt(wOpts(),wid,'Choose worker')}</select></label>`}<label>Week starting (Monday)<input type="date" name="ws" id="wf-ws" value="${ws}" required></label><label>Project<select name="p" required>${opt(pOpts(),pid)}</select></label></div>
+ <form id="wf"><div class="wtop">${isW?'':`<label>Worker<select name="w" id="wf-w" required>${opt(wOpts(),wid,'Choose worker')}</select></label>`}<label>Week starting (Monday)<input type="date" name="ws" id="wf-ws" value="${ws}" required></label><label>Project<select name="p" id="wf-p" required>${opt(pOpts(),pid)}</select></label>${(()=>{const S_=secsOf(by('projects',pid));if(!S_.length)return '';const last=es.find(h=>h.sectionId)?.sectionId||[...D.hours].filter(h=>h.workerId===wid&&h.projectId===pid&&h.sectionId).sort((a,b)=>a.date<b.date?1:-1)[0]?.sectionId||'';return `<label>Section you worked on<select name="sec">${opt(S_.map(x=>[x.id,x.name]),last,'Not sure / several')}</select></label>`})()}</div>
  ${sub?`<div class="dayhead"><span>Day</span><span>Start</span><span>End</span><span>Break, min</span><span>Hours</span><span></span></div>`:`<p class="note" style="margin:0 0 8px">${e(wn(w)||'Employee')} is an employee: choose how much of each day was worked. 1 day = ${DAYH} h.</p>`}${rows}
  <div class="wsum"><span>Week total</span><b id="wf-tot">0 h</b></div>
  <label class="wnote">Comment for whoever approves this week (optional)<textarea name="wnote" rows="2" placeholder="For example: worked Saturday to finish the cable pull, or 2 hours travel on Monday">${e(es.find(h=>h.wnote)?.wnote||'')}</textarea></label>
@@ -734,10 +820,10 @@ function weekForm(wid,ws){
 }
 function calcWeek(){const f=$('#wf');if(!f)return;let t=0;for(let i=0;i<7;i++){if(!f['s_'+i]){const c=f.querySelector(`[name=f_${i}]:checked`);const v=c?+c.value:0;t+=v*DAYH;$('#o_'+i).textContent=v?num(v*DAYH)+' h':'—';continue}const s=f['s_'+i].value,en=f['e_'+i].value,b=+f['b_'+i].value||0;const o=$('#o_'+i);if(s&&en){const h=Math.max(0,Math.round(((tm(en)-tm(s))-b/60)*4)/4);t+=h;o.textContent=num(h)+' h'+(h>8?' · '+num(h-8)+' OT':'')}else o.textContent='—'}$('#wf-tot').textContent=num(t)+' h'}
 document.addEventListener('input',ev=>{if(ev.target.closest&&ev.target.closest('#wf'))calcWeek()});
-document.addEventListener('change',ev=>{const t=ev.target;if(t.form&&t.form.id==='wf'&&t.name&&t.name.startsWith('f_'))calcWeek();if(t.id==='wf-ws'||t.id==='wf-w'){const f=$('#wf');weekForm(f.w?f.w.value:S.id,t.form.ws.value||today)}});
+document.addEventListener('change',ev=>{const t=ev.target;if(t.form&&t.form.id==='wf'&&t.name&&t.name.startsWith('f_'))calcWeek();if(t.id==='wf-ws'||t.id==='wf-w'||t.id==='wf-p'){const f=$('#wf');weekForm(f.w?f.w.value:S.id,t.form.ws.value||today)}});
 document.addEventListener('submit',async ev=>{if(ev.target.id!=='wf')return;ev.preventDefault();const f=ev.target;const wid=f.w?f.w.value:S.id;const ws=wkStart(f.ws.value);const pid=f.p.value;if(!wid||!pid)return;
- const wnote=(f.wnote&&f.wnote.value.trim())||'';const dn=i=>(f['n_'+i]&&f['n_'+i].value.trim())||'';const out=[],dels=[];for(let i=0;i<7;i++){const day=addDays(ws,i);const id='h-'+day.replace(/-/g,'')+'-'+wid;const ex=D.hours.find(h=>h.workerId===wid&&h.date===day);if(!f['s_'+i]){const c=f.querySelector(`[name=f_${i}]:checked`);if(!c||c.disabled)continue;const v=+c.value;if(v){out.push({...(ex||{}),id:ex?ex.id:id,workerId:wid,projectId:pid,date:day,start:'',end:'',dayFrac:v,hours:v*DAYH,ot:0,status:'pending',note:'',wnote,dnote:dn(i)})}else if(ex&&ex.status!=='approved')dels.push(ex.id);continue}if(f['s_'+i].disabled)continue;const s=f['s_'+i].value,en=f['e_'+i].value,b=+f['b_'+i].value||0;
-  if(s&&en){const hrs=Math.max(0,Math.round(((tm(en)-tm(s))-b/60)*4)/4);out.push({...(ex||{}),id:ex?ex.id:id,workerId:wid,projectId:pid,date:day,start:s,end:en,dayFrac:0,hours:hrs,ot:Math.max(0,hrs-8),status:'pending',note:'',wnote,dnote:dn(i)})}else if(ex&&ex.status!=='approved')dels.push(ex.id)}
+ const wnote=(f.wnote&&f.wnote.value.trim())||'';const sec=(f.sec&&f.sec.value)||'';const dn=i=>(f['n_'+i]&&f['n_'+i].value.trim())||'';const out=[],dels=[];for(let i=0;i<7;i++){const day=addDays(ws,i);const id='h-'+day.replace(/-/g,'')+'-'+wid;const ex=D.hours.find(h=>h.workerId===wid&&h.date===day);if(!f['s_'+i]){const c=f.querySelector(`[name=f_${i}]:checked`);if(!c||c.disabled)continue;const v=+c.value;if(v){out.push({...(ex||{}),id:ex?ex.id:id,workerId:wid,projectId:pid,date:day,start:'',end:'',dayFrac:v,hours:v*DAYH,ot:0,status:'pending',note:'',wnote,dnote:dn(i),sectionId:sec})}else if(ex&&ex.status!=='approved')dels.push(ex.id);continue}if(f['s_'+i].disabled)continue;const s=f['s_'+i].value,en=f['e_'+i].value,b=+f['b_'+i].value||0;
+  if(s&&en){const hrs=Math.max(0,Math.round(((tm(en)-tm(s))-b/60)*4)/4);out.push({...(ex||{}),id:ex?ex.id:id,workerId:wid,projectId:pid,date:day,start:s,end:en,dayFrac:0,hours:hrs,ot:Math.max(0,hrs-8),status:'pending',note:'',wnote,dnote:dn(i),sectionId:sec})}else if(ex&&ex.status!=='approved')dels.push(ex.id)}
  if(!out.length&&!dels.length){toast('Fill in at least one day');return}
  close();await putMany('hours',out);for(const id of dels)await del('hours',id);toast(`Week of ${fd(ws)} sent for approval (${num(sum(out,h=>h.hours))} h)`)});
 P.workers=()=>{
@@ -857,7 +943,8 @@ const STG=['Containment','Cabling','Termination','Testing'];
 const stgOf=p=>(p&&Array.isArray(p.stages)&&p.stages.length)?p.stages:STG;
 const planPct=t=>{if(!t.start||!t.end)return 0;if(today<t.start)return 0;if(today>=t.end)return 100;return clamp((days(t.start,today)+1)/(days(t.start,t.end)+1)*100,0,100)};
 const isDone=(t,s)=>!!(t.done&&t.done[s]);
-const cPct=(t,S_)=>t.done||!t.pct?S_.filter(s=>isDone(t,s)).length/S_.length*100:(+t.pct||0);
+const stW=p=>{const S_=stgOf(p);const w=(p&&p.stageW)||{};const raw=S_.map(s=>+w[s]>0?+w[s]:0);const t=sum(raw,x=>x);return Object.fromEntries(S_.map((s,i)=>[s,t?raw[i]/t*100:100/S_.length]))};
+const cPct=(t,S_)=>{if(!(t.done||!t.pct))return +t.pct||0;const W=stW(by('projects',t.projectId));return Math.min(100,sum(S_,s=>isDone(t,s)?(W[s]??100/S_.length):0))};
 const cNext=(t,S_)=>S_.find(s=>!isDone(t,s))||'';
 const cName=t=>t.from?(e(t.from)+(t.to?' <span class="to">→</span> '+e(t.to):'')):e(t.name||'');
 const cTxt=t=>t.from?(t.from+(t.to?' → '+t.to:'')):(t.name||'');
@@ -898,20 +985,51 @@ function bulkForm(pid){const g=progOf(pid);form('Add circuits',[{k:'phase',l:'Ph
  const n=L.length,span=days(o.start,o.end)+1,base=Math.max(0,...g.T.filter(t=>t.phase===o.phase).map(t=>+t.seq||0));
  for(let i=0;i<n;i++){const a=Math.floor(span*i/n),b=Math.max(a,Math.ceil(span*(i+1)/n)-1);await put('tasks',{id:uid('cr'),projectId:pid,phase:o.phase,from:L[i][0],to:L[i][1],seq:base+i+1,start:addDays(o.start,a),end:addDays(o.start,b),done:{},log:[]})}
  toast(`${n} circuit${n>1?'s':''} added to ${o.phase}`)},'',1);const t=$('#fld-list');if(t)t.placeholder='L1-SD01 > L1-SD02\nL1-SD02 > L1-SD03\nL1-SD03 > L1-SD04'}
-function stagesForm(pid){const p=by('projects',pid);form('Stages · '+p.name,[{k:'stages',l:'Stages in order, separated by commas',full:1}],{stages:stgOf(p).join(', ')},o=>{const s=String(o.stages||'').split(',').map(x=>x.trim()).filter(Boolean);if(!s.length)return;put('projects',{...p,stages:s});toast(`${s.length} stages, ${Math.round(100/s.length)}% each`)})}
+function stagesForm(pid){const p=by('projects',pid);const W=stW(p);form('Stages and weights · '+p.name,[{k:'stages',t:'textarea',rows:3,l:'Stages in order with how much of a circuit each one is worth, separated by commas. Leave out the numbers to split evenly.',full:1}],{stages:stgOf(p).map(x=>x+' '+Math.round(W[x]*10)/10+'%').join(', ')},o=>{
+ const L=String(o.stages||'').split(',').map(x=>x.trim()).filter(Boolean).map(x=>{const m=x.match(/^(.*?)\s+(\d+(?:[.,]\d+)?)\s*%?$/);return m?[m[1].trim(),+m[2].replace(',','.')]:[x,0]}).filter(x=>x[0]);if(!L.length)return;
+ const t=sum(L,x=>x[1]);const sw=t?Object.fromEntries(L.map(x=>[x[0],x[1]])):null;const o2={...p,stages:L.map(x=>x[0])};if(sw)o2.stageW=sw;else delete o2.stageW;put('projects',o2);
+ toast(t?`${L.length} stages saved: ${L.map(x=>x[0]+' '+Math.round(x[1]/t*100)+'%').join(', ')}`:`${L.length} stages, ${Math.round(100/L.length)}% each`)})}
+const phStat=(L,S_)=>{const act=sum(L,t=>cPct(t,S_))/(L.length||1),plan=sum(L,t=>planPct(t))/(L.length||1);return {act,plan,var:act-plan,done:L.filter(t=>cPct(t,S_)>=100).length,n:L.length,start:L.map(t=>t.start).sort()[0]||'',end:L.map(t=>t.end).sort().pop()||''}};
+const phPill=x=>x.act>=99.5?'<span class="pill g">Done</span>':x.act<0.5&&x.plan<0.5?'<span class="pill n">Not started</span>':varPill(x.var);
+const isLate=(t,S_)=>cPct(t,S_)<100&&today>t.end;
+function cirGrid(g,groups,tick,m){const W=stW(g.p);const S_=g.S_;
+ const hd=`<tr><th class="cgn">Circuit</th>${S_.map(s=>{const n=g.T.filter(t=>isDone(t,s)).length;return `<th class="cgs"><span class="cgf">${e(s)}</span><span class="cga" title="${e(s)}">${e(s.length>5?s.slice(0,4)+'.':s)}</span><small>${Math.round(W[s])}% · ${n}/${g.T.length}</small></th>`}).join('')}<th class="cgp">Done</th></tr>`;
+ const cell=(t,s,nx)=>{if(isDone(t,s)){const d=t.done[s];return `<td><button class="cgc d" data-a="stgView" data-id="${e(t.id)}" data-s="${e(s)}" title="${e(s)} done ${fd(d.d)}${d.by?' by '+e(d.by):''}" aria-label="${e(s)} done">${ic('check')}</button></td>`}
+  if(s===nx&&tick)return `<td><button class="cgc n" data-a="stgTick" data-id="${e(t.id)}" data-s="${e(s)}" title="Mark ${e(s)} done" aria-label="Mark ${e(s)} done for ${e(cTxt(t))}">${ic('plus')}</button></td>`;
+  return `<td><span class="cgc${s===nx?' nx':''}" aria-hidden="true"></span></td>`};
+ const rows=groups.map(([ph,L])=>`<tr class="cgph"><td colspan="${S_.length+2}">${e(ph)}</td></tr>`+L.map(t=>{const nx=cNext(t,S_);const late=isLate(t,S_),pc=cPct(t,S_);
+  return `<tr class="${late?'late':''}${pc>=100?' fin':''}"><th scope="row" class="cgn"><b>${cName(t)}</b><small>${late?'<i class="lt">Overdue</i> · ':''}${fd(t.start).slice(0,6)} – ${fd(t.end).slice(0,6)}</small></th>${S_.map(s=>cell(t,s,nx)).join('')}<td class="cgp"><b>${Math.round(pc)}%</b>${m?`<button class="ic sm" data-a="cirEdit" data-id="${e(t.id)}" aria-label="Edit circuit" title="Edit circuit">${ic('edit')}</button>`:''}</td></tr>`}).join('')).join('');
+ return `<div class="card cgw"><table class="cg"><thead>${hd}</thead><tbody>${rows}</tbody></table></div>`}
+function cirList(g,groups,tick,m){return groups.map(([ph,L])=>`<div class="sec"><h2>${e(ph)}</h2><div class="card cirs">${L.map(t=>`<div class="cir"><div class="cn"><span class="seq">${e(String(t.seq||''))}</span><div><b>${cName(t)}</b><small class="note">${fd(t.start).slice(0,6)} – ${fd(t.end).slice(0,6)}</small></div></div>${chips(t,g.S_,tick)}<div class="acts">${when(t,g.S_)}<b class="num">${Math.round(cPct(t,g.S_))}%</b>${m?`<button class="sm" data-a="cirEdit" data-id="${e(t.id)}" aria-label="Edit circuit">Edit</button>`:''}</div></div>`).join('')}</div></div>`).join('')}
+function weekCard(g,tick){const ws=wkStart(today),we=addDays(ws,6);const S_=g.S_;
+ const wk=g.T.filter(t=>cPct(t,S_)<100&&t.start<=we&&t.end>=ws&&!isLate(t,S_)),od=g.T.filter(t=>isLate(t,S_));
+ const row=(t,late)=>{const nx=cNext(t,S_);return `<div class="wkr${late?' late':''}"><div><b>${cName(t)}</b><small>${e(t.phase||'')} · ${late?'was due '+fd(t.end).slice(0,6):'planned '+fd(t.start).slice(0,6)+' – '+fd(t.end).slice(0,6)}</small></div><div class="wkn"><small>Next</small><b>${e(nx)}</b></div>${tick?`<button class="sm${late?'':' pri'}" data-a="stgTick" data-id="${e(t.id)}" data-s="${e(nx)}">${ic('check')}Done</button>`:''}</div>`};
+ const ticks=g.feed.filter(l=>!l.undo&&(l.d||'')>=ws).length;
+ return `<div class="card wkc"><div class="ch"><h2>This week</h2><span class="note">${fd(ws).slice(0,6)} – ${fd(we).slice(0,6)} · ${ticks} stage${ticks===1?'':'s'} ticked so far</span></div>
+ ${od.length?`<div class="wkh lr">${od.length} overdue</div>${od.slice(0,F.wkall?99:4).map(t=>row(t,1)).join('')}`:''}
+ <div class="wkh">${wk.length?`${wk.length} planned this week`:'Nothing else planned this week'}</div>${wk.slice(0,F.wkall?99:6).map(t=>row(t,0)).join('')}
+ ${!F.wkall&&(od.length>4||wk.length>6)?`<button class="link" data-a="wkAll">Show all ${od.length+wk.length}</button>`:''}</div>`}
 P.progress=()=>{const ps=progProjects();const m=perm('progress.edit');
  if(!ps.length)return head('Project progress','')+`<div class="card"><p class="note">No subcontracting projects yet. Set a client or a project to Subcontracting and its progress and documents appear here.</p></div>`;
- const p=ps.find(x=>x.id===F.pp)||ps[0];const g=progOf(p.id);const tab=F.ptab==='docs'?'docs':'prog';const cli=S.role==='client';
+ const p=ps.find(x=>x.id===F.pp)||ps[0];const g=progOf(p.id);const tab=F.ptab==='docs'?'docs':'prog';const cli=S.role==='client';const tick=perm('progress.tick');
  const dl=D.diary.filter(d=>d.projectId===p.id).sort((a,b)=>a.date<b.date?1:-1)[0];
  const docs=D.pdocs.filter(d=>d.projectId===p.id&&(!cli||d.share));
- const top=head(e(p.name)+' '+tpill('subcontracting'),`${e(cname(p.clientId))} · ${e(p.site||'')} · ${fd(p.start)} – ${fd(p.end)}`,(ps.length>1?`<select data-f="pp" id="f-pp" aria-label="Project">${opt(ps.map(x=>[x.id,x.name]),p.id)}</select>`:'')+(m?(tab==='docs'?`<button class="pri" data-a="pdocEdit" data-p="${e(p.id)}">${ic('up')}Upload document</button>`:`<button data-a="stgEdit" data-p="${e(p.id)}">Stages</button><button class="pri" data-a="cirBulk" data-p="${e(p.id)}">Add circuits</button>`):''));
- const sum_=`<div class="card pgsum"><div class="ring" style="--p:${g.act}"><b>${Math.round(g.act)}%</b><small>complete</small></div><div class="pgfacts"><div>${varPill(g.var)}</div><dl class="dl"><dt>Planned by today</dt><dd>${Math.round(g.plan)}%</dd><dt>Difference</dt><dd>${g.var>=0?'+':''}${Math.round(g.var)} points</dd><dt>Circuits</dt><dd>${g.done} of ${g.T.length} finished</dd><dt>Last update</dt><dd>${g.last?fd(g.last):'—'}</dd></dl></div>
-  <div class="pglast"><small class="note">Latest site diary</small>${dl?`<div class="t">${fd(dl.date)} · ${num(+dl.headcount||0)} on site${dl.weather?' · '+e(dl.weather):''}</div><p>${e(dl.work||'')}</p>${dl.delays?`<p class="warn a">Delay: ${e(dl.delays)}</p>`:''}${(dl.photos||[]).filter(x=>/^(\/_blob\/|data:image)/.test(x.url||'')).slice(0,3).map(x=>`<img src="${e(x.url)}" alt="Site photo">`).join('')}`:'<p class="note">No diary entries yet.</p>'}</div></div>`;
+ const top=head(e(p.name)+' '+tpill('subcontracting'),`${e(cname(p.clientId))} · ${e(p.site||'')} · ${fd(p.start)} – ${fd(p.end)}`,(ps.length>1?`<select data-f="pp" id="f-pp" aria-label="Project">${opt(ps.map(x=>[x.id,x.name]),p.id)}</select>`:'')+(m?(tab==='docs'?`<button class="pri" data-a="pdocEdit" data-p="${e(p.id)}">${ic('up')}Upload document</button>`:`<button data-a="stgEdit" data-p="${e(p.id)}">Stages and weights</button><button class="pri" data-a="cirBulk" data-p="${e(p.id)}">${ic('plus')}Add circuits</button>`):''));
+ const ws=wkStart(today);const wt=g.feed.filter(l=>!l.undo&&(l.d||'')>=ws).length;const od=g.T.filter(t=>isLate(t,g.S_)).length;
+ const hero=`<div class="card pgh"><div class="pgh-m"><small>Work done</small><div class="pgh-n"><b>${Math.round(g.act)}<span>%</span></b>${g.T.length?varPill(g.var):''}</div><div class="track big"><i style="width:${Math.min(100,g.act)}%"></i><s style="left:${Math.min(100,g.plan)}%" title="Planned by today"></s></div><small>Planned by today ${Math.round(g.plan)}% · ${g.var>=0?'+':''}${Math.round(g.var)} points</small></div>
+  <dl class="pgh-f"><div><dt>Circuits finished</dt><dd>${g.done}<small> / ${g.T.length}</small></dd></div><div><dt>Ticked this week</dt><dd>${wt}</dd></div><div><dt>Overdue</dt><dd class="${od?'neg':''}">${od}</dd></div><div><dt>Last update</dt><dd class="sm">${g.last?fd(g.last):'—'}</dd></div></dl>
+  <div class="pglast"><small>Latest site diary</small>${dl?`<div class="t">${fd(dl.date)} · ${num(+dl.headcount||0)} on site${dl.weather?' · '+e(dl.weather):''}</div><p>${e(dl.work||'')}</p>${dl.delays?`<p class="warn a">Delay: ${e(dl.delays)}</p>`:''}${(dl.photos||[]).filter(x=>/^(\/_blob\/|data:image)/.test(x.url||'')).slice(0,3).map(x=>`<img src="${e(x.url)}" alt="Site photo">`).join('')}`:'<p class="note">No diary entries yet.</p>'}</div></div>`;
  const tabs=`<div class="tabs" role="tablist"><button role="tab" aria-selected="${tab==='prog'}" class="${tab==='prog'?'on':''}" data-a="ptab" data-t="prog">Progress</button><button role="tab" aria-selected="${tab==='docs'}" class="${tab==='docs'?'on':''}" data-a="ptab" data-t="docs">Documents<span class="cnt">${docs.length||''}</span></button></div>`;
  let body='';
- if(tab==='prog'){body=progBody(g,m,perm('progress.tick'))+feedCard(g)}
+ if(tab==='prog'){if(!g.T.length)body=`<div class="card"><p class="note">No circuits yet.${m?' Use Add circuits to paste a list such as “L1-SD01 > L1-SD02”, one per line. Each circuit gets the stages '+e(g.S_.join(', '))+'.':''}</p></div>`;
+  else{const pf=F.cph||'',q=(F.cq||'').toLowerCase();
+   const phs=`<div class="card pho"><div class="ch"><h2>Phases</h2><span class="note">Bar: work done · line: planned by today</span></div>${g.ph.map(([ph,L])=>{const x=phStat(L,g.S_);return `<button class="phr${pf===ph?' on':''}" data-a="phSel" data-k="${e(ph)}" aria-pressed="${pf===ph}"><span class="phn"><b>${e(ph)}</b><small>${x.done}/${x.n} circuits · ${fd(x.start).slice(0,6)} – ${fd(x.end).slice(0,6)}</small></span><span class="track"><i style="width:${Math.min(100,x.act)}%"></i><s style="left:${Math.min(100,x.plan)}%"></s></span><b class="num">${Math.round(x.act)}%</b>${phPill(x)}</button>`}).join('')}</div>`;
+   const groups=g.ph.filter(x=>!pf||x[0]===pf).map(([ph,L])=>[ph,L.filter(t=>!q||cTxt(t).toLowerCase().includes(q))]).filter(x=>x[1].length);const vw=F.cview==='list'?'list':'grid';
+   const bar=`<div class="filters cgbar"><h2>Circuits</h2><input type="search" data-f="cq" id="f-cq" placeholder="Search circuits" value="${e(F.cq||'')}" aria-label="Search circuits">${g.ph.length>1?`<select data-f="cph" id="f-cph" aria-label="Phase"><option value="">All phases</option>${opt(g.ph.map(x=>[x[0],x[0]]),pf)}</select>`:''}<div class="segv" role="group" aria-label="View"><button class="${vw==='grid'?'on':''}" data-a="cview" data-v="grid" aria-pressed="${vw==='grid'}">Grid</button><button class="${vw==='list'?'on':''}" data-a="cview" data-v="list" aria-pressed="${vw==='list'}">List</button></div></div>`;
+   body=`<div class="pgtop">${phs}${weekCard(g,tick)}</div>`+bar+(groups.length?(vw==='grid'?cirGrid(g,groups,tick,m)+`<p class="note cgkey"><span class="cgc d">${ic('check')}</span> done <span class="cgc n">${ic('plus')}</span> next, tap to tick <span class="cgc"></span> later</p>`:cirList(g,groups,tick,m)):'<div class="card"><p class="note">No circuits match.</p></div>')}
+  body+=feedCard(g)}
  else{body=docs.length?DCAT.filter(c=>docs.some(d=>(d.category||'Other')===c)).map(c=>`<div class="sec"><h2>${e(c)}</h2>`+tbl(['Document','Rev.','Status','Date',...(cli?[]:['Client']),''],docs.filter(d=>(d.category||'Other')===c).sort((a,b)=>a.title.localeCompare(b.title)).map(d=>`<tr><td><b>${e(d.title)}</b><small>${e(d.ref||'')}${d.fileName?' · '+e(d.fileName):''}</small></td><td>${e(d.rev||'—')}</td><td><span class="pill ${(DST[d.status]||DST.draft)[1]}">${(DST[d.status]||DST.draft)[0]}</span></td><td>${fd(d.date)}</td>${cli?'':`<td>${d.share?'<span class="pill g">Shared</span>':'<span class="pill n">Internal</span>'}</td>`}<td><div class="acts">${/^(\/_blob\/|data:)/.test(d.fileUrl||'')?`<button class="sm" data-a="pdocView" data-id="${e(d.id)}">${ic('file')}Open</button>`:'<span class="note">No file</span>'}${m?`<button class="sm" data-a="pdocEdit" data-id="${e(d.id)}">Edit</button>`:''}</div></td></tr>`))+`</div>`).join(''):`<div class="card"><p class="note">No documents ${cli?'shared yet':'yet. Upload drawings, RAMS, ITPs, certificates and handover documents, and choose which ones the client can see'}.</p></div>`}
- return top+sum_+tabs+body};
+ return top+hero+tabs+body};
 function pdocForm(cur,pid){form(cur?'Edit document':'Upload project document',[{k:'file',t:'file',l:'File: PDF, drawing or photo',full:1},{k:'title',l:'Title',req:1,full:1},{k:'category',t:'select',l:'Type',o:DCAT.map(x=>[x,x])},{k:'ref',l:'Document number'},{k:'rev',l:'Revision',d:'A'},{k:'status',t:'select',l:'Status',o:Object.entries(DST).map(([k,v])=>[k,v[0]])},{k:'date',t:'date',l:'Date',d:today},{k:'share',t:'select',l:'Client can see it',o:[['1','Yes, share with the client'],['','No, internal only']]}],cur?{...cur,share:cur.share?'1':''}:{projectId:pid,status:'issued',share:'1'},async o=>{const f=o.file;delete o.file;let x={};if(f){toast('Uploading…');try{const st=await storeFile(f);x={fileUrl:st.fileUrl,fileName:st.fileName,fileType:st.fileType}}catch(er){toast(er&&er.message||'Upload failed');return}}
  o.share=!!o.share;await put('pdocs',{...(cur||{}),...o,...x,projectId:cur?cur.projectId:pid,id:cur?cur.id:uid('pd'),by:cur?cur.by:whoName()});toast('Document saved')},cur?delBtn('pdocs',cur.id):'')}
 function pdocView(d){const u=String(d.fileUrl||'');if(!/^(\/_blob\/|data:)/.test(u))return;const img=(d.fileType||'').startsWith('image/');
@@ -971,7 +1089,8 @@ function projPlan(p){
  if(cv){const u=td.rev/cv;if(u>=1)al.push(['r',`Contract value used up: ${eur(td.rev)} of ${eur(cv)}`]);else if(u>=.8)al.push(['a',`${Math.round(u*100)}% of contract value used`]);
   else if(fc.rev>cv&&run.rev>0){const mo=Math.ceil((cv-td.rev)/run.rev);let mm=thisMonth;for(let i=0;i<mo;i++)mm=nextM(mm);al.push(['a',`At this pace the contract value runs out in ${fm(mm)}, before the project ends`])}}
  BK.forEach(([k,l])=>{const bud=+p[BUD[k]]||0;if(!bud)return;const act=k==='housing'?td.hnet:td[k];if(act>bud)al.push(['r',`${l} over budget by ${eur(act-bud)}`]);else if(fc[k]>bud*1.001)al.push(['a',`${l} heading ${eur(fc[k]-bud)} over budget by the end`]);else if(act>=bud*.8)al.push(['a',`${l}: ${Math.round(act/bud*100)}% of budget spent`])});
- const sf=secFin(p);if(sf)sf.rows.forEach(r=>{if(r.st==='r')al.push(['r',`${r.s.name}: over its budget by ${eur(r.spent-r.bud)}`]);else if(r.st==='a')al.push(['a',r.bud?`${r.s.name}: ${Math.round(r.spent/r.bud*100)}% of budget spent, ${Math.round(r.done)}% of the work done`:`${r.s.name}: costs ${eur(r.spent)} are above the value of work done`])});
+ const sf=secFin(p);if(sf)sf.rows.forEach(r=>{if(r.bud&&r.spent>r.bud)al.push(['r',`${r.s.name}: over its budget by ${eur(r.spent-r.bud)}`]);else if(r.warn)al.push([r.st==='r'?'r':'a',`${r.s.name}: ${r.warn}`]);else if(r.st==='a')al.push(['a',r.bud?`${r.s.name}: ${Math.round(r.spent/r.bud*100)}% of budget spent, ${Math.round(r.done)}% of the work done`:`${r.s.name}: costs ${eur(r.spent)} are above the value of work done`])});
+ if(ptype(p)==='subcontracting'){const cx=claimPay(p);cx.rows.filter(x=>x.od).forEach(x=>al.push(['r',`Claim ${x.i.claimNo}: ${eur(x.out)} overdue since ${fd(x.i.due)}`]));cx.rels.filter(x=>x.od).forEach(x=>al.push(['a',`Retention ${x.l}: ${eur(x.amt)} was due back ${fd(x.d)}`]))}
  const tm=+p.targetMargin||0;if(td.rev>0&&td.profit<0)al.push(['r','Losing money so far: '+eur(td.profit)]);else if(tm&&td.rev>0&&td.margin<tm)al.push(['a',`Margin ${num(Math.round(td.margin*10)/10)}% is under the ${num(tm)}% target`]);
  al.sort((x,y)=>x[0]===y[0]?0:x[0]==='r'?-1:1);return {td,run,fc,left,al}}
 const pct=v=>(Math.round(v*10)/10).toLocaleString('en-GB')+'%';
@@ -1012,7 +1131,7 @@ function budgetDetail(p){
  const tc=BK.reduce((a,[k])=>a+bud(k),0);if(tc)brows.push(brow('All costs',td.cost,tc,pl.fc.cost));
  const ms=td.ms.slice().reverse();
  return `<div class="crumb"><button class="link" data-a="budBack">${ic('back')} All projects</button></div>`+head(e(p.name)+' '+tpill(ptype(p)),`${e(cname(p.clientId))} · ${e(p.site||'')} · ${fd(p.start)} – ${fd(p.end)}`,perSel(p)+(perm('budget.edit')?`<button data-a="budSet" data-id="${e(p.id)}">Set budget</button>`:'')+(perm('costs.manage')?`<button class="pri" data-a="editCost" data-p="${e(p.id)}">Add project cost</button>`:''))+
- `<div class="grid k4">${kpi('Revenue',eur(t.rev),per,0,'euro')}${kpi('Costs',eur(t.cost),num(Math.round(t.hrs))+' hours worked',0,'coins')}${kpi('Profit',eur(t.profit),t.rev?'margin '+pct(t.margin)+(+p.targetMargin?' · target '+num(p.targetMargin)+'%':''):'',t.profit<0,'chart')}${kpi('Per hour worked',t.hrs?eur(t.rev/t.hrs):'—',t.hrs?`costs ${eur(t.cost/t.hrs)} · profit ${eur(t.profit/t.hrs)}`:'',0,'clock')}</div>`+secBlock(p)+
+ `<div class="grid k4">${kpi('Revenue',eur(t.rev),per,0,'euro')}${kpi('Costs',eur(t.cost),num(Math.round(t.hrs))+' hours worked',0,'coins')}${kpi('Profit',eur(t.profit),t.rev?'margin '+pct(t.margin)+(+p.targetMargin?' · target '+num(p.targetMargin)+'%':''):'',t.profit<0,'chart')}${kpi('Per hour worked',t.hrs?eur(t.rev/t.hrs):'—',t.hrs?`costs ${eur(t.cost/t.hrs)} · profit ${eur(t.profit/t.hrs)}`:'',0,'clock')}</div>`+secBlock(p)+(ptype(p)==='subcontracting'?varBlock(p)+poBlock(p)+claimBlock(p):'')+
  `<div class="grid c2 sec"><div class="card"><h2>From client money to profit</h2><p class="note" style="margin:4px 0 12px">${per}</p>${wf}</div>
  <div class="card"><h2>Alerts</h2><p class="note" style="margin:4px 0 12px">Checked against the budget, project to date</p>${alertList(pl.al)}
  ${pl.left?`<p class="note" style="margin-top:14px">Forecast uses the average of the last two full months and ${num(Math.round(pl.left*10)/10)} months left until ${fd(p.end)}: about ${eur(pl.fc.rev)} in and ${eur(pl.fc.cost)} out, so ${eur(pl.fc.rev-pl.fc.cost)} profit at the end.</p>`:''}</div></div>`+
@@ -1024,50 +1143,93 @@ const secsOf=p=>p&&Array.isArray(p.sections)?p.sections:[];
 const secName=c=>{const p=by('projects',c.projectId);const x=secsOf(p).find(y=>y.id===c.sectionId);return x?x.name:''};
 function secDone(x,g){const ph=x.phase&&g.ph.find(y=>y[0]===x.phase);return ph?sum(ph[1],t=>cPct(t,g.S_))/ph[1].length:Math.min(100,Math.max(0,+x.done||0))}
 function secFin(p){const S_=secsOf(p);if(!S_.length)return null;const g=progOf(p.id);const tv=sum(S_,x=>+x.value||0)||1;
- const R=S_.map(x=>({s:x,val:+x.value||0,bud:+x.budget||0,done:secDone(x,g),lab:0,bills:0,claimed:0}));
+ const R=S_.map(x=>{const ph=x.phase&&g.ph.find(y=>y[0]===x.phase);return {s:x,val:+x.value||0,bud:+x.budget||0,hb:+x.hours||0,done:secDone(x,g),lab:0,bills:0,claimed:0,hrs:0,com:0,units:ph?ph[1].length:0,ud:ph?sum(ph[1],t=>cPct(t,g.S_))/100:0}});
  const tk=m=>R.map(r=>{const ph=r.s.phase&&g.ph.find(y=>y[0]===r.s.phase);return ph?sum(ph[1],t=>Object.values(t.done||{}).filter(d=>String(d.d||'').startsWith(m)).length):0});
- let cost=0;pMonths(p).forEach(m=>{const x=projMonth(p,m);cost+=x.cost;if(!x.wages)return;const k=tk(m),n=sum(k,v=>v);R.forEach((r,i)=>r.lab+=x.wages*(n?k[i]/n:r.val/tv))});
+ let cost=0;pMonths(p).forEach(m=>{const x=projMonth(p,m);cost+=x.cost;const hs=D.hours.filter(h=>h.projectId===p.id&&String(h.date).startsWith(m)&&h.status!=='rejected');const H=sum(hs,h=>+h.hours||0);
+  const k=tk(m),n=sum(k,v=>v);const wt=R.map((r,i)=>n?k[i]/n:r.val/tv);const as=R.map(r=>sum(hs.filter(h=>h.sectionId===r.s.id),h=>+h.hours||0));const un=Math.max(0,H-sum(as,v=>v));const H0=H?0:(+x.hrs||sum(D.payslips.filter(q=>q.period===m&&by('workers',q.workerId)?.projectId===p.id),q=>(+q.hours||0)+(+q.ot||0)));
+  R.forEach((r,i)=>{const sh=as[i]+un*wt[i];r.hrs+=H?sh:H0*wt[i];if(x.wages)r.lab+=H?x.wages*sh/H:x.wages*wt[i]})});
  const end=p.end&&p.end<today?p.end:today;
  D.costs.forEach(c=>{if(c.projectId!==p.id||!c.sectionId||c.category==='Subcontractor'||(c.date||'')>end)return;const r=R.find(y=>y.s.id===c.sectionId);if(r)r.bills+=+c.amount||0});
+ const po=D.pos.filter(o=>o.projectId===p.id&&poOpen(o));let comOvh=0;po.forEach(o=>{const r=R.find(y=>y.s.id===o.sectionId);if(r)r.com+=+o.value||0;else comOvh+=+o.value||0});
  const cl=claimsOf(p.id).filter(i=>i.status!=='draft').pop();
  R.forEach(r=>{const l=cl&&(cl.lines||[]).find(y=>String(y.desc||'').trim().toLowerCase()===String(r.s.name||'').trim().toLowerCase());r.claimed=l?(+l.value||0)*(+l.pct||0)/100:0;
-  r.spent=r.lab+r.bills;r.earned=r.val*r.done/100;r.left=r.bud-r.spent;r.gain=r.earned-r.spent;
-  r.st=r.bud?(r.spent>r.bud?'r':r.spent>r.bud*r.done/100*1.15+250?'a':'g'):(r.spent>r.earned+250?'a':'g')});
- const T={val:sum(R,r=>r.val),bud:sum(R,r=>r.bud),spent:sum(R,r=>r.spent),lab:sum(R,r=>r.lab),bills:sum(R,r=>r.bills),claimed:sum(R,r=>r.claimed),earned:sum(R,r=>r.earned)};
- T.ovh=cost-T.spent;T.cost=cost;return {rows:R,T,cl,g}}
+  r.spent=r.lab+r.bills;r.earned=r.val*r.done/100;r.left=r.bud-r.spent;r.gain=r.earned-r.spent;const f=r.done/100;
+  const bw=Math.min(1,f/.4),base=Math.max(r.bud,r.spent+r.com);r.eac=r.done>=99.5?r.spent+r.com:f<.1?base:(1-bw)*base+bw*Math.max(r.spent+r.com,r.spent/f);r.vac=r.bud?r.bud-r.eac:0;r.cpi=r.spent>0&&r.bud?r.bud*f/r.spent:0;
+  r.hEac=f<.1||!r.hb?r.hb:(1-bw)*Math.max(r.hb,r.hrs)+bw*r.hrs/f;r.hpu=r.ud>=.25?r.hrs/r.ud:0;r.hpuP=r.hb&&r.units?r.hb/r.units:0;
+  r.st=r.bud?(r.spent>r.bud||r.eac>r.bud*1.1?'r':r.eac>r.bud+250||r.spent>r.bud*f*1.15+250?'a':'g'):(r.spent>r.earned+250?'a':'g');
+  r.warn=r.bud&&r.eac>r.bud+250?`heading for ${eur(r.eac)}, ${eur(r.eac-r.bud)} over its budget`:r.hb&&r.hEac>r.hb*1.05?`hours heading for ${num(Math.round(r.hEac))} of ${num(r.hb)} budgeted`:''});
+ const T={val:sum(R,r=>r.val),bud:sum(R,r=>r.bud),spent:sum(R,r=>r.spent),lab:sum(R,r=>r.lab),bills:sum(R,r=>r.bills),claimed:sum(R,r=>r.claimed),earned:sum(R,r=>r.earned),hrs:sum(R,r=>r.hrs),hb:sum(R,r=>r.hb),com:sum(R,r=>r.com),eac:sum(R,r=>r.eac)};
+ T.ovh=cost-T.spent;T.cost=cost;T.comOvh=comOvh;return {rows:R,T,cl,g}}
 const SST={r:['Over budget','r'],a:['Watch','a'],g:['On track','g']};
+const poOpen=o=>o.status==='ordered'||o.status==='delivered';
 function secBlock(p){const sf=secFin(p);const ed=perm('budget.edit'),cm=perm('costs.manage');const cv=+p.contractValue||0;
  if(!sf)return ptype(p)!=='subcontracting'?'':`<div class="sec"><div class="card sxe"><div><h2>Sections</h2><p class="note">Split the contract value into sections, for example Level 1 smoke dampers or Testing and commissioning. Each section then shows its value, the work done, what was claimed and what has been spent on it.</p></div>${ed?`<button class="pri" data-a="secEdit" data-id="${e(p.id)}">${ic('plus')}Set up sections</button>`:''}</div></div>`;
  const {rows:R,T}=sf;const diff=cv&&Math.abs(T.val-cv)>=1;
  const row=r=>{const sp=r.bud?r.spent/r.bud*100:0;const st=SST[r.st];
-  return `<div class="sx"><div class="sx-n"><b>${e(r.s.name)}</b><small>${eur(r.val)}${cv?` · ${Math.round(r.val/cv*100)}% of contract`:''}</small></div>
+  const hl=r.hrs||r.hb?`<small class="sx-h">${num(Math.round(r.hrs))}${r.hb?' of '+num(r.hb):''} h${r.hpu?` · ${num(Math.round(r.hpu*10)/10)} h per circuit${r.hpuP?` (plan ${num(Math.round(r.hpuP*10)/10)})`:''}`:''}</small>`:'';
+  return `<div class="sx"><div class="sx-n"><b>${e(r.s.name)}</b><small>${eur(r.val)}${cv?` · ${Math.round(r.val/cv*100)}% of contract`:''}</small>${hl}</div>
   <div class="sx-b"><div class="sx-l"><small>Work done</small><b>${Math.round(r.done)}%</b></div><div class="track"><i style="width:${Math.min(100,r.done)}%"></i></div><small class="note">${r.claimed?`${eur(r.claimed)} claimed`:'Not claimed yet'}${r.s.phase?'':' · % set by hand'}</small></div>
-  <div class="sx-b"><div class="sx-l"><small>Spent</small><b>${eur(r.spent)}</b></div>${r.bud?`<div class="track ${r.st==='g'?'':r.st}"><i style="width:${Math.min(100,sp)}%"></i><s style="left:${Math.min(100,r.done)}%" title="Work done ${Math.round(r.done)}%"></s></div><small class="note">${Math.round(sp)}% of ${eur(r.bud)} budget</small>`:`<div class="track"><i style="width:0"></i></div><small class="note">No budget set</small>`}</div>
-  <div class="sx-m"><small>${r.bud?(r.left<0?'Over by':'Left to spend'):'Margin on work done'}</small><b class="${(r.bud?r.left:r.gain)<0?'neg':''}">${eur(Math.abs(r.bud?r.left:r.gain))}</b></div>
+  <div class="sx-b"><div class="sx-l"><small>Spent</small><b>${eur(r.spent)}</b></div>${r.bud?`<div class="track ${r.st==='g'?'':r.st}"><i style="width:${Math.min(100,sp)}%"></i><s style="left:${Math.min(100,r.done)}%" title="Work done ${Math.round(r.done)}%"></s></div><small class="note">${Math.round(sp)}% of ${eur(r.bud)} budget${r.com?` · ${eur(r.com)} ordered`:''}</small>`:`<div class="track"><i style="width:0"></i></div><small class="note">No budget set${r.com?` · ${eur(r.com)} ordered`:''}</small>`}</div>
+  <div class="sx-m"><small>Forecast at end</small><b class="${r.bud&&r.vac<-250?'neg':''}">${eur(r.eac)}</b><small>${r.bud?(r.vac<0?eur(-r.vac)+' over':eur(r.vac)+' under')+' budget':'Margin so far '+eur(r.gain)}</small></div>
   <div class="sx-a"><span class="pill ${st[1]}">${st[0]}</span>${cm?`<button class="sm" data-a="editCost" data-p="${e(p.id)}" data-s="${e(r.s.id)}">${ic('plus')}Bill</button>`:''}</div></div>`};
- const tr=r=>`<tr><td><b>${e(r.s.name)}</b></td><td class="num">${eur(r.val)}</td><td class="num">${Math.round(r.done)}%</td><td class="num">${eur(r.earned)}</td><td class="num">${eur(r.claimed)}</td><td class="num">${eur(r.lab)}</td><td class="num">${eur(r.bills)}</td><td class="num"><b>${eur(r.spent)}</b></td><td class="num">${r.bud?eur(r.bud):'—'}</td><td class="num"><b class="${r.gain<0?'neg':''}">${eur(r.gain)}</b></td></tr>`;
- const tot=`<tr class="tot"><td><b>All sections</b></td><td class="num"><b>${eur(T.val)}</b></td><td class="num">${T.val?Math.round(T.earned/T.val*100)+'%':'—'}</td><td class="num">${eur(T.earned)}</td><td class="num">${eur(T.claimed)}</td><td class="num">${eur(T.lab)}</td><td class="num">${eur(T.bills)}</td><td class="num"><b>${eur(T.spent)}</b></td><td class="num">${T.bud?eur(T.bud):'—'}</td><td class="num"><b class="${T.earned-T.spent<0?'neg':''}">${eur(T.earned-T.spent)}</b></td></tr>`;
+ const tr=r=>`<tr><td><b>${e(r.s.name)}</b></td><td class="num">${eur(r.val)}</td><td class="num">${Math.round(r.done)}%</td><td class="num">${eur(r.earned)}</td><td class="num">${eur(r.claimed)}</td><td class="num">${num(Math.round(r.hrs))}${r.hb?' / '+num(r.hb):''}</td><td class="num">${eur(r.lab)}</td><td class="num">${eur(r.bills)}</td><td class="num">${eur(r.com)}</td><td class="num"><b>${eur(r.spent)}</b></td><td class="num">${r.bud?eur(r.bud):'—'}</td><td class="num">${eur(r.eac)}</td><td class="num"><b class="${r.gain<0?'neg':''}">${eur(r.gain)}</b></td></tr>`;
+ const tot=`<tr class="tot"><td><b>All sections</b></td><td class="num"><b>${eur(T.val)}</b></td><td class="num">${T.val?Math.round(T.earned/T.val*100)+'%':'—'}</td><td class="num">${eur(T.earned)}</td><td class="num">${eur(T.claimed)}</td><td class="num">${num(Math.round(T.hrs))}${T.hb?' / '+num(T.hb):''}</td><td class="num">${eur(T.lab)}</td><td class="num">${eur(T.bills)}</td><td class="num">${eur(T.com)}</td><td class="num"><b>${eur(T.spent)}</b></td><td class="num">${T.bud?eur(T.bud):'—'}</td><td class="num">${eur(T.eac)}</td><td class="num"><b class="${T.earned-T.spent<0?'neg':''}">${eur(T.earned-T.spent)}</b></td></tr>`;
  return `<div class="sec"><div class="phh"><h2>Sections</h2><span class="note">${R.length} sections · ${eur(T.val)}${diff?` <span class="pill a">Contract value is ${eur(cv)}</span>`:''}</span>${ed?`<button class="sm" data-a="secEdit" data-id="${e(p.id)}" style="margin-left:auto">${ic('edit')}Edit sections</button>`:''}</div>
- <div class="grid k4 sxk">${kpi('Work done',T.val?Math.round(T.earned/T.val*100)+'%':'—',`worth ${eur(T.earned)}`,0,'chart')}${kpi('Claimed',eur(T.claimed),sf.cl?`up to claim no. ${e(String(sf.cl.claimNo||''))}`:'no claims sent yet',0,'receipt')}${kpi('Spent on sections',eur(T.spent),T.bud?`${Math.round(T.spent/T.bud*100)}% of ${eur(T.bud)} budget`:'labour and bills',R.some(r=>r.st==='r'),'coins')}${kpi('Margin on work done',eur(T.earned-T.spent),T.earned?pct((T.earned-T.spent)/T.earned*100)+' before site overheads':'',T.earned-T.spent<0,'euro')}</div>
+ <div class="grid k4 sxk">${kpi('Earned value',eur(T.earned),T.val?`${Math.round(T.earned/T.val*100)}% of the work done · ${eur(T.claimed)} claimed`:'',0,'chart')}${kpi('Spent on sections',eur(T.spent),(T.bud?`${Math.round(T.spent/T.bud*100)}% of ${eur(T.bud)} budget`:'labour and bills')+(T.com?` · ${eur(T.com)} ordered`:''),R.some(r=>r.st==='r'),'coins')}${kpi('Margin to date',eur(T.earned-T.spent),T.earned?pct((T.earned-T.spent)/T.earned*100)+' of earned value, before site overheads':'',T.earned-T.spent<0,'euro')}${kpi('Forecast at completion',eur(T.eac),T.bud?`${T.eac>T.bud?eur(T.eac-T.bud)+' over':eur(T.bud-T.eac)+' under'} the ${eur(T.bud)} budget · margin ${eur(T.val-T.eac)}`:'',T.bud&&T.eac>T.bud+250,'clock')}</div>
+ ${R.filter(r=>r.warn).length?`<div class="sxw">${R.filter(r=>r.warn).map(r=>`<div><span class="pill ${r.st==='r'?'r':'a'}">Early warning</span><b>${e(r.s.name)}</b> ${e(r.warn)}${r.cpi?` · €${num(Math.round(r.cpi*100)/100)} of planned work per €1 spent`:''}</div>`).join('')}</div>`:''}
  <div class="card sxs">${R.map(row).join('')}<div class="sx ovh"><div class="sx-n"><b>Site overheads</b><small>Cars, housing, flights and bills without a section. Not split into sections.</small></div><div class="sx-m"><small>Spent</small><b>${eur(T.ovh)}</b></div></div></div>
- <details class="sxd"><summary>Section numbers in a table</summary>${tbl(['Section','#Value','#Done','#Earned','#Claimed','#Labour','#Bills','#Spent','#Budget','#Margin on work done'],[...R.map(tr),tot],'scroll')}</details>
- <p class="note">Spent is labour plus bills. Labour each month is shared between sections by the stages ticked off that month on the Progress page, or by section value when nothing was ticked. Add a bill to a section by choosing the section on the bill. The bar marker shows how much of the work is done, so spending well past it is a warning.</p></div>`}
+ <details class="sxd"><summary>Section numbers in a table</summary>${tbl(['Section','#Value','#Done','#Earned','#Claimed','#Hours','#Labour','#Bills','#Ordered','#Spent','#Budget','#Forecast','#Margin to date'],[...R.map(tr),tot],'scroll')}</details>
+ <p class="note">Spent is labour plus bills. Hours booked to a section on the timesheet go straight to it; other hours are shared by the stages ticked off that month on the Progress page, or by section value when nothing was ticked. Forecast at end follows the spending rate so far (spent ÷ work done) once a section is past 10% done, weighted more as the work goes on, and is never less than spent plus open orders. Add a bill to a section by choosing the section on the bill. The bar marker shows how much of the work is done, so spending well past it is a warning.</p></div>`}
+// variations and extra works
+const VST={quoted:['Quoted','b'],approved:['Approved','g'],rejected:['Rejected','n']};
+const varsOf=pid=>D.variations.filter(v=>v.projectId===pid).sort((a,b)=>(+a.no||0)-(+b.no||0));
+const varInv=v=>D.invoices.find(i=>i.varId===v.id);
+const varVal=v=>v.billing==='hourly'?(+v.hours||0)*(+v.rate||0):(+v.value||0);
+function varBlock(p){const L=varsOf(p.id);const ed=perm('budget.edit'),fin=perm('invoices.manage');const ap=L.filter(v=>v.status==='approved');const cv=+p.contractValue||0;
+ const row=v=>{const iv=varInv(v);const val=varVal(v);const st=VST[v.status]||VST.quoted;const mg=val-(+v.cost||0);
+  return `<tr><td><b>V${e(String(v.no||''))} · ${e(v.title)}</b><small>${fd(v.date)}${v.ref?' · client ref. '+e(v.ref):''}${v.sectionId?' · section: '+e(secsOf(p).find(x=>x.id===v.sectionId)?.name||''):''}</small></td><td>${v.billing==='hourly'?`Hourly<small>${num(+v.hours||0)} h × ${eur(+v.rate||0)}</small>`:'Fixed price'}</td><td class="num"><b>${eur(val)}</b></td><td class="num">${v.cost?eur(+v.cost):'—'}</td><td class="num"><b class="${mg<0?'neg':''}">${v.cost?eur(mg):'—'}</b></td><td><span class="pill ${st[1]}">${st[0]}</span>${iv?`<small>${iv.status==='draft'?'Invoice draft':'Invoiced'} ${e(iv.number)}</small>`:''}</td><td><div class="acts">${ed&&v.status==='quoted'?`<button class="sm pri" data-a="varSt" data-id="${e(v.id)}" data-s="approved">Approved</button><button class="sm" data-a="varSt" data-id="${e(v.id)}" data-s="rejected">Rejected</button>`:''}${ed&&v.status==='approved'&&!v.sectionId?`<button class="sm" data-a="varSec" data-id="${e(v.id)}">Add as section</button>`:''}${fin&&v.status==='approved'&&!iv?`<button class="sm" data-a="varInvoice" data-id="${e(v.id)}">Invoice</button>`:''}${ed?`<button class="sm" data-a="varEdit" data-id="${e(v.id)}">Edit</button>`:''}</div></td></tr>`};
+ const apv=sum(ap,varVal),qv=sum(L.filter(v=>v.status==='quoted'),varVal),inv=sum(L.filter(v=>varInv(v)&&varInv(v).status!=='draft'),varVal);
+ return `<div class="sec"><div class="phh"><h2>Variations and extra works</h2><span class="note">${cv?`Contract ${eur(cv)} + approved ${eur(apv)} = <b>${eur(cv+apv)}</b>`:`${L.length} recorded`}</span>${ed?`<button class="sm pri" data-a="varEdit" data-p="${e(p.id)}" style="margin-left:auto">${ic('plus')}Add variation</button>`:''}</div>
+ ${L.length?`<div class="grid k3 vk">${kpi('Approved',eur(apv),`${ap.length} variation${ap.length===1?'':'s'}`,0,'check')}${kpi('Waiting for the client',eur(qv),`${L.filter(v=>v.status==='quoted').length} quoted`,0,'clock')}${kpi('Invoiced',eur(inv),'sent to the client',0,'receipt')}</div>`+tbl(['Variation','Charged','#Value','#Est. cost','#Margin','Status',''],L.map(row),'stack'):`<div class="card"><p class="note">Record extra work the client asks for: quote it, mark it approved, then add it as a section to track spend, or invoice it. Hourly extras use the client hourly rate.</p></div>`}</div>`}
+function varForm(cur,pid){const p=by('projects',cur?cur.projectId:pid);const no=cur?cur.no:Math.max(0,...varsOf(p.id).map(v=>+v.no||0))+1;
+ form(cur?`Edit variation V${cur.no}`:'Add variation',[{k:'title',l:'What is the extra work?',req:1,full:1},{k:'ref',l:'Client instruction or reference'},{k:'date',t:'date',l:'Date raised',d:today},{k:'billing',t:'select',l:'How is it charged?',o:[['fixed','Fixed price'],['hourly','By the hour']]},{k:'value',t:'number',l:'Quoted value € (fixed price)'},{k:'hours',t:'number',l:'Hours (by the hour)'},{k:'rate',t:'number',l:'Client rate €/h (by the hour)',d:+p.rate||''},{k:'cost',t:'number',l:'Our estimated cost €'},{k:'status',t:'select',l:'Status',o:Object.entries(VST).map(([k,v])=>[k,v[0]])},{k:'note',l:'Notes',full:1}],cur||{billing:'fixed',status:'quoted',rate:+p.rate||''},
+ o=>{put('variations',{...(cur||{}),...o,projectId:p.id,no,id:cur?cur.id:uid('vr'),approvedOn:o.status==='approved'?(cur?.approvedOn||today):''});toast(cur?'Variation saved':`V${no} added`)},cur?delBtn('variations',cur.id):'')}
+// purchase orders (committed costs)
+const POST={ordered:['Ordered','b'],delivered:['Delivered','a'],invoiced:['Bill received','g'],cancelled:['Cancelled','n']};
+function poBlock(p){const L=D.pos.filter(o=>o.projectId===p.id).sort((a,b)=>(a.date||'')<(b.date||'')?1:-1);const cm=perm('costs.manage');const open=L.filter(poOpen);
+ const row=o=>{const st=POST[o.status]||POST.ordered;return `<tr><td><b>${e(o.no||'')} · ${e(o.supplier)}</b><small>${e(o.desc||'')}</small></td><td>${e(secsOf(p).find(x=>x.id===o.sectionId)?.name||'Site overhead')}</td><td>${fd(o.date)}${o.due?`<small>delivery ${fd(o.due)}</small>`:''}</td><td class="num"><b>${eur(+o.value||0)}</b></td><td><span class="pill ${st[1]}">${st[0]}</span></td><td><div class="acts">${cm&&o.status==='ordered'?`<button class="sm" data-a="poSt" data-id="${e(o.id)}" data-s="delivered">Delivered</button>`:''}${cm&&poOpen(o)?`<button class="sm pri" data-a="poBill" data-id="${e(o.id)}">Bill received</button>`:''}${cm?`<button class="sm" data-a="poEdit" data-id="${e(o.id)}">Edit</button>`:''}</div></td></tr>`};
+ return `<div class="sec"><div class="phh"><h2>Committed costs</h2><span class="note">${open.length?`${eur(sum(open,o=>+o.value||0))} ordered and not billed yet, on ${open.length} order${open.length===1?'':'s'}`:'Purchase orders not billed yet count as committed spend'}</span>${cm?`<button class="sm pri" data-a="poEdit" data-p="${e(p.id)}" style="margin-left:auto">${ic('plus')}Add order</button>`:''}</div>
+ ${L.length?tbl(['Order','Section','Ordered','#Value','Status',''],L.map(row),'stack'):`<div class="card"><p class="note">Add purchase orders for materials and services when you place them. Until the bill arrives they count as committed spend on the section and in the forecast.</p></div>`}</div>`}
+function poForm(cur,pid){const p=by('projects',cur?cur.projectId:pid);const n=D.pos.filter(o=>o.projectId===p.id).length+1;
+ form(cur?'Edit order '+(cur.no||''):'Add purchase order',[{k:'supplier',l:'Supplier',req:1},{k:'no',l:'Order number',d:'PO-'+String(n).padStart(3,'0')},{k:'desc',l:'What was ordered',full:1},{k:'sectionId',t:'select',l:'Section',o:secsOf(p).map(x=>[x.id,x.name]),blank:'Site overhead (no section)'},{k:'value',t:'number',l:'Order value € (without VAT)',req:1},{k:'date',t:'date',l:'Ordered on',d:today},{k:'due',t:'date',l:'Expected delivery'},{k:'status',t:'select',l:'Status',o:Object.entries(POST).filter(([k])=>k!=='invoiced'||cur).map(([k,v])=>[k,v[0]])}],cur||{status:'ordered'},
+ o=>{put('pos',{...(cur||{}),...o,projectId:p.id,id:cur?cur.id:uid('po')});toast(cur?'Order saved':'Order added')},cur?delBtn('pos',cur.id):'')}
+// claims, certificates, payments and retention
+function claimPay(p){const L=claimsOf(p.id).filter(i=>i.status!=='draft');const rows=L.map(i=>{const c=invCalc(i);const cert=i.certified!=null&&i.certified!==''?+i.certified:c.sub;const ret=r2(cert*(+i.retention||0)/100);const vr=+i.vatRate||0;const dueAmt=r2((cert-ret)*(1+vr/100));
+  const paid=i.paidAmt!=null&&i.paidAmt!==''?+i.paidAmt:i.status==='paid'?dueAmt:0;const out=r2(dueAmt-paid);return {i,c,cert,ret,dueAmt,paid,out,od:out>0.5&&i.due&&i.due<today}});
+ const held=sum(rows,x=>x.ret),rel=+p.retPaid||0;const half=r2(held/2);
+ const R_=[['first half','retDue1',half,rel>=half-0.5],['second half','retDue2',r2(held-half),rel>=held-0.5]].map(([l,k,amt,ok])=>({l,d:p[k]||'',amt,ok,od:!ok&&p[k]&&p[k]<today}));
+ return {rows,held,rel,bal:r2(held-rel),rels:R_}}
+function claimBlock(p){const cx=claimPay(p);const fin=perm('invoices.manage');if(!cx.rows.length&&!cx.held)return '';
+ const row=x=>`<tr><td><b>Claim ${e(String(x.i.claimNo||''))}</b><small>${e(x.i.number)} · ${fd(x.i.issued)}</small></td><td class="num">${eur(x.c.sub)}</td><td class="num">${eur(x.cert)}${x.i.certOn?`<small>${fd(x.i.certOn)}</small>`:''}</td><td class="num">${eur(x.ret)}</td><td class="num">${eur(x.dueAmt)}<small>due ${fd(x.i.due)}</small></td><td class="num">${eur(x.paid)}${x.i.paidOn?`<small>${fd(x.i.paidOn)}</small>`:''}</td><td class="num"><b class="${x.od?'neg':''}">${x.out>0.5?eur(x.out):'—'}</b></td><td>${x.out<=0.5?'<span class="pill g">Paid</span>':x.od?'<span class="pill r">Overdue</span>':x.paid>0?'<span class="pill a">Part paid</span>':'<span class="pill b">Waiting</span>'}</td><td><div class="acts">${fin?`<button class="sm" data-a="clPay" data-id="${e(x.i.id)}">Record</button>`:''}</div></td></tr>`;
+ const T=cx.rows;const tot=`<tr class="tot"><td><b>All claims</b></td><td class="num">${eur(sum(T,x=>x.c.sub))}</td><td class="num">${eur(sum(T,x=>x.cert))}</td><td class="num">${eur(cx.held)}</td><td class="num">${eur(sum(T,x=>x.dueAmt))}</td><td class="num">${eur(sum(T,x=>x.paid))}</td><td class="num"><b>${eur(sum(T,x=>Math.max(0,x.out)))}</b></td><td></td><td></td></tr>`;
+ const relCard=`<div class="card rtc"><div><small>Retention held by the client</small><b>${eur(cx.bal)}</b><small>${eur(cx.held)} held${cx.rel?`, ${eur(cx.rel)} paid back`:''}</small></div>${cx.rels.map(x=>`<div><small>Release, ${x.l}</small><b>${eur(x.amt)}</b><small>${x.ok?'<span class="pill g">Paid back</span>':x.d?(x.od?`<span class="pill r">Due ${fd(x.d)}</span>`:`due ${fd(x.d)}`):'date not set'}</small></div>`).join('')}${fin?`<button class="sm" data-a="retEdit" data-id="${e(p.id)}">Retention dates</button>`:''}</div>`;
+ return `<div class="sec"><div class="phh"><h2>Claims, payments and retention</h2><span class="note">Claimed, certified by the client, paid, and the retention they hold back</span></div>${relCard}`+tbl(['Claim','#This claim','#Certified','#Retention','#Due incl. VAT','#Paid','#Outstanding','Status',''],[...T.map(row),tot],'stack')+`</div>`}
 // section editor
 let SE=null;
 function seRender(){const p=by('projects',SE.pid);const g=progOf(p.id);const phs=g.ph.map(x=>x[0]);const cv=+p.contractValue||0;
- const rows=SE.rows.map((r,j)=>`<div class="ie-row se"><input class="d" name="${j}.name" value="${e(r.name||'')}" placeholder="Section, e.g. Level 1 smoke dampers" aria-label="Section name" required><input name="${j}.value" type="number" step="any" inputmode="decimal" value="${e(r.value??'')}" placeholder="Value €" aria-label="Value €"><input name="${j}.budget" type="number" step="any" inputmode="decimal" value="${e(r.budget??'')}" placeholder="Cost budget €" aria-label="Cost budget €"><select name="${j}.phase" aria-label="Work done from">${opt([['','Set % by hand'],...phs.map(x=>[x,'Progress: '+x])],r.phase||'')}</select><input name="${j}.done" type="number" step="any" min="0" max="100" value="${e(r.phase?Math.round(secDone(r,g)):(r.done??''))}" placeholder="% done" aria-label="Percent done"${r.phase?' disabled':''}><button type="button" class="ic" data-a="seDel" data-j="${j}" aria-label="Remove section">×</button></div>`).join('');
+ const rows=SE.rows.map((r,j)=>`<div class="ie-row se"><input class="d" name="${j}.name" value="${e(r.name||'')}" placeholder="Section, e.g. Level 1 smoke dampers" aria-label="Section name" required><input name="${j}.value" type="number" step="any" inputmode="decimal" value="${e(r.value??'')}" placeholder="Value €" aria-label="Value €"><input name="${j}.budget" type="number" step="any" inputmode="decimal" value="${e(r.budget??'')}" placeholder="Cost budget €" aria-label="Cost budget €"><input name="${j}.hours" type="number" step="any" inputmode="decimal" value="${e(r.hours??'')}" placeholder="Hours" aria-label="Labour hours budget"><select name="${j}.phase" aria-label="Work done from">${opt([['','Set % by hand'],...phs.map(x=>[x,'Progress: '+x])],r.phase||'')}</select><input name="${j}.done" type="number" step="any" min="0" max="100" value="${e(r.phase?Math.round(secDone(r,g)):(r.done??''))}" placeholder="% done" aria-label="Percent done"${r.phase?' disabled':''}><button type="button" class="ic" data-a="seDel" data-j="${j}" aria-label="Remove section">×</button></div>`).join('');
  modal(`<div class="ie-top"><div><h2>Sections · ${e(p.name)}</h2><p class="note">Split the contract value into sections. Give each a cost budget for labour and materials, and link it to a phase on the Progress page so the work done updates by itself.</p></div></div>
- <form id="sef" autocomplete="off"><div class="ie-l"><div class="ie-row se hd"><span>Section</span><span class="am">Value €</span><span class="am">Cost budget €</span><span>Work done from</span><span class="am">% done</span><span></span></div>${rows||'<p class="note" style="padding:12px">No sections yet.</p>'}</div>
+ <form id="sef" autocomplete="off"><div class="ie-l"><div class="ie-row se hd"><span>Section</span><span class="am">Value €</span><span class="am">Cost budget €</span><span class="am">Hours</span><span>Work done from</span><span class="am">% done</span><span></span></div>${rows||'<p class="note" style="padding:12px">No sections yet.</p>'}</div>
  <div class="ie-add"><button type="button" class="sm" data-a="seAdd">${ic('plus')}Add section</button>${phs.length?`<button type="button" class="sm" data-a="seFill" data-k="prog">Start from progress phases</button>`:''}${claimsOf(p.id).length?`<button type="button" class="sm" data-a="seFill" data-k="claim">Copy from the last claim</button>`:''}</div>
  <div class="ie-sum" id="se-sum">${seSum()}</div>
  <div class="ie-foot"><span class="sp"></span><button type="button" data-a="close">Cancel</button><button class="pri" type="submit">Save sections</button></div></form>`,'ie')}
-function seSum(){const p=by('projects',SE.pid);const cv=+p.contractValue||0;const t=sum(SE.rows,r=>+r.value||0),b=sum(SE.rows,r=>+r.budget||0);const d=t-cv;
- return `<span>Cost budgets<b>${eur(b)}</b></span><span>Contract value<b>${cv?eur(cv):'not set'}</b></span><span class="big">Sections total<b>${eur(t)}</b></span>${cv&&Math.abs(d)>=1?`<label class="chk" style="flex-basis:100%;justify-content:flex-end"><input type="checkbox" name="setcv"${SE.setcv?' checked':''}> Sections are ${eur(Math.abs(d))} ${d>0?'over':'under'} the contract value. Change the contract value to ${eur(t)}</label>`:''}`}
-function seSync(){const f=$('#sef');if(!f)return;f.querySelectorAll('[name]').forEach(el=>{if(el.name==='setcv'){SE.setcv=el.checked;return}const[j,k]=el.name.split('.');const r=SE.rows[+j];if(!r)return;const v=el.value;r[k]=['value','budget','done'].includes(k)?(v===''?'':+v):v})}
+function seSum(){const p=by('projects',SE.pid);const cv=+p.contractValue||0;const t=sum(SE.rows,r=>+r.value||0),b=sum(SE.rows,r=>+r.budget||0),hb=sum(SE.rows,r=>+r.hours||0);const d=t-cv;
+ return `<span>Hours<b>${num(hb)} h</b></span><span>Cost budgets<b>${eur(b)}</b></span><span>Contract value<b>${cv?eur(cv):'not set'}</b></span><span class="big">Sections total<b>${eur(t)}</b></span>${cv&&Math.abs(d)>=1?`<label class="chk" style="flex-basis:100%;justify-content:flex-end"><input type="checkbox" name="setcv"${SE.setcv?' checked':''}> Sections are ${eur(Math.abs(d))} ${d>0?'over':'under'} the contract value. Change the contract value to ${eur(t)}</label>`:''}`}
+function seSync(){const f=$('#sef');if(!f)return;f.querySelectorAll('[name]').forEach(el=>{if(el.name==='setcv'){SE.setcv=el.checked;return}const[j,k]=el.name.split('.');const r=SE.rows[+j];if(!r)return;const v=el.value;r[k]=['value','budget','done','hours'].includes(k)?(v===''?'':+v):v})}
 document.addEventListener('input',ev=>{if(!ev.target.closest('#sef'))return;seSync();const s=$('#se-sum');if(s&&ev.target.name!=='setcv')s.innerHTML=seSum()});
 document.addEventListener('change',ev=>{if(!ev.target.closest('#sef')||!/\.phase$/.test(ev.target.name||''))return;seSync();seRender()});
 document.addEventListener('submit',async ev=>{if(ev.target.id!=='sef')return;ev.preventDefault();seSync();const p=by('projects',SE.pid);
- const L=SE.rows.filter(r=>String(r.name||'').trim()).map(r=>({id:r.id||uid('sc'),name:String(r.name).trim(),value:+r.value||0,budget:+r.budget||0,phase:r.phase||'',done:r.phase?0:Math.min(100,Math.max(0,+r.done||0))}));
+ const L=SE.rows.filter(r=>String(r.name||'').trim()).map(r=>({id:r.id||uid('sc'),name:String(r.name).trim(),value:+r.value||0,budget:+r.budget||0,hours:+r.hours||0,phase:r.phase||'',done:r.phase?0:Math.min(100,Math.max(0,+r.done||0))}));
  const o={...p,sections:L};if(SE.setcv)o.contractValue=r2(sum(L,x=>x.value));await put('projects',o);close();toast(L.length?`${L.length} section${L.length>1?'s':''} saved for ${p.name}`:'Sections removed')});
 function secToggle(){const ps=$('#fld-projectId'),ss=$('#fld-sectionId');if(!ss)return;const lab=document.querySelector('label[for="fld-sectionId"]');const p=ps&&by('projects',ps.value);const S_=secsOf(p);
  const cur=ss.value;ss.innerHTML=opt(S_.map(x=>[x.id,x.name]),S_.some(x=>x.id===cur)?cur:'','No section (site overhead)');if(lab)lab.style.display=S_.length?'':'none'}
@@ -1674,6 +1836,23 @@ const A={
   const rec=isSub(w)?{start:hm(c.in),end:hm(out),dayFrac:0,hours:hrs,ot:Math.max(0,hrs-8)}:(()=>{const fr=Math.min(1,Math.max(0.25,Math.round(hrs/DAYH*4)/4));return {start:'',end:'',dayFrac:fr,hours:fr*DAYH,ot:0}})();
   await put('hours',{...(ex||{}),id:ex?ex.id:'h-'+day.replace(/-/g,'')+'-'+w.id,workerId:w.id,projectId:c.projectId,date:day,...rec,status:'pending',note:'From clock in/out'});toast(`Clocked out. ${isSub(w)?num(hrs)+' h':frl(rec.dayFrac)} added to your timesheet.`)},
  ptab:d=>{F.ptab=d.t;render()},
+ varEdit:d=>varForm(d.id?by('variations',d.id):null,d.p),
+ varSt:async d=>{const v=by('variations',d.id);if(!v)return;await put('variations',{...v,status:d.s,approvedOn:d.s==='approved'?today:''});toast(`V${v.no} ${d.s==='approved'?'approved':'marked as rejected'}`)},
+ varSec:async d=>{const v=by('variations',d.id);const p=by('projects',v.projectId);if(!v||!p)return;const sid=uid('sc');const val=varVal(v);
+  await put('projects',{...p,sections:[...secsOf(p),{id:sid,name:`Variation ${v.no}: ${v.title}`,value:val,budget:+v.cost||0,hours:v.billing==='hourly'?(+v.hours||0):0,phase:'',done:0}]});await put('variations',{...v,sectionId:sid});toast(`V${v.no} added as a section`)},
+ varInvoice:d=>{const v=by('variations',d.id);const p=by('projects',v.projectId);if(!v||!p)return;IE=invNewDraft({clientId:p.clientId,projectId:p.id,period:thisMonth,kind:'items'});IE.varId=v.id;
+  IE.lines=v.billing==='hourly'?[{desc:`Variation V${v.no}: ${v.title}`,qty:+v.hours||0,unit:'h',price:+v.rate||0}]:[{desc:`Variation V${v.no}: ${v.title}${v.ref?' (ref. '+v.ref+')':''}`,qty:1,unit:'',price:+v.value||0}];ieRender()},
+ poEdit:d=>poForm(d.id?by('pos',d.id):null,d.p),
+ poSt:async d=>{const o=by('pos',d.id);if(!o)return;await put('pos',{...o,status:d.s});toast(`${o.no||'Order'} marked as delivered`)},
+ poBill:d=>{const o=by('pos',d.id);if(!o)return;form(`Bill for ${o.no||'order'} · ${o.supplier}`,[{k:'amount',t:'number',l:'Bill amount € (without VAT)',req:1},{k:'ref',l:'Bill number'},{k:'date',t:'date',l:'Bill date',d:today},{k:'due',t:'date',l:'Due',d:addDays(today,30)},{k:'vatRate',t:'select',l:'VAT',o:[['21','21%'],['9','9%'],['5','5%'],['0','0%'],['rc','Reverse charge']]}],{amount:+o.value||0,vatRate:'21'},async f=>{const id=uid('c');
+  await put('costs',{id,category:'Materials',supplier:o.supplier,ref:f.ref||o.no||'',date:f.date,due:f.due,amount:+f.amount||0,vatRate:f.vatRate,status:'unpaid',projectId:o.projectId,sectionId:o.sectionId||'',poId:o.id});await put('pos',{...o,status:'invoiced',costId:id});toast('Bill added, the order is no longer committed')})},
+ clPay:d=>{const i=by('invoices',d.id);if(!i)return;const c=invCalc(i);form(`Claim ${i.claimNo||''} · ${i.number}`,[{k:'certified',t:'number',l:`Certified by the client € (claimed ${eur(c.sub)}, before retention)`},{k:'certOn',t:'date',l:'Certified on'},{k:'paidAmt',t:'number',l:'Paid to us so far € (incl. VAT)'},{k:'paidOn',t:'date',l:'Last payment on'}],{certified:i.certified??c.sub,certOn:i.certOn||'',paidAmt:i.paidAmt??(i.status==='paid'?'':''),paidOn:i.paidOn||''},async o=>{
+  const cert=+o.certified||0;const dueAmt=r2((cert-cert*(+i.retention||0)/100)*(1+(+i.vatRate||0)/100));const paid=+o.paidAmt||0;const full=paid>=dueAmt-0.5;
+  await put('invoices',{...i,certified:cert,certOn:o.certOn,paidAmt:paid,paidOn:o.paidOn||(paid?today:''),status:full?'paid':i.status==='paid'?'sent':i.status,history:[...(i.history||[]),{at:new Date().toISOString(),by:whoName(),what:`Recorded certificate ${eur(cert)} and payments ${eur(paid)}`}]});toast(full?'Claim marked as paid':'Saved')})},
+ retEdit:d=>{const p=by('projects',d.id);form('Retention · '+p.name,[{k:'retDue1',t:'date',l:'First half due back (usually at completion)'},{k:'retDue2',t:'date',l:'Second half due back (end of the defects period)'},{k:'retPaid',t:'number',l:'Retention paid back to us so far €'}],p,o=>{put('projects',{...p,...o});toast('Retention saved')})},
+ phSel:d=>{F.cph=F.cph===d.k?'':d.k;render()},
+ cview:d=>{F.cview=d.v;render()},
+ wkAll:()=>{F.wkall=1;render()},
  cirEdit:d=>cirForm(d.id?by('tasks',d.id):null,d.p),cirBulk:d=>bulkForm(d.p),stgEdit:d=>stagesForm(d.p),
  stgTick:d=>{const t=by('tasks',d.id);if(!t)return;const S_=stgOf(by('projects',t.projectId));if(cNext(t,S_)!==d.s){toast('Finish '+cNext(t,S_)+' first');return}
   form(`${d.s} done · ${cTxt(t)}`,[{k:'note',t:'textarea',l:'Comment (optional)',full:1},{k:'photo',t:'file',l:'Photo (optional)',full:1}],{},async o=>{let ph='';if(o.photo){toast('Uploading…');try{ph=(await storeFile(o.photo)).fileUrl}catch{toast('Photo upload failed, saved without it')}}

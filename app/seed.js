@@ -9,7 +9,7 @@ const projects=[
 {id:'p1',contractValue:100000,targetMargin:25,bWages:55000,bCars:5000,bHousing:4500,bFlights:1500,bOther:1000,name:'Steel frame welding',clientId:'c1',site:'Kaunas FEZ, Hall B',rate:24.5,otRate:30,start:'2026-09-01',end:'2027-03-31',status:'active',type:'recruitment'},
 {id:'p2',contractValue:120000,targetMargin:22,bWages:85000,bCars:12000,bHousing:9000,bFlights:5000,bOther:1500,name:'Hull block assembly',clientId:'c2',site:'Klaipėda, Dock 3',rate:27,otRate:34,start:'2026-08-15',end:'2027-06-30',status:'active'},
 {id:'p3',contractValue:28000,targetMargin:20,bWages:26000,bCars:2000,bHousing:3500,bFlights:1000,bOther:500,name:'Packing line staffing',clientId:'c3',site:'Vilnius, Ukmergės g. 280',rate:18.5,otRate:23,start:'2026-10-01',end:'2027-01-31',status:'active'},
-{id:'p4',contractValue:75000,targetMargin:20,bWages:42000,bCars:4500,bHousing:3000,bFlights:1200,bOther:12000,sections:[{id:'sc1',name:'Level 1 smoke dampers',value:30000,budget:20000,phase:'Level 1 smoke dampers'},{id:'sc2',name:'Level 1 fire alarm loop',value:18000,budget:12000,phase:'Level 1 fire alarm loop'},{id:'sc3',name:'Level 2 smoke dampers',value:22000,budget:14500,phase:'Level 2 smoke dampers'},{id:'sc4',name:'Testing, commissioning and documentation',value:5000,budget:3000,phase:'',done:40}],name:'Fire and smoke control electrics',stages:['Containment','Cabling','Termination','Testing'],clientId:'c4',site:'Kuršėnai, Šiauliai district',rate:22,otRate:27.5,start:'2026-09-15',end:'2027-02-28',status:'active'},
+{id:'p4',retDue1:'2027-03-15',retDue2:'2028-03-15',contractValue:75000,targetMargin:20,bWages:42000,bCars:4500,bHousing:3000,bFlights:1200,bOther:12000,sections:[{id:'sc1',name:'Level 1 smoke dampers',value:30000,budget:20000,hours:640,phase:'Level 1 smoke dampers'},{id:'sc2',name:'Level 1 fire alarm loop',value:18000,budget:12000,hours:380,phase:'Level 1 fire alarm loop'},{id:'sc3',name:'Level 2 smoke dampers',value:22000,budget:14500,hours:470,phase:'Level 2 smoke dampers'},{id:'sc4',name:'Testing, commissioning and documentation',value:5000,budget:3000,hours:80,phase:'',done:40}],name:'Fire and smoke control electrics',stages:['Containment','Cabling','Termination','Testing'],clientId:'c4',site:'Kuršėnai, Šiauliai district',rate:22,otRate:27.5,start:'2026-09-15',end:'2027-02-28',status:'active'},
 {id:'p5',contractValue:60000,targetMargin:22,bWages:40000,bCars:3000,bHousing:3000,bFlights:2000,bOther:1000,name:'Warehouse fit-out',clientId:'c1',site:'Kaunas, Veiverių g. 150',rate:21,otRate:26,start:'2027-01-11',end:'2027-04-30',status:'planned',type:'recruitment'}];
 const W=[
 ['w1','Tomas','Petrauskas','Welder','Lithuania','p1',14.5],
@@ -206,6 +206,15 @@ pd('pd7','p4','IR test sheets L1 SD01–SD04','Quality (ITP, test reports)','TR-
 pd('pd8','p4','Electrician qualification certificates','Certificates','EQ-2026','1','approved','2026-10-15',true),
 pd('pd9','p4','Subcontract and rates','Contract and variations','SC-AEC-2026','1','approved','2026-09-01',false)];
 
-return {leave,tasks,pdocs,settings,tools,diary,clocks,cusers,templates,requests,rates,clients,projects,workers,cars,houses,stays,flights,docs,hours,invoices,payslips,costs};
+const variations=[
+{id:'vr1',projectId:'p4',no:1,title:'Extra smoke damper L1-SD09 in the stair core',ref:'AEC-SI-014',date:'2026-11-18',billing:'fixed',value:2500,cost:1600,status:'approved',approvedOn:'2026-11-21',note:''},
+{id:'vr2',projectId:'p4',no:2,title:'Move fire alarm call points after the partition change',ref:'AEC-SI-019',date:'2026-12-04',billing:'hourly',hours:36,rate:45,cost:780,status:'approved',approvedOn:'2026-12-08',note:''},
+{id:'vr3',projectId:'p4',no:3,title:'Temporary power for the Level 2 fit-out',ref:'',date:'2026-12-10',billing:'fixed',value:1850,cost:1150,status:'quoted',approvedOn:'',note:'Quote sent to the site manager'}];
+const pos=[
+{id:'po1',projectId:'p4',no:'PO-004',supplier:'Kabelių Takai UAB',desc:'Cable tray and hangers, Level 2',sectionId:'sc3',value:3480,date:'2026-12-02',due:'2026-12-16',status:'ordered'},
+{id:'po2',projectId:'p4',no:'PO-005',supplier:'Elektros Prekyba UAB',desc:'FE180 fire-rated cable for Level 2, 900 m',sectionId:'sc3',value:2160,date:'2026-12-07',due:'2026-12-14',status:'delivered'},
+{id:'po3',projectId:'p4',no:'PO-006',supplier:'Matavimo Technika UAB',desc:'Hire of a loop tester for commissioning',sectionId:'sc4',value:420,date:'2026-12-09',due:'2027-01-11',status:'ordered'}];
+invoices.filter(i=>i.kind==='claim'&&i.projectId==='p4').forEach(i=>{if(i.claimNo===1){i.certOn=i.issued}else if(i.claimNo===2){const lines=i.lines||[];const t=lines.reduce((a,l)=>a+l.value*l.pct/100,0)-(i.prev||0);i.certified=Math.round(t*0.96);i.certOn=i.issued}});
+return {variations,pos,leave,tasks,pdocs,settings,tools,diary,clocks,cusers,templates,requests,rates,clients,projects,workers,cars,houses,stays,flights,docs,hours,invoices,payslips,costs};
 }
 if(typeof module!=='undefined')module.exports=makeSeed;
