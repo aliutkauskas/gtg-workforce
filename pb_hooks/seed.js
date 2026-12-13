@@ -229,6 +229,6 @@ requests.push({id:'rqc1',workerId:'w12',templateId:'',name:'Work contract',kind:
 requests.push({id:'rqc2',workerId:'w10',templateId:'',name:'Work contract',kind:'sign',docType:'Contract',isContract:1,needsExpiry:false,note:'Your new contract.',due:'2026-12-14',status:'signed',created:'2026-12-09',signedAt:'2026-12-10',signedName:'(sample)',cStart:'2026-12-15',cType:'open',cEnd:'',cPos:'Quality controller',fileName:'Work_contract_sample.pdf',body:'WORK CONTRACT\n\nSample contract text.',carId:''});
 const sdn=[];
 projects.forEach(p=>{if(p.id==='p4')p.country='LT'});
-return {bank:[],audit:[],dsr:[],pack:[],journal:[],terms,sdn,variations,pos,leave,tasks,pdocs,settings,tools,diary,clocks,cusers,templates,requests,rates,clients,projects,workers,cars,houses,stays,flights,docs,hours,invoices,payslips,costs};
+return {bank:[],audit:[],dsr:[],pack:[],journal:[],assets:[{id:'fa1',name:'VW Crafter van, LKM 482',acc:'1240',cost:28500,inUse:'2026-03-01',life:60,residual:3000,paidFrom:'4210'}],terms,sdn,variations,pos,leave,tasks,pdocs,settings,tools,diary,clocks,cusers,templates,requests,rates,clients,projects,workers,cars,houses,stays,flights,docs,hours,invoices,payslips,costs};
 }
 if(typeof module!=='undefined')module.exports=makeSeed;

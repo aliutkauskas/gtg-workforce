@@ -2,7 +2,7 @@
 // Every document lives in the "docs" collection as {col, key, data}.
 const STAFF = ["superadmin", "admin", "manager", "accountant"];
 const BUDGET = ["contractValue", "targetMargin", "bWages", "bCars", "bHousing", "bFlights", "bOther", "sections", "retDue1", "retDue2", "retPaid"];
-const COLS = ["settings","clients","projects","workers","hours","cars","houses","stays","flights","docs","invoices","costs","payslips","rates","templates","requests","cusers","tools","diary","clocks","tasks","pdocs","leave","variations","pos","terms","sdn","bank","audit","dsr","pack","journal"];
+const COLS = ["settings","clients","projects","workers","hours","cars","houses","stays","flights","docs","invoices","costs","payslips","rates","templates","requests","cusers","tools","diary","clocks","tasks","pdocs","leave","variations","pos","terms","sdn","bank","audit","dsr","pack","journal","assets"];
 
 function parse(rec) { try { return JSON.parse(rec.getString("data") || "{}") } catch (_) { return {} } }
 function getDoc(col, key) {
@@ -35,12 +35,12 @@ const inP = (u, pid) => u.P.indexOf(pid) >= 0;
 function view(u, col, d) {
   if (STAFF.indexOf(u.role) >= 0) {
     if (col === "audit") return u.role === "superadmin" || u.role === "admin" ? d : null;
-    return u.role === "manager" && (col === "bank" || col === "journal" || (col === "settings" && /^bank/.test(d.id || ""))) ? null : d;
+    return u.role === "manager" && (col === "bank" || col === "journal" || col === "assets" || (col === "settings" && /^(bank|ye-)/.test(d.id || ""))) ? null : d;
   }
   if (u.role === "worker") {
     const own = d.workerId === u.workerId;
     switch (col) {
-      case "settings": return /^(close-|bank)/.test(d.id) ? null : d;
+      case "settings": return /^(close-|bank|ye-)/.test(d.id) ? null : d;
       case "projects": return omit(d, BUDGET);
       case "clients": return pick(d, ["id", "name", "type"]);
       case "workers": return d.id === u.workerId ? d : null;
@@ -54,7 +54,7 @@ function view(u, col, d) {
   }
   if (u.role === "client") {
     switch (col) {
-      case "settings": return /^(close-|bank)/.test(d.id) ? null : d;
+      case "settings": return /^(close-|bank|ye-)/.test(d.id) ? null : d;
       case "clients": return d.id === u.clientId ? d : null;
       case "projects": return inP(u, d.id) ? omit(d, BUDGET) : null;
       case "workers": return inP(u, d.projectId) ? pick(d, ["id", "first", "last", "position", "nat", "projectId", "status", "start", "kind"]) : null;
@@ -74,7 +74,8 @@ function canWrite(u, col, old, nw) {
   if (col === "audit") return false; // the access log is written by the server only
   if (STAFF.indexOf(u.role) >= 0) {
     if (col === "settings" && (old || nw || {}).id === "permissions") return u.role === "superadmin";
-    if (col === "bank" || (col === "settings" && /^bank/.test((old || nw || {}).id || ""))) return u.role !== "manager";
+    if (col === "bank" || (col === "settings" && /^(bank|ye-)/.test((old || nw || {}).id || ""))) return u.role !== "manager";
+    if (col === "assets") return u.role !== "manager";
     if (col === "journal") { if (u.role === "manager") return false; const m = String((nw || old || {}).date || "").slice(0, 7); const c = getDoc("settings", "close-" + m); const om = old ? String(old.date || "").slice(0, 7) : m; const c2 = getDoc("settings", "close-" + om); return !(c && c.data.closedAt) && !(c2 && c2.data.closedAt) }
     return true;
   }
