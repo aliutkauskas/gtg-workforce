@@ -25,6 +25,7 @@ const W=[
 ['w11','Bohdan','Shevchenko','Electrician','Ukraine','p4',14],
 ['w12','Aziz','Rakhimov','Welder','Uzbekistan','p1',13.5]];
 const workers=W.map(([id,first,last,position,nat,projectId,wage],i)=>({id,first,last,position,nat,projectId,wage,status:'active',start:['2026-09-01','2026-09-08','2026-08-17','2026-08-17','2026-10-01','2026-10-05','2026-09-15','2026-09-21','2026-09-01','2026-10-01','2026-09-15','2026-09-08'][i],phone:'+370 6'+String(10000000+i*7351).slice(1),email:(first+'.'+last).toLowerCase().replace(/[^a-z.]/g,'')+'@mail.example'}));
+workers.forEach(w=>{w.payType='hourly';if(w.id==='w10'){w.payType='monthly';w.salary=2100}if(w.id==='w8'){w.payType='daily';w.dayRate=105}});
 workers.forEach(w=>{w.taxProfile=['w3','w7','w11'].includes(w.id)?'sub':['w2','w9'].includes(w.id)?'fin':'a1';if(w.taxProfile==='fin')w.finTaxRate=25});
 const cars=[
 {id:'car1',plate:'LKM 482',model:'VW Transporter T6.1',year:2022,workerId:'w1',insurance:'2027-03-14',inspection:'2027-08-01',mileage:84210,monthly:690},
@@ -122,7 +123,7 @@ clients.forEach(c=>{const L=mkLines(c.id,160);if(c.id==='c2')L.push({desc:'Fligh
 {const CL=[['Level 1 smoke dampers',30000],['Level 1 fire alarm loop',18000],['Level 2 smoke dampers',22000],['Testing, commissioning and documentation',5000]];const CP={'2026-09':[10,0,0,0],'2026-10':[35,10,0,20],'2026-11':[80,45,15,40]};let cn=0,td=0;
 invoices.filter(i=>i.clientId==='c4').sort((a,b)=>a.period<b.period?-1:1).forEach(i=>{const pc=CP[i.period];if(!pc)return;const lines=CL.map((x,k)=>({desc:x[0],value:x[1],pct:pc[k]}));const t=lines.reduce((s,l)=>s+l.value*l.pct/100,0);Object.assign(i,{kind:'claim',projectId:'p4',claimNo:++cn,retention:5,prev:td,attn:'Agnė Vaitkutė',lines,history:[{at:i.issued+'T09:00:00Z',by:'Vaida Jankauskienė',what:'Created as draft'}]});td=t})}
 flights.forEach(f=>{if(['f7','f8','f9','f10'].includes(f.id)){const w=workers.find(x=>x.id===f.workerId);f.ticketUrl=mkTicket(f,w);f.ticketName='e-ticket_'+f.ref+'_'+f.date+'.svg';f.ticketType='image/svg+xml';f.ticketAt='2026-12-10'}});
-const payslips=workers.map(w=>{const st=stays.find(x=>x.workerId===w.id&&x.checkIn<='2026-11-30'&&(!x.checkOut||x.checkOut>='2026-11-01'));return {id:'ps-2026-11-'+w.id,workerId:w.id,period:'2026-11',hours:160,ot:nov[w.id],wage:w.wage,deduction:st?st.deduction:0,status:'paid',paidOn:'2026-12-10'}});
+const payslips=workers.map(w=>{const st=stays.find(x=>x.workerId===w.id&&x.checkIn<='2026-11-30'&&(!x.checkOut||x.checkOut>='2026-11-01'));const x={id:'ps-2026-11-'+w.id,workerId:w.id,period:'2026-11',hours:160,ot:nov[w.id],wage:w.wage,deduction:st?st.deduction:0,status:'paid',paidOn:'2026-12-10'};if(w.payType==='monthly'){Object.assign(x,{payType:'monthly',regPay:w.salary,otPay:0})}if(w.payType==='daily'){Object.assign(x,{payType:'daily',days:20,regPay:20*w.dayRate,otPay:Math.round(nov[w.id]*w.dayRate/8*1.5*100)/100})}return x});
 const costs=[];let k=1;
 houses.forEach(h=>{['2026-11','2026-12'].forEach(m=>{costs.push({id:'co'+k++,category:'Housing',vatRate:h.landlord.includes('private')?'0':'21',supplier:h.landlord,ref:'Rent '+h.name+' '+m,date:m+'-01',due:m+'-15',amount:h.rent,status:m==='2026-11'?'paid':(h.id==='hs2'?'paid':'unpaid')})})});
 costs.push({id:'co'+k++,category:'Cars',supplier:'Baltic Fleet Leasing UAB',ref:'Lease invoice BFL-88213 (6 vehicles, Dec)',date:'2026-12-01',due:'2026-12-20',amount:3400,status:'unpaid'});
@@ -164,6 +165,14 @@ const clocks=[
 {id:'ck1',workerId:'w1',projectId:'p1',in:'2026-12-12T07:02',inLoc:{lat:54.90672,lng:23.97541,acc:12},out:'',outLoc:null},
 {id:'ck2',workerId:'w12',projectId:'p1',in:'2026-12-12T07:05',inLoc:{lat:54.90661,lng:23.97520,acc:15},out:'',outLoc:null},
 {id:'ck3',workerId:'w9',projectId:'p2',in:'2026-12-12T06:58',inLoc:null,out:'',outLoc:null}];
+const leave=[
+{id:'lv1',workerId:'w4',projectId:'p2',type:'rotation',travel:'both',from:'2026-12-19',to:'2027-01-04',fromCity:'Vilnius',toCity:'Manila',note:'',status:'approved',created:'2026-11-20',decidedBy:'Laura Stankevičienė',decidedAt:'2026-11-21'},
+{id:'lv2',workerId:'w3',projectId:'p2',type:'rotation',travel:'both',from:'2026-12-22',to:'2027-01-08',fromCity:'Vilnius',toCity:'Delhi',note:'Morning flight if possible',status:'approved',created:'2026-11-24',decidedBy:'Laura Stankevičienė',decidedAt:'2026-11-25'},
+{id:'lv3',workerId:'w7',projectId:'p4',type:'holiday',travel:'none',from:'2026-12-24',to:'2027-01-03',fromCity:'',toCity:'',note:'Going home to Lviv by bus for Christmas',status:'requested',created:'2026-12-11'},
+{id:'lv4',workerId:'w9',projectId:'p2',type:'rotation',travel:'both',from:'2027-01-15',to:'2027-02-01',fromCity:'Vilnius',toCity:'Manila',note:'',status:'approved',created:'2026-12-05',decidedBy:'Rasa Vaitkienė',decidedAt:'2026-12-06'},
+{id:'lv5',workerId:'w12',projectId:'p1',type:'holiday',travel:'none',from:'2026-10-19',to:'2026-10-23',fromCity:'',toCity:'',note:'',status:'approved',created:'2026-10-01',decidedBy:'Rasa Vaitkienė',decidedAt:'2026-10-02'},
+{id:'lv6',workerId:'w6',projectId:'p3',type:'rotation',travel:'both',from:'2027-01-29',to:'2027-02-14',fromCity:'Riga',toCity:'Tashkent',note:'My sister’s wedding is on 6 Feb',status:'requested',created:'2026-12-12'}];
+flights.forEach(f=>{if(f.id==='f7'||f.id==='f8')f.leaveId='lv1';if(f.id==='f9'||f.id==='f10')f.leaveId='lv2'});
 const settings=[{id:'features',clock:true},{id:'company',name:'GTGlobal Engineering',tagline:'Electrical engineering and workforce',email:'info@gtglobaleng.com',web:'gtglobaleng.com',retention:5}];
 const tasks=(()=>{const out=[];const ST=['Containment','Cabling','Termination','Testing'];
  const NOTE={Containment:'Tray fixed above the ceiling, fire-stopped at the wall',Cabling:'FE180 cable pulled and labelled',Termination:'Both ends terminated, glands tight',Testing:'IR test 500 V, all readings above 200 MΩ'};
@@ -187,6 +196,6 @@ pd('pd7','p4','IR test sheets L1 SD01–SD04','Quality (ITP, test reports)','TR-
 pd('pd8','p4','Electrician qualification certificates','Certificates','EQ-2026','1','approved','2026-10-15',true),
 pd('pd9','p4','Subcontract and rates','Contract and variations','SC-AEC-2026','1','approved','2026-09-01',false)];
 
-return {tasks,pdocs,settings,tools,diary,clocks,cusers,templates,requests,rates,clients,projects,workers,cars,houses,stays,flights,docs,hours,invoices,payslips,costs};
+return {leave,tasks,pdocs,settings,tools,diary,clocks,cusers,templates,requests,rates,clients,projects,workers,cars,houses,stays,flights,docs,hours,invoices,payslips,costs};
 }
 if(typeof module!=='undefined')module.exports=makeSeed;

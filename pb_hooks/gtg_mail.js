@@ -40,6 +40,9 @@ function runReminders(trigger) {
   const local = vilnius(new Date()), wk = lastWeek(local), today = ymd(local);
   const hours = L.listCol("hours").filter(h => h.date >= wk.from && h.date <= wk.to && (h.status === "pending" || h.status === "approved"));
   const done = {}; hours.forEach(h => done[h.workerId] = 1);
+  // Nobody is reminded for a week they were on approved leave (Mon–Fri covered).
+  const fri = new Date(Date.parse(wk.from + "T00:00:00Z") + 4 * 864e5).toISOString().slice(0, 10);
+  L.listCol("leave").filter(l => l.status === "approved" && l.from <= wk.from && l.to >= fri).forEach(l => done[l.workerId] = 1);
   const out = { at: new Date().toISOString(), date: today, week: wk.from + " – " + wk.to, trigger: trigger, sent: [], failed: [] };
   const url = appUrl();
   $app.findAllRecords("users").forEach(u => {
