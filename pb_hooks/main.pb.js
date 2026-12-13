@@ -61,7 +61,21 @@ routerAdd("GET", "/api/gtg/me", (e) => {
   const s = { role: role };
   if (role === "worker") s.id = a.getString("workerId");
   if (role === "client") { s.id = a.getString("clientId"); s.u = a.getString("cuserId"); }
-  return e.json(200, { session: s, name: a.getString("name"), email: a.email() });
+  const L = require(`${__hooks}/gtg_lib.js`), lg = L.getDoc("_sys", "langs");
+  const lang = lg && lg.data ? (lg.data[a.id] || "") : "";
+  return e.json(200, { session: s, name: a.getString("name"), email: a.email(), lang: lang });
+}, $apis.requireAuth("users"));
+
+// Save my language (en or lt). Kept in one _sys doc: { userId: lang }.
+routerAdd("POST", "/api/gtg/me/lang", (e) => {
+  const L = require(`${__hooks}/gtg_lib.js`);
+  const v = String((e.requestInfo().body || {}).lang || "");
+  if (["en", "lt"].indexOf(v) < 0) throw new BadRequestError("Unknown language.");
+  const cur = L.getDoc("_sys", "langs"), data = Object.assign({}, cur && cur.data ? cur.data : {});
+  data[e.auth.id] = v;
+  const r = cur && cur.rec ? cur.rec : new Record($app.findCollectionByNameOrId("docs"));
+  r.set("col", "_sys"); r.set("key", "langs"); r.set("data", data); $app.save(r);
+  return e.json(200, { ok: true, lang: v });
 }, $apis.requireAuth("users"));
 
 // Change my own password.

@@ -32,6 +32,7 @@
       localStorage.setItem(TK, r.token); cookie(r.token);
       const me = await api('/api/gtg/me');
       localStorage.setItem('gtg-session', JSON.stringify(me.session)); localStorage.setItem('gtg_me', JSON.stringify({ name: me.name, email: me.email }));
+      if (me.lang) { try { localStorage.setItem('gtg-lang:' + me.email, me.lang); localStorage.setItem('gtg-lang', me.lang) } catch (_) { } }
       location.hash = ''; location.reload();
     },
     async forgot(email) {

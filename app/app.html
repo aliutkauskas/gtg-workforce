@@ -158,6 +158,10 @@ td small{display:block;color:var(--mute);font-size:12.5px}
 .bfig{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0 0}.bfig small{display:block;color:var(--mute);font-size:12px}.bfig b{font-family:Manrope,Inter,sans-serif;font-size:17px;font-variant-numeric:tabular-nums}
 .neg{color:var(--r)}.cv{margin-top:12px}.cv .ch small{color:var(--mute);font-size:12px}.cv .track{margin-top:6px}
 button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.langsel{min-height:34px;padding:4px 28px 4px 10px;font-size:13px;border-radius:10px;width:auto}
+.side .langsel-side,.side select.side{margin:8px 14px 0;background-color:transparent;color:#c7d2e1;border-color:#ffffff26;box-shadow:none}.side select.side option{color:#111}
+.mact .langsel{min-height:44px}
+select.login{position:absolute;top:16px;right:16px;z-index:3}
 .track.a i{background:var(--a)}.track.r i{background:var(--r)}
 .cash .cnet{text-align:right}.cash .cnet small{display:block;color:var(--mute);font-size:12px}.cash .cnet b{font:800 24px Manrope,Inter,sans-serif;color:var(--g,#0f9d58);font-variant-numeric:tabular-nums}.cash .cnet.neg b{color:var(--r)}
 .cbars{display:grid;gap:8px;margin:16px 0 18px}.cbars>div{display:grid;grid-template-columns:90px 1fr 120px;gap:12px;align-items:center;font-size:13px}.cbars span{color:var(--mute)}.cb{height:12px;background:var(--nb);border-radius:6px;overflow:hidden}.cb i{display:block;height:100%;border-radius:6px}.cb i.in{background:var(--g)}.cb i.out{background:var(--ink)}.cashc .link{font-size:13px;margin-top:8px;color:var(--acc)}.cbars b{text-align:right}
@@ -513,6 +517,45 @@ const HUES=['#2563eb','#2457c5','#0b7a44','#7a3cc0','#c2366b','#0a7c8c','#a25800
 const hue=t=>{let h=0;for(const c of String(t))h=(h*31+c.charCodeAt(0))>>>0;return HUES[h%HUES.length]};
 const av=w=>`<span class="av" style="background:${hue(w?w.id:'x')}">${e(ini(w))}</span>`;
 const hero=(t,sub,figs,right='')=>`<section class="hero"><div class="hx"><div><h1>${t}</h1>${sub?`<p>${sub}</p>`:''}</div><div class="bar">${right}</div></div><div class="figs">${figs.map(f=>`<div><small>${f[0]}</small><b>${f[1]}</b>${f[2]?`<span>${f[2]}</span>`:''}</div>`).join('')}</div></section>`;
+// ---------- language (per user): English is written in the code; other languages translate the page as it is drawn ----------
+const LANGS=[['en','English'],['lt','Lietuvių']];
+const T_={lt:/*I18N_LT*/{}};
+const MSH=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],MLG=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const LTM=['sausis','vasaris','kovas','balandis','gegužė','birželis','liepa','rugpjūtis','rugsėjis','spalis','lapkritis','gruodis'];
+const langKey=()=>'gtg-lang:'+((window.GTG_ME&&GTG_ME.email)||(S?S.role+':'+(S.id||''):'guest'));
+const curLang=()=>{try{const v=localStorage.getItem(langKey())||localStorage.getItem('gtg-lang')||'en';return T_[v]||v==='en'?v:'en'}catch{return 'en'}};
+let LANG=curLang();
+const I18N_MISS=new Map();
+let entSig='',entRx=null;
+function i18nRe(){const sig=(D.workers||[]).length+'|'+(D.clients||[]).length+'|'+(D.projects||[]).length+'|'+(D.houses||[]).length+'|'+(D.cusers||[]).length;
+ if(sig!==entSig||!entRx){entSig=sig;const N=new Set();(D.workers||[]).forEach(w=>{if(w.first&&w.last)N.add(w.first+' '+w.last);if(w.first&&w.first.length>2)N.add(w.first)});(D.clients||[]).forEach(c=>{c.name&&N.add(c.name);c.contact&&N.add(c.contact)});(D.projects||[]).forEach(p=>{p.name&&N.add(p.name);p.site&&N.add(p.site)});(D.houses||[]).forEach(h=>h.name&&N.add(h.name));(D.cusers||[]).forEach(u=>{if(u.name){N.add(u.name);N.add(u.name.split(' ')[0])}});(D.clients||[]).forEach(c=>c.contact&&N.add(c.contact.split(' ')[0]));['Rasa','Laura','Vaida'].forEach(x=>N.add(x));['Alan','Rasa Vaitkienė','Laura Stankevičienė','Vaida Jankauskienė','GTGlobal Engineering'].forEach(x=>N.add(x));if(window.GTG_ME&&GTG_ME.name)N.add(GTG_ME.name);
+  const L=[...N].filter(x=>x&&x.length>1).sort((a,b)=>b.length-a.length).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
+  entRx=new RegExp((L.length?'(?<![A-Za-zÀ-ž])('+L.join('|')+')(?![A-Za-zÀ-ž])|':'')+'(\\d{1,2} (?:'+MSH.join('|')+')(?: \\d{4})?|(?:'+MLG.join('|')+') \\d{4}|[−-]?€?\\d+(?:[.,:/\\-]\\d+)*)','g')}
+ return entRx}
+function locVal(m){if(LANG!=='lt')return m;let x=m.match(/^(\d{1,2}) ([A-Z][a-z]{2})(?: (\d{4}))?$/);if(x&&MSH.includes(x[2])){const mo=String(MSH.indexOf(x[2])+1).padStart(2,'0'),d=x[1].padStart(2,'0');return x[3]?x[3]+'-'+mo+'-'+d:mo+'-'+d}
+ x=m.match(/^([A-Z][a-z]+) (\d{4})$/);if(x&&MLG.includes(x[1]))return x[2]+' m. '+LTM[MLG.indexOf(x[1])];return m}
+function tr1(p){const d=T_[LANG];if(!d)return p;if(d[p]!=null)return d[p];const vals=[];const k=p.replace(i18nRe(),(m,ent,num)=>{vals.push(ent!=null?ent:locVal(m));return ent!=null?'{s}':'{n}'});
+ if(k!==p&&d[k]!=null){let i=0;return d[k].replace(/\{(\d)\}|\{[sn]\}/g,(m,ix)=>ix!=null?(vals[+ix]??''):(vals[i++]??''))}
+ {const f=k.match(/^(.+) for (.+)$/);if(f&&d[f[1]]!=null&&d[f[2]]!=null)return d[f[1]]+' ('+d[f[2]]+')'}
+ if(/[A-Za-z]{2}/.test(k)&&k.replace(/\{[sn]\}/g,'').trim())I18N_MISS.set(k,(I18N_MISS.get(k)||0)+1);return vals.length&&k!==p?p.replace(i18nRe(),(m,ent)=>ent!=null?ent:locVal(m)):p}
+function i18nT(v){if(LANG==='en'||!v||!/[A-Za-z]/.test(v))return v;const lead=v.match(/^\s*/)[0],core=v.trim(),trail=core?v.slice(lead.length+core.length):'';if(!core)return v;
+ const d=T_[LANG];if(d&&d[core]!=null)return lead+d[core]+trail;
+ const pre=core.startsWith('· ')?'· ':'',suf=core.endsWith(' ·')?' ·':'';const mid=core.slice(pre.length,core.length-suf.length);
+ if(pre||suf){const t=i18nT(mid);return lead+pre+t+suf+trail}
+ if(core.includes(' · ')){const ps=core.split(' · ');return lead+ps.map(tr1).join(' · ')+trail}
+ const r=tr1(core);if(r===core&&/[.!?:;]\s+\S/.test(core)){const ss=core.split(/(?<=[.!?:;])\s+(?=\S)/);if(ss.length>1){I18N_MISS.delete(core.replace(i18nRe(),(m,ent)=>ent!=null?'{s}':'{n}'));return lead+ss.map(tr1).join(' ')+trail}}
+ return lead+r+trail}
+const I18N_DONE=new WeakMap(),I18N_ATTR=['placeholder','aria-label','title','data-l'];
+const i18nSkip=n=>{const p=n.parentNode;if(!p||p.nodeType!==1)return true;const t=p.nodeName;return t==='SCRIPT'||t==='STYLE'||t==='TEXTAREA'||!!(p.closest&&p.closest('[data-noi18n],.ivd .ilines td.d'))};
+function i18nText(n){if(i18nSkip(n))return;const v=n.nodeValue;if(I18N_DONE.get(n)===v)return;const t=i18nT(v);I18N_DONE.set(n,t);if(t!==v)n.nodeValue=t}
+function i18nAttrs(el){if(!el.getAttribute)return;let m=I18N_DONE.get(el);I18N_ATTR.forEach(a=>{const v=el.getAttribute(a);if(!v)return;if(m&&m[a]===v)return;const t=i18nT(v);if(!m){m={};I18N_DONE.set(el,m)}m[a]=t;if(t!==v)el.setAttribute(a,t)})}
+function i18nWalk(root){if(LANG==='en'||!root)return;if(root.nodeType===3){i18nText(root);return}if(root.nodeType!==1)return;i18nAttrs(root);
+ const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode())i18nText(n);root.querySelectorAll('[placeholder],[aria-label],[title],[data-l]').forEach(i18nAttrs)}
+new MutationObserver(ms=>{if(LANG==='en')return;for(const m of ms){if(m.type==='childList')m.addedNodes.forEach(i18nWalk);else if(m.type==='characterData')i18nText(m.target);else if(m.type==='attributes')i18nAttrs(m.target)}}).observe(document.documentElement,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:I18N_ATTR});
+function setLang(v){if(!LANGS.some(x=>x[0]===v))return;try{localStorage.setItem(langKey(),v);localStorage.setItem('gtg-lang',v)}catch{}LANG=v;document.documentElement.lang=v;
+ if(S&&window.GTG_SERVER)GTG_SERVER.api('/api/gtg/me/lang',{method:'POST',json:{lang:v}}).catch(()=>{});close();render()}
+const langSel=(cls='')=>`<select class="langsel ${cls}" id="langsel${cls?'-'+cls:''}" aria-label="Language" data-noi18n>${LANGS.map(([k,l])=>`<option value="${k}"${k===LANG?' selected':''}>${l}</option>`).join('')}</select>`;
+document.addEventListener('change',ev=>{if(ev.target.classList&&ev.target.classList.contains('langsel'))setLang(ev.target.value)});
 const hello=()=>{const h=new Date().getHours();return h<12?'Good morning':h<18?'Good afternoon':'Good evening'};
 const wlink=id=>{const w=by('workers',id);return w?`<button class="link" data-a="profile" data-id="${e(id)}">${e(wn(w))}</button><small>${e(w.position)}</small>`:'—'};
 const opt=(arr,sel,blank)=>(blank!==undefined?`<option value="">${e(blank)}</option>`:'')+arr.map(([v,l])=>`<option value="${e(v)}"${String(v)===String(sel)?' selected':''}>${e(l)}</option>`).join('');
@@ -647,7 +690,7 @@ P.hours=()=>{
  const projs=r==='client'?D.projects.filter(p=>okP(p.id)):r==='worker'?[]:D.projects;
  const right=`<input type="month" data-f="month" id="f-month" value="${e(F.month)}">${projs.length?`<select data-f="project" id="f-proj">${opt(projs.map(p=>[p.id,p.name]),F.project,'All projects')}</select>`:''}<select data-f="status" id="f-st">${opt([['pending','Waiting for approval'],['approved','Approved'],['rejected','Rejected']],F.status,'All statuses')}</select>${r!=='worker'?`<input type="search" placeholder="Search worker" data-f="q" id="f-q" value="${e(F.q)}">`:''}`;
  const money=g=>r==='client'&&perm('see.billrates')?`<small>${eur(sum(g.es,h=>(h.hours-h.ot)*rateOf(h.workerId,h.projectId).bill+h.ot*rateOf(h.workerId,h.projectId).billOt))}</small>`:r==='worker'?`<small>${eur(sum(g.es,h=>(h.hours-h.ot)*rateOf(h.workerId,h.projectId).pay+h.ot*rateOf(h.workerId,h.projectId).payOt))} gross</small>`:'';
- const strip=g=>`<span class="wk">${DOW.map((d,i)=>{const day=addDays(g.s,i);const h=g.es.find(x=>x.date===day);return `<span class="${h?(h.ot?'ot':'on'):''}" title="${d} ${fd(day)}${h?': '+num(h.hours)+' h':''}"><i>${d[0]}</i>${h?(h.dayFrac?({0.25:'¼',0.5:'½',0.75:'¾',1:'1d'})[h.dayFrac]||num(h.hours):num(h.hours)):'·'}</span>`}).join('')}</span>`;
+ const strip=g=>`<span class="wk">${DOW.map((d,i)=>{const day=addDays(g.s,i);const h=g.es.find(x=>x.date===day);return `<span class="${h?(h.ot?'ot':'on'):''}" title="${d} ${fd(day)}${h?': '+num(h.hours)+' h':''}"><i data-noi18n>${LANG==='en'?d[0]:i18nT(d)}</i>${h?(h.dayFrac?({0.25:'¼',0.5:'½',0.75:'¾',1:'1d'})[h.dayFrac]||num(h.hours):num(h.hours)):'·'}</span>`}).join('')}</span>`;
  const rows=G.map(g=>`<tr><td><button class="link" data-a="viewWeek" data-k="${e(g.k)}">${wkLabel(g.s)}</button><small>${g.es.every(h=>h.dayFrac)?(+sum(g.es,h=>h.dayFrac).toFixed(2))+' days':g.es.length+' days worked'}</small></td>${r!=='worker'?`<td>${wlink(g.w)}</td>`:''}<td>${g.pids.map(pid=>e(pname(pid))).join(', ')}<small>${e(cname(cOfP(g.pids[0])))}</small></td><td>${strip(g)}</td><td class="num"><b>${num(g.hrs)} h</b>${g.ot?`<small>incl. ${num(g.ot)} h overtime</small>`:''}${money(g)}</td><td>${pill(g.st==='pending'?'pending':g.st)}${g.es.find(h=>h.note)?`<small>${e(g.es.find(h=>h.note).note)}</small>`:''}${wkCmt(g.es)}</td><td><div class="acts">${appr&&g.st!=='approved'?`<button class="sm ok" data-a="approveWeek" data-k="${e(g.k)}">Approve week</button>`:''}${appr&&g.st==='pending'?`<button class="sm no" data-a="rejectWeek" data-k="${e(g.k)}">Reject</button>`:''}<button class="sm" data-a="viewWeek" data-k="${e(g.k)}">Open</button></div></td></tr>`);
  const cols=['Week',...(r!=='worker'?['Worker']:[]),'Project','Mon – Sun','#Total','Status',''];
  return head(r==='worker'?'My timesheets':r==='client'?'Approve timesheets':'Timesheets',`Weekly timesheets, Monday to Sunday · ${G.length} weeks shown · ${pend.length} waiting for approval · ${num(sum(G,g=>g.hrs))} h`,
@@ -1021,7 +1064,7 @@ function secToggle(){const ps=$('#fld-projectId'),ss=$('#fld-sectionId');if(!ss)
  const cur=ss.value;ss.innerHTML=opt(S_.map(x=>[x.id,x.name]),S_.some(x=>x.id===cur)?cur:'','No section (site overhead)');if(lab)lab.style.display=S_.length?'':'none'}
 document.addEventListener('change',ev=>{if(ev.target.id==='fld-projectId')secToggle()});
 
-window.__gtg={get D(){return D},projFin,projPlan,pMonths,secFin};
+window.__gtg={get D(){return D},projFin,projPlan,pMonths,secFin,I18N_MISS,T_};
 P.flights=()=>{
  if(S.role==='worker'){const mine=D.flights.filter(f=>f.workerId===S.id);const L=[...mine.filter(f=>f.date>=today).sort((a,b)=>a.date<b.date?-1:1),...mine.filter(f=>f.date<today).sort((a,b)=>a.date<b.date?1:-1)];
   return head('My flights','Your booked flights and e-tickets')+(L.length?`<div class="grid c2">${L.map(f=>`<div class="card fcard"><div class="ch"><div class="li"><span class="ib b">${ic('plane')}</span><div><h3>${e(f.from)} → ${e(f.to)}</h3><small class="note">${fd(f.date)}${f.time?' · '+e(f.time):''}</small></div></div>${pill(f.date>=today?'booked':'flown')}</div><dl class="dl" style="margin:12px 0"><dt>Airline</dt><dd>${e(f.airline||'—')}</dd><dt>Booking reference</dt><dd><b>${e(f.ref||'—')}</b></dd>${f.note?`<dt>Note from HR</dt><dd>${e(f.note)}</dd>`:''}</dl>${tkt(f,1)||'<p class="note">The e-ticket will appear here when HR uploads it.</p>'}</div>`).join('')}</div>`:'<div class="card"><p class="note">No flights booked for you yet.</p></div>')}
@@ -1222,12 +1265,12 @@ P.rates=()=>{
 let raf=0;const schedule=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;render()})};
 function render(){
  const app=$('#app');const ae=document.activeElement;const fid=ae&&ae.id,sel=ae&&ae.selectionStart;
- applyBrand();if(!S){app.innerHTML=login();return}
+ LANG=curLang();document.documentElement.lang=LANG;applyBrand();if(!S){app.innerHTML=login();i18nWalk(app);return}
  const pg=page();const nav=navFor();
  const who=S.role==='client'?(CU()?CU().name:cname(S.id)):S.role==='worker'?wname(S.id):((window.GTG_ME&&GTG_ME.name)||({superadmin:'Alan',admin:'Rasa Vaitkienė',manager:'Laura Stankevičienė',accountant:'Vaida Jankauskienė'})[S.role]);
  const cnt={leave:perm('leave.manage')&&S.role!=='worker'?lvTodo().length:0,hours:!perm('hours.approve')?0:pendWeeks().length,docs:S.role==='worker'?D.requests.filter(q=>q.workerId===S.id&&['open','rejected'].includes(q.status)).length:perm('docs.review')?D.docs.filter(d=>d.status==='pending').length+D.requests.filter(q=>q.status==='submitted').length:0};cnt.ops=cnt.leave;
  const banner=mode==='preview'?`<div class="banner">Preview mode: the saved database isn't reachable here, so you're seeing sample data and changes won't be kept.</div>`:mode==='slow'?`<div class="banner">Still connecting to the saved data…</div>`:'';
- app.innerHTML=`<div class="shell"><nav class="side">${brandHTML()}${(()=>{let g='';return nav.map(([k,l])=>{const gg=PGRP[k]||'';const h=gg&&gg!==g?`<div class="grp">${gg}</div>`:'';g=gg||g;return h+`<button class="${k===pg?'on':''}" data-a="go" data-p="${k}"${k===pg?' aria-current="page"':''}>${ic(PIC[k])}${l}${cnt[k]?`<span class="cnt">${cnt[k]}</span>`:''}</button>`}).join('')})()}<div class="me"><span class="av" style="background:${S.role==='superadmin'?'linear-gradient(135deg,#22d3ee,#1d4ed8)':hue(S.role+S.id)}">${e(who.split(' ').map(x=>x[0]).join('').slice(0,2))}</span><div><b>${e(CU()?CU().name:who)}</b><small>${CU()?(CU().role==='site'?'Site manager':'Commercial')+' · '+e(cname(S.id)):ROLE[S.role]}</small></div>${window.GTG_AUTH?`<button data-a="pwChange" title="Change password" aria-label="Change password">${ic('shield')}</button>`:''}<button data-a="logout" title="Sign out" aria-label="Sign out">${ic('out')}</button></div></nav><header class="mtop">${brandMini()}<b>${e(navFor().find(x=>x[0]===pg)?.[1]||'')}</b><button class="mav" data-a="mMore" aria-label="Account and more pages" style="background:${S.role==='superadmin'?'linear-gradient(135deg,#22d3ee,#1d4ed8)':hue(S.role+S.id)}">${e(String(whoName()).split(' ').map(x=>x[0]).join('').slice(0,2))}</button></header><main><div class="top"><span>${fd(today)} · ${e(navFor().find(x=>x[0]===pg)?.[1]||'')}</span><span class="rc"><span class="dot"></span>${mode==='live'?'Saved to database':'Sample data'} · ${ROLE[S.role]}</span></div>${banner}${mode==='loading'?'<p class="note">Loading data…</p>':(P[pg]?P[pg]():head('No pages','This role has no pages switched on. Ask the super admin to change the permissions.'))}</main>${mTabs(nav,pg,cnt)}</div>`;
+ app.innerHTML=`<div class="shell"><nav class="side">${brandHTML()}${(()=>{let g='';return nav.map(([k,l])=>{const gg=PGRP[k]||'';const h=gg&&gg!==g?`<div class="grp">${gg}</div>`:'';g=gg||g;return h+`<button class="${k===pg?'on':''}" data-a="go" data-p="${k}"${k===pg?' aria-current="page"':''}>${ic(PIC[k])}${l}${cnt[k]?`<span class="cnt">${cnt[k]}</span>`:''}</button>`}).join('')})()}<div class="me"><span class="av" style="background:${S.role==='superadmin'?'linear-gradient(135deg,#22d3ee,#1d4ed8)':hue(S.role+S.id)}">${e(who.split(' ').map(x=>x[0]).join('').slice(0,2))}</span><div><b>${e(CU()?CU().name:who)}</b><small>${CU()?(CU().role==='site'?'Site manager':'Commercial')+' · '+e(cname(S.id)):ROLE[S.role]}</small></div>${window.GTG_AUTH?`<button data-a="pwChange" title="Change password" aria-label="Change password">${ic('shield')}</button>`:''}<button data-a="logout" title="Sign out" aria-label="Sign out">${ic('out')}</button></div>${langSel('side')}</nav><header class="mtop">${brandMini()}<b>${e(navFor().find(x=>x[0]===pg)?.[1]||'')}</b><button class="mav" data-a="mMore" aria-label="Account and more pages" style="background:${S.role==='superadmin'?'linear-gradient(135deg,#22d3ee,#1d4ed8)':hue(S.role+S.id)}">${e(String(whoName()).split(' ').map(x=>x[0]).join('').slice(0,2))}</button></header><main><div class="top"><span>${fd(today)} · ${e(navFor().find(x=>x[0]===pg)?.[1]||'')}</span><span class="rc"><span class="dot"></span>${mode==='live'?'Saved to database':'Sample data'} · ${ROLE[S.role]}</span></div>${banner}${mode==='loading'?'<p class="note">Loading data…</p>':(P[pg]?P[pg]():head('No pages','This role has no pages switched on. Ask the super admin to change the permissions.'))}</main>${mTabs(nav,pg,cnt)}</div>`;
  if(fid){const el=document.getElementById(fid);if(el){el.focus();try{if(sel!=null)el.setSelectionRange(sel,sel)}catch{}}}
 }
 const ini2=n=>String(n||'').split(' ').map(x=>x[0]||'').join('').slice(0,2).toUpperCase();
@@ -1259,7 +1302,7 @@ function login(){
    <div class="sgpw"><input id="lp" name="password" type="password" autocomplete="current-password" required><button type="button" class="sgshow" data-a="pwShow" aria-label="Show password">Show</button></div>
    <p class="lerr" id="lerr" role="alert"></p>
    <button class="sggo" type="submit">Sign in</button></form>
-  <p class="sglive"><i></i>Live <span id="lclk">${new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</span></p>
+  ${langSel('login')}<p class="sglive"><i></i>Live <span id="lclk">${new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</span></p>
   ${srv?'':`<button type="button" class="sglink sgdemo" data-a="demoList">Try a demo account (password: ${DEMO_PW})</button>`}
   ${mode==='loading'?'<p class="sglive">Loading…</p>':''}</main></div>`;
 }
@@ -1323,7 +1366,7 @@ function mMore(){const nav=navFor();const pg=page();const pri=TABPRI[S.role]||['
  layer.innerHTML=`<div class="ov sheetov" data-a="ovClose"><div class="modal sheet" role="dialog" aria-modal="true" aria-label="More pages"><span class="grab" aria-hidden="true"></span>
  ${more.length?`<div class="mgrid">${more.map(([k,l])=>`<button data-a="go" data-p="${k}" class="${k===pg?'on':''}">${ic(PIC[k])}<span>${e(l)}</span></button>`).join('')}</div>`:''}
  <div class="macct"><span class="av" style="background:${S.role==='superadmin'?'linear-gradient(135deg,#22d3ee,#1d4ed8)':hue(S.role+S.id)}">${e(String(who).split(' ').map(x=>x[0]).join('').slice(0,2))}</span><div><b>${e(who)}</b><small>${e(CU()?(CU().role==='site'?'Site manager':'Commercial')+' at '+cname(S.id):ROLE[S.role])}</small></div></div>
- <div class="mact">${window.GTG_AUTH?`<button data-a="pwChange">${ic('shield')}Change password</button>`:''}<button data-a="logout">${ic('out')}Sign out</button></div></div></div>`;
+ <div class="mact">${langSel('sheet')}${window.GTG_AUTH?`<button data-a="pwChange">${ic('shield')}Change password</button>`:''}<button data-a="logout">${ic('out')}Sign out</button></div></div></div>`;
  const f=layer.querySelector('.sheet button');f&&f.focus()}
 
 // ---------- persistence ----------
@@ -1560,7 +1603,7 @@ function payDoc(p,emp){
  <div class="tw"><table><thead><tr><th>Deductions</th><th class="am">Amount</th></tr></thead><tbody>${c.lines.map(([l,v])=>row(e(l),'− '+eur(v))).join('')}${(+p.deduction||0)?row('Accommodation','− '+eur(p.deduction)):''}${(p.deds||[]).map(a=>row(e(a.desc||'Deduction'),'− '+eur(a.amount))).join('')}${c.lines.length||c.ded?'':row('None','—')}</tbody></table></div>
  <div class="tot"><table><tbody>${row('Net pay',eur(c.net),'due')}</tbody></table></div>
  ${p.note?`<p class="nt">${e(p.note).replace(/\n/g,'<br>')}</p>`:''}
- <footer class="if"><span>${e(TAXP[c.prof].desc)}${c.empLines.length&&emp?` Employer pays on top: ${c.empLines.map(([l,v])=>e(l)+' '+eur(v)).join(', ')}.`:''} Rates are 2026 estimates for the accountant to confirm.</span></footer></article>`}
+ <footer class="if"><span>${e(TAXP[c.prof].desc)}${c.empLines.length&&emp?` Employer pays on top: ${c.empLines.map(([l,v])=>e(i18nT(l))+' '+eur(v)).join(', ')}.`:''} Rates are 2026 estimates for the accountant to confirm.</span></footer></article>`}
 function payFile(p){const w=by('workers',p.workerId)||{};return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Payslip ${e(wn(w))} ${e(p.period)}</title><style>@page{size:A4;margin:14mm}body{margin:0;background:#eef1f5;padding:24px;font-family:Inter,Arial,sans-serif}@media print{body{background:#fff;padding:0}}${IVD_CSS}</style></head><body>${payDoc(p,false)}</body></html>`}
 function viewPayslip(p){if(!p)return;const pm=perm('payslips.manage');
  modal(`<div class="ivwrap">${payDoc(p,S.role!=='worker')}</div>
