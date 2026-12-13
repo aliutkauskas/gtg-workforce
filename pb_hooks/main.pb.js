@@ -36,6 +36,10 @@ routerAdd("PUT", "/api/gtg/doc/{col}/{key}", (e) => {
   rec.set("col", col); rec.set("key", key); rec.set("data", L.omit(nw, ["id"]));
   $app.save(rec);
   L.broadcast(col, key, false);
+  if (col === "workers") {
+    if (!old) L.audit(u, "add", key, "Added worker");
+    else { const ch = L.changedPersonal(old, nw); if (ch.length) L.audit(u, "change", key, "Changed " + ch.join(", ")) }
+  }
   return e.json(200, { ok: true });
 }, $apis.requireAuth("users"));
 
@@ -46,6 +50,7 @@ routerAdd("DELETE", "/api/gtg/doc/{col}/{key}", (e) => {
   if (!L.canWrite(L.me(e.auth), col, Object.assign(ex.data, { id: key }), null)) throw new ForbiddenError("You can't delete this.");
   $app.delete(ex.rec);
   L.broadcast(col, key, true);
+  if (col === "workers") L.audit(L.me(e.auth), "delete", key, "Deleted worker record");
   return e.json(200, { ok: true });
 }, $apis.requireAuth("users"));
 
@@ -265,3 +270,47 @@ onBootstrap((e) => {
     $app.save(rec);
   } catch (err) { console.log("company details not filled:", err) }
 });
+// ---------- Personal data (GDPR) ----------
+// Access log entries from the app: who opened or exported whose personal data. The server stamps who and when.
+routerAdd("POST", "/api/gtg/audit", (e) => {
+  const L = require(`${__hooks}/gtg_lib.js`);
+  const u = L.me(e.auth), b = e.requestInfo().body || {};
+  if (u.role === "client") return e.json(200, { ok: true });
+  const wid = u.role === "worker" ? u.workerId : String(b.workerId || "");
+  L.audit(u, String(b.act || ""), wid, String(b.what || ""));
+  return e.json(200, { ok: true });
+}, $apis.requireAuth("users"));
+
+// Erase a former worker's personal data. Hours, payslips, contracts and Sodra notices stay, because tax and labour law
+// require them; the name becomes "Former worker", identity and contact details are cleared, and ID and permit files are deleted.
+routerAdd("POST", "/api/gtg/erase/{wid}", (e) => {
+  const L = require(`${__hooks}/gtg_lib.js`);
+  const u = L.me(e.auth), wid = e.request.pathValue("wid");
+  if (u.role !== "superadmin" && u.role !== "admin") throw new ForbiddenError("Only the super admin or an admin can erase personal data.");
+  const w = L.getDoc("workers", wid); if (!w) throw new NotFoundError("Worker not found");
+  if (w.data.status === "active") throw new BadRequestError("Set the worker to Inactive first.");
+  const KEEP = ["Contract", "Signed agreement"];
+  let files = 0, docs = 0;
+  const dropFile = (url) => { const m = String(url || "").match(/^\/_blob\/([A-Za-z0-9]+)/); if (!m) return; try { $app.delete($app.findRecordById("files", m[1])); files++ } catch (_) {} };
+  $app.findRecordsByFilter("docs", "col = 'docs'", "", 0, 0).forEach(r => {
+    const d = L.parse(r); if (d.workerId !== wid || KEEP.indexOf(d.type) >= 0) return;
+    dropFile(d.fileUrl); $app.delete(r); L.broadcast("docs", r.getString("key"), true); docs++;
+  });
+  $app.findRecordsByFilter("docs", "col = 'requests'", "", 0, 0).forEach(r => {
+    const d = L.parse(r); if (d.workerId !== wid || d.kind === "sign") return;
+    dropFile(d.fileUrl); d.fileUrl = ""; d.fileName = d.fileName ? "(erased)" : ""; r.set("data", d); $app.save(r); L.broadcast("requests", r.getString("key"), false);
+  });
+  dropFile(w.data.photoUrl);
+  const nw = Object.assign({}, w.data);
+  L.PERSONAL.forEach(k => { delete nw[k] });
+  nw.first = "Former worker"; nw.last = wid.toUpperCase(); nw.erased = new Date().toISOString().slice(0, 10); nw.status = "inactive";
+  w.rec.set("data", nw); $app.save(w.rec); L.broadcast("workers", wid, false);
+  $app.findRecordsByFilter("docs", "col = 'dsr'", "", 0, 0).forEach(r => {
+    const d = L.parse(r); if (d.workerId !== wid || d.status !== "open") return;
+    d.status = "done"; d.doneOn = nw.erased; d.doneBy = u.name; r.set("data", d); $app.save(r); L.broadcast("dsr", r.getString("key"), false);
+  });
+  let logins = 0;
+  try { $app.findRecordsByFilter("users", "workerId = {:w}", "", 0, 0, { w: wid }).forEach((r) => { $app.delete(r); logins++ }) } catch (x) {}
+  L.audit(u, "erase", wid, "Documents removed: " + docs + ", files: " + files + (logins ? ", login removed" : ""));
+  return e.json(200, { ok: true, docs: docs, files: files });
+}, $apis.requireAuth("users"));

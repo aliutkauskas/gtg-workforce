@@ -2,7 +2,7 @@
 // Every document lives in the "docs" collection as {col, key, data}.
 const STAFF = ["superadmin", "admin", "manager", "accountant"];
 const BUDGET = ["contractValue", "targetMargin", "bWages", "bCars", "bHousing", "bFlights", "bOther", "sections", "retDue1", "retDue2", "retPaid"];
-const COLS = ["settings","clients","projects","workers","hours","cars","houses","stays","flights","docs","invoices","costs","payslips","rates","templates","requests","cusers","tools","diary","clocks","tasks","pdocs","leave","variations","pos","terms","sdn","bank"];
+const COLS = ["settings","clients","projects","workers","hours","cars","houses","stays","flights","docs","invoices","costs","payslips","rates","templates","requests","cusers","tools","diary","clocks","tasks","pdocs","leave","variations","pos","terms","sdn","bank","audit","dsr","pack"];
 
 function parse(rec) { try { return JSON.parse(rec.getString("data") || "{}") } catch (_) { return {} } }
 function getDoc(col, key) {
@@ -33,7 +33,10 @@ const inP = (u, pid) => u.P.indexOf(pid) >= 0;
 
 // What this person can see of one document (null = nothing).
 function view(u, col, d) {
-  if (STAFF.indexOf(u.role) >= 0) return u.role === "manager" && (col === "bank" || (col === "settings" && /^bank/.test(d.id || ""))) ? null : d;
+  if (STAFF.indexOf(u.role) >= 0) {
+    if (col === "audit") return u.role === "superadmin" || u.role === "admin" ? d : null;
+    return u.role === "manager" && (col === "bank" || (col === "settings" && /^bank/.test(d.id || ""))) ? null : d;
+  }
   if (u.role === "worker") {
     const own = d.workerId === u.workerId;
     switch (col) {
@@ -41,7 +44,7 @@ function view(u, col, d) {
       case "projects": return omit(d, BUDGET);
       case "clients": return pick(d, ["id", "name", "type"]);
       case "workers": return d.id === u.workerId ? d : null;
-      case "hours": case "flights": case "docs": case "payslips": case "requests": case "clocks": case "stays": case "cars": case "tools": case "leave": case "terms": return own ? d : null;
+      case "hours": case "flights": case "docs": case "payslips": case "requests": case "clocks": case "stays": case "cars": case "tools": case "leave": case "terms": case "dsr": case "pack": return own ? d : null;
       case "houses": return u.houses.indexOf(d.id) >= 0 ? omit(d, ["rent", "landlord"]) : null;
       case "rates": return own ? omit(d, ["bill", "billOt"]) : null;
       case "templates": return d;
@@ -68,6 +71,7 @@ function view(u, col, d) {
 
 // May this person write (or delete, when nw is null) this document?
 function canWrite(u, col, old, nw) {
+  if (col === "audit") return false; // the access log is written by the server only
   if (STAFF.indexOf(u.role) >= 0) {
     if (col === "settings" && (old || nw || {}).id === "permissions") return u.role === "superadmin";
     if (col === "bank" || (col === "settings" && /^bank/.test((old || nw || {}).id || ""))) return u.role !== "manager";
@@ -82,6 +86,8 @@ function canWrite(u, col, old, nw) {
       return own && (!old || old.status !== "approved") && (!nw || ["pending", undefined].indexOf(nw.status) >= 0);
     }
     if (col === "clocks") return own;
+    if (col === "pack") return own && !old && !!nw;
+    if (col === "dsr") return own && (!old || old.status === "open") && (!nw || ["open", "cancelled"].indexOf(nw.status) >= 0);
     if (col === "leave") return own && (!old || old.status === "requested") && (!nw || ["requested", "cancelled"].indexOf(nw.status) >= 0);
     if (col === "terms") return own && (!old || (old.status === "requested" && old.by === "worker")) && (!nw || (nw.by === "worker" && ["requested", "cancelled"].indexOf(nw.status) >= 0));
     if (col === "requests") return own && !!old && !!nw && ["submitted", "signed"].indexOf(nw.status) >= 0 && old.status !== "approved";
@@ -96,10 +102,24 @@ function canWrite(u, col, old, nw) {
   return false;
 }
 
+// Personal data fields on a worker: changes to these are written to the access log (field names only, never the values).
+const PERSONAL = ["first", "last", "dob", "nat", "personalCode", "phone", "email", "passportNo", "passportExpiry", "permitType", "permitNo", "permitExpiry", "fiTaxNo", "fiHetu", "valttiNo", "valttiExpiry", "sodraNo", "a1No", "a1Expiry", "homeAddress", "ltAddress", "emergencyName", "emergencyPhone", "iban", "bank", "bic", "ivNo", "vatNo", "foreignTaxNo", "resCountry", "npd", "licence", "sizes", "notes", "photoUrl"];
+const AUDIT_ACTS = ["view", "edit", "export", "download", "ack", "request", "erase", "change", "add", "delete", "mydata"];
+function audit(u, act, workerId, what) {
+  if (AUDIT_ACTS.indexOf(act) < 0) return;
+  const rec = new Record($app.findCollectionByNameOrId("docs"));
+  const key = "au-" + Date.now().toString(36) + "-" + $security.randomString(6);
+  rec.set("col", "audit"); rec.set("key", key);
+  rec.set("data", { at: new Date().toISOString(), by: u.id, byName: u.name || "", role: u.role, act: act, workerId: String(workerId || "").slice(0, 60), what: String(what || "").slice(0, 300) });
+  $app.save(rec);
+  broadcast("audit", key, false);
+}
+function changedPersonal(old, nw) { return PERSONAL.filter(k => canon((old || {})[k] === undefined ? "" : old[k]) !== canon((nw || {})[k] === undefined ? "" : nw[k])) }
+
 function broadcast(col, key, del) {
   const msg = new SubscriptionMessage({ name: "gtg", data: JSON.stringify({ col: col, key: key, del: !!del }) });
   const clients = $app.subscriptionsBroker().clients();
   for (let id in clients) { if (clients[id].hasSubscription("gtg")) clients[id].send(msg) }
 }
 
-module.exports = { STAFF, COLS, parse, getDoc, listCol, me, view, canWrite, broadcast, omit };
+module.exports = { STAFF, COLS, PERSONAL, parse, getDoc, listCol, me, view, canWrite, broadcast, omit, audit, changedPersonal };
