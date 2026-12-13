@@ -549,6 +549,8 @@ button.cgc{cursor:pointer}
 .txw{margin-top:10px}
 @media(max-width:600px){.txs{grid-template-columns:auto minmax(0,1fr) auto}.txs button{grid-column:2/-1;justify-self:start}}
 .dl dd small{display:block;margin-top:3px;color:#64748b;font-size:12.5px;line-height:1.4}
+b.pos{color:#15803d}
+.modal .ch{flex-wrap:wrap;gap:8px}.modal .ch>div:first-child{min-width:0;flex:1 1 200px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -558,7 +560,7 @@ button.cgc{cursor:pointer}
 <script>
 /*SEED*/
 {
-const COLS=['settings','clients','projects','workers','hours','cars','houses','stays','flights','docs','invoices','costs','payslips','rates','templates','requests','cusers','tools','diary','clocks','tasks','pdocs','leave','variations','pos','terms','sdn'];
+const COLS=['settings','clients','projects','workers','hours','cars','houses','stays','flights','docs','invoices','costs','payslips','rates','templates','requests','cusers','tools','diary','clocks','tasks','pdocs','leave','variations','pos','terms','sdn','bank'];
 const D={};COLS.forEach(c=>D[c]=[]);
 let db=null,mode='loading';
 // Simplified Lithuanian payroll estimate (beta): check rates with the accountant
@@ -614,6 +616,7 @@ const PAGES=[
 ['invoices','Client invoices',[...CO,'client'],[...CO,'client']],
 ['payslips','Payslips',[...CO,'worker'],[...CO,'worker']],
 ['costs','Supplier bills',CO,CO],
+['bank','Bank',CO,['admin','accountant']],
 ['close','Month-end',CO,['admin','accountant']],
 ['sodra','Contracts & Sodra',CO,['admin','manager','accountant']],
 ['logins','Logins',['admin'],['admin']],
@@ -649,7 +652,7 @@ const matrix=()=>{const m=by('settings','permissions')?.matrix;if(!m||typeof m!=
 const perm=k=>S.role==='superadmin'||!(isSite()&&FINK.includes(k))&&(Array.isArray(matrix()[k]??DEFP[k])&&(matrix()[k]??DEFP[k]).includes(S.role));
 const LBLR={hours:{client:'Approve timesheets',worker:'My timesheets'},workers:{client:'Workers on site'},payslips:{worker:'My payslips'},docs:{worker:'My documents'},invoices:{client:'Invoices'},flights:{worker:'My flights'},leave:{worker:'My time off'}};
 const navFor0=()=>PAGES.filter(([k,,ap])=>S.role==='superadmin'?(ap.some(r=>CO.includes(r))||k==='perms'):ap.includes(S.role)&&perm(k)&&(k!=='mywork'||myProj())).filter(([k])=>(k!=='logins'&&k!=='email')||(!!window.GTG_SERVER&&(k!=='email'||S.role==='superadmin'))).map(([k,l])=>[k,LBLR[k]?.[S.role]||l]);
-const NGRP={ops:['Logistics',['cars','housing','flights','leave','tools']],money:['Money',['budget','invoices','payslips','costs','close']]};
+const NGRP={ops:['Logistics',['cars','housing','flights','leave','tools']],money:['Money',['budget','invoices','payslips','costs','bank','close']]};
 const gOf=k=>Object.keys(NGRP).find(g=>NGRP[g][1].includes(k));
 const navFor=()=>{const L=navFor0();const out=[],done={};L.forEach(([k,l])=>{const g=S.role==='worker'?null:gOf(k);if(g&&L.filter(x=>NGRP[g][1].includes(x[0])).length>1){if(!done[g]){done[g]=1;out.push([g,NGRP[g][0]])}}else out.push([k,l])});return out};
 const page=()=>{const h=location.hash.slice(1);const n=navFor().map(x=>x[0]);if(n.includes(h))return h;const g=gOf(h);return g&&n.includes(g)?g:(n[0]||'none')};
@@ -781,7 +784,7 @@ const pill=s=>`<span class="pill ${CLS[s]||'n'}">${e(LBL[s]||s)}</span>`;
 function exp(d){if(!d)return '—';const n=days(today,d);let w='';if(n<0)w=`<small class="warn r">Expired ${-n} d ago</small>`;else if(n<=30)w=`<small class="warn a">${n} days left</small>`;return fd(d)+w}
 const IC={mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',msg:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/>',edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',down:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',plus:'<path d="M12 5v14M5 12h14"/>',print:'<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/>',tool:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',back:'<path d="M15 18l-6-6 6-6"/>',grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/>',chart:'<path d="M12 20V10M18 20V4M6 20v-4"/>',home:'<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',users:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',brief:'<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',car:'<path d="M5 17h14M5 17a2 2 0 1 0 4 0M15 17a2 2 0 1 0 4 0M3 17v-5l2-5h11l3 5h2v5"/><path d="M5 12h16"/>',bed:'<path d="M2 20V6M2 16h20v4M22 16v-4a3 3 0 0 0-3-3h-9v7"/><circle cx="6.5" cy="11.5" r="2"/>',plane:'<path d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>',file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/>',receipt:'<path d="M4 2v20l3-2 3 2 2-2 2 2 3-2 3 2V2l-3 2-3-2-2 2-2-2-3 2z"/><path d="M8 8h8M8 12h8M8 16h5"/>',wallet:'<rect x="2" y="5" width="20" height="15" rx="2.5"/><path d="M16 12.5h2M2 9h20"/>',coins:'<circle cx="9" cy="9" r="6"/><path d="M15.4 9.6A6 6 0 1 1 9.6 15.4"/>',shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/>',building:'<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M16 6h.01M12 6h.01M8 10h.01M16 10h.01M12 10h.01M8 14h.01M16 14h.01M12 14h.01"/>',out:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',alert:'<path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/>',check:'<path d="M20 6L9 17l-5-5"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>',euro:'<path d="M18 6.5A7 7 0 1 0 18 17.5M4 10h10M4 14h10"/>',up:'<path d="M7 17L17 7M8 7h9v9"/>'};
 const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]||''}</svg>`;
-const PIC={sodra:'shield',leave:'cal',email:'info',logins:'users',mywork:'check',progress:'chart',close:'check',tools:'tool',diary:'book',ops:'car',money:'coins',rates:'euro',dash:'grid',fin:'chart',cdash:'building',wdash:'home',hours:'clock',workers:'users',projects:'brief',cars:'car',housing:'bed',flights:'plane',budget:'chart',docs:'file',invoices:'receipt',payslips:'wallet',costs:'coins',perms:'shield'};
+const PIC={bank:'coins',sodra:'shield',leave:'cal',email:'info',logins:'users',mywork:'check',progress:'chart',close:'check',tools:'tool',diary:'book',ops:'car',money:'coins',rates:'euro',dash:'grid',fin:'chart',cdash:'building',wdash:'home',hours:'clock',workers:'users',projects:'brief',cars:'car',housing:'bed',flights:'plane',budget:'chart',docs:'file',invoices:'receipt',payslips:'wallet',costs:'coins',perms:'shield'};
 const PGRP={};
 const HUES=['#2563eb','#2457c5','#0b7a44','#7a3cc0','#c2366b','#0a7c8c','#a25800','#3d4a63'];
 const hue=t=>{let h=0;for(const c of String(t))h=(h*31+c.charCodeAt(0))>>>0;return HUES[h%HUES.length]};
@@ -1454,7 +1457,7 @@ function secToggle(){const ps=$('#fld-projectId'),ss=$('#fld-sectionId');if(!ss)
 document.addEventListener('change',ev=>{if(ev.target.id==='fld-projectId')secToggle()});
 document.addEventListener('change',ev=>{if(ev.target.id!=='tx-rem'||!window.GTG_SERVER)return;const v=ev.target.checked;if(MS)MS.tax=v;GTG_SERVER.api('/api/gtg/mail',{method:'POST',json:{tax:v}}).then(()=>toast(v?'Tax reminders on':'Tax reminders off')).catch(x=>toast(x.message||'Could not save'))});
 
-window.__gtg={get D(){return D},a1Calc,wdOf,ltDays,taxChecks,subTax,ltPcOk,postDays,taxPack,taxCsv,workHrs,pay,projFin,projPlan,pMonths,secFin,I18N_MISS,T_};
+window.__gtg={get D(){return D},parseCamt,parseBankCsv,bkImport,bkMatch,a1Calc,wdOf,ltDays,taxChecks,subTax,ltPcOk,postDays,taxPack,taxCsv,workHrs,pay,projFin,projPlan,pMonths,secFin,I18N_MISS,T_};
 P.flights=()=>{
  if(S.role==='worker'){const mine=D.flights.filter(f=>f.workerId===S.id);const L=[...mine.filter(f=>f.date>=today).sort((a,b)=>a.date<b.date?-1:1),...mine.filter(f=>f.date<today).sort((a,b)=>a.date<b.date?1:-1)];
   return head('My flights','Your booked flights and e-tickets')+(L.length?`<div class="grid c2">${L.map(f=>`<div class="card fcard"><div class="ch"><div class="li"><span class="ib b">${ic('plane')}</span><div><h3>${e(f.from)} → ${e(f.to)}</h3><small class="note">${fd(f.date)}${f.time?' · '+e(f.time):''}</small></div></div>${pill(f.date>=today?'booked':'flown')}</div><dl class="dl" style="margin:12px 0"><dt>Airline</dt><dd>${e(f.airline||'—')}</dd><dt>Booking reference</dt><dd><b>${e(f.ref||'—')}</b></dd>${f.note?`<dt>Note from HR</dt><dd>${e(f.note)}</dd>`:''}</dl>${tkt(f,1)||'<p class="note">The e-ticket will appear here when HR uploads it.</p>'}</div>`).join('')}</div>`:'<div class="card"><p class="note">No flights booked for you yet.</p></div>')}
@@ -1625,6 +1628,79 @@ P.costs=()=>{
  const un=L.filter(c=>c.status==='unpaid');
  return head('Supplier bills',`Housing, cars, flights, subcontractors and other · ${eur(sum(un,c=>c.amount))} unpaid · ${L.filter(c=>!c.receiptUrl).length} without a photo of the bill`,cm?`<button class="pri" data-a="editCost">${ic('up')}Add a bill</button>`:'')+tbl(['Date','Category','Supplier','#Net','Due','Status',''],rows);
 };
+
+// ---------- bank statement: Luminor camt.053 XML or CSV, matched to invoices, payslips, bills, flights and rent ----------
+const BCAT=[['income','Other income'],['salary','Salaries'],['gpm','Income tax (GPM, code 1311)'],['sodra','Sodra (code 252)'],['vat','VAT'],['rent','Rent'],['flights','Flights'],['fuel','Fuel'],['car','Car lease and running costs'],['materials','Materials'],['sub','Subcontractors'],['fees','Bank fees'],['insurance','Insurance'],['office','Office, phone and software'],['owner','Owner money in or out'],['transfer','Between own accounts'],['loan','Loan'],['other','Other cost']];
+const bcatL=k=>(BCAT.find(x=>x[0]===k)||[,''])[1];
+const bkHash=t=>{let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))>>>0;return h.toString(36)};
+const nrm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\b(uab|mb|ab|oy|ltd|sia|as|ou|vsi)\b/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+const nameHit=(a,b)=>{const A=nrm(a),B=nrm(b);if(!A||!B)return false;if(A.includes(B)||B.includes(A))return true;const wa=A.split(' ').filter(x=>x.length>2);return wa.length>0&&wa.filter(x=>B.split(' ').includes(x)).length>=Math.min(2,wa.length)};
+const near=(a,b)=>Math.abs(Math.abs(a)-Math.abs(b))<0.015;
+function parseCamt(txt){const doc=new DOMParser().parseFromString(txt,'application/xml');if(doc.getElementsByTagName('parsererror').length)throw new Error('This file is not a readable XML statement.');
+ const kids=(el,n)=>[...el.children].filter(x=>x.localName===n);const T=(el,path)=>{let cur=[el];for(const q of path.split('/')){cur=cur.flatMap(c=>kids(c,q));if(!cur.length)return ''}return cur[0].textContent.trim()};const all=(el,n)=>[...el.getElementsByTagNameNS('*',n)];
+ const stm=all(doc,'Stmt');if(!stm.length)throw new Error('No statement found in the file. Export the statement as ISO 20022 XML (camt.053).');
+ const lines=[],bal=[];stm.forEach(st=>{const acct=T(st,'Acct/Id/IBAN')||T(st,'Acct/Id/Othr/Id');
+  kids(st,'Bal').forEach(b=>bal.push({acct,type:T(b,'Tp/CdOrPrtry/Cd'),amount:(T(b,'CdtDbtInd')==='DBIT'?-1:1)*(+T(b,'Amt')||0),date:T(b,'Dt/Dt')||T(b,'Dt/DtTm').slice(0,10)}));
+  kids(st,'Ntry').forEach(n=>{const cr=T(n,'CdtDbtInd')==='CRDT';const amt=+T(n,'Amt')||0;const tx=all(n,'TxDtls')[0]||n;const P=cr?'Dbtr':'Cdtr';
+   const ustrd=all(tx,'Ustrd').map(x=>x.textContent.trim()).join(' ');
+   lines.push({acct,date:T(n,'BookgDt/Dt')||T(n,'BookgDt/DtTm').slice(0,10),amount:r2(cr?amt:-amt),ccy:(kids(n,'Amt')[0]||{getAttribute:()=>''}).getAttribute('Ccy')||'EUR',name:T(tx,'RltdPties/'+P+'/Nm')||T(tx,'RltdPties/'+P+'/Pty/Nm'),iban:T(tx,'RltdPties/'+P+'Acct/Id/IBAN'),text:ustrd||T(n,'AddtlNtryInf'),sref:T(tx,'RmtInf/Strd/CdtrRefInf/Ref'),ref:T(tx,'Refs/AcctSvcrRef')||T(n,'AcctSvcrRef'),e2e:T(tx,'Refs/EndToEndId')})})});
+ return {lines,bal}}
+function parseBankCsv(txt){txt=txt.replace(/^﻿/,'');const first=txt.split(/\r?\n/).find(l=>l.trim())||'';const dl=[';',',','\t'].sort((a,b)=>first.split(b).length-first.split(a).length)[0];
+ const rows=[];let row=[],cur='',q=false;for(let i=0;i<txt.length;i++){const ch=txt[i];if(q){if(ch==='"'){if(txt[i+1]==='"'){cur+='"';i++}else q=false}else cur+=ch}else if(ch==='"')q=true;else if(ch===dl){row.push(cur);cur=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&txt[i+1]==='\n')i++;row.push(cur);cur='';if(row.some(x=>x.trim()))rows.push(row);row=[]}else cur+=ch}
+ row.push(cur);if(row.some(x=>x.trim()))rows.push(row);
+ const hi=rows.findIndex(r=>r.some(c=>/data|date/i.test(c))&&r.some(c=>/suma|amount/i.test(c)));if(hi<0)throw new Error('Could not find the date and amount columns in this CSV.');
+ const H=rows[hi].map(x=>x.trim());const col=re=>H.findIndex(h=>re.test(h));
+ const cD=col(/^(operacijos )?data$|date|data/i),cA=col(/suma|amount/i),cK=col(/^d\/?k$|debit.?credit|deb.*kred|^(d|k)$|kryptis|direction/i),cN=col(/mok[eė]toj|gav[eė]j|payer|payee|beneficiar|counterpart|partner|pavadinimas|^name/i),cI=col(/s[aą]skait|account|iban/i),cT=col(/paskirt|detail|descript|purpose|mok[eė]jimo informacija/i),cR=col(/archyv|nuoroda|reference|dok|id$/i),cC=col(/valiuta|currency|ccy/i);
+ const num=v=>{v=String(v||'').replace(/\s| /g,'');if(/,\d{1,2}$/.test(v))v=v.replace(/\./g,'').replace(',','.');else v=v.replace(/,/g,'');return +v||0};
+ const dt=v=>{v=String(v||'').trim();let m=v.match(/^(\d{4})[-.\/](\d{2})[-.\/](\d{2})/);if(m)return `${m[1]}-${m[2]}-${m[3]}`;m=v.match(/^(\d{2})[-.\/](\d{2})[-.\/](\d{4})/);return m?`${m[3]}-${m[2]}-${m[1]}`:''};
+ const lines=rows.slice(hi+1).map(r=>{let a=num(r[cA]);const k=cK>=0?String(r[cK]||'').trim().toUpperCase():'';if(k.startsWith('D'))a=-Math.abs(a);else if(k.startsWith('K')||k.startsWith('C'))a=Math.abs(a);
+  return {acct:'',date:dt(r[cD]),amount:r2(a),ccy:cC>=0?String(r[cC]).trim()||'EUR':'EUR',name:cN>=0?String(r[cN]).trim():'',iban:cI>=0?String(r[cI]).replace(/\s/g,''):'',text:cT>=0?String(r[cT]).trim():'',sref:'',ref:cR>=0?String(r[cR]).trim():'',e2e:''}}).filter(x=>x.date&&x.amount);
+ if(!lines.length)throw new Error('No payments found in this CSV.');return {lines,bal:[]}}
+const bkRules=()=>(by('settings','bankRules')||{}).rules||[];
+// find what a statement line pays; returns {mt,mid,lbl} for a record, or {cat}
+function bkMatch(l,used){const amt=l.amount,txt=(l.text+' '+l.sref+' '+l.e2e),who=l.name,ib=String(l.iban||'').replace(/\s/g,'');const free=(t,id)=>!used.has(t+':'+id);
+ if(amt>0){const U=D.invoices.filter(i=>i.status!=='paid'&&i.status!=='draft'&&free('invoices',i.id));
+  let i=U.find(i=>i.number&&txt.includes(i.number)&&near(invCalc(i).total-(+i.paidAmt||0),amt))||U.find(i=>near(invCalc(i).total,amt)&&nameHit(who,cname(i.clientId)))||U.find(i=>i.number&&txt.includes(i.number));
+  if(i)return {mt:'invoices',mid:i.id,lbl:'Invoice '+i.number+' · '+cname(i.clientId),part:!near(invCalc(i).total-(+i.paidAmt||0),amt)}}
+ else{const a=-amt;
+  const ps=D.payslips.find(p=>p.status!=='paid'&&free('payslips',p.id)&&near(pay(p).net,a)&&(()=>{const w=by('workers',p.workerId)||{};return (ib&&String(w.iban||'').replace(/\s/g,'')===ib)||nameHit(who,wn(w))})());
+  if(ps)return {mt:'payslips',mid:ps.id,lbl:payWord(ps)+' '+fm(ps.period)+' · '+wname(ps.workerId)};
+  const co=D.costs.find(c=>c.status!=='paid'&&free('costs',c.id)&&(near(c.amount+cVat(c).vat,a)||near(c.amount,a))&&(nameHit(who,c.supplier)||(c.ref&&txt.includes(c.ref))));
+  if(co)return {mt:'costs',mid:co.id,lbl:'Bill · '+co.supplier+(co.ref?' · '+co.ref:'')};
+  const fl=D.flights.find(f=>!f.paid&&+f.cost>0&&free('flights',f.id)&&near(+f.cost,a)&&(nameHit(who,f.airline)||(f.ref&&txt.includes(f.ref))));
+  if(fl)return {mt:'flights',mid:fl.id,lbl:'Flight '+fl.ref+' · '+wname(fl.workerId)};
+  if(/\b1311\b/.test(txt)||/mokesciu inspekc|\bvmi\b/.test(nrm(who)))return {cat:'gpm'};
+  if(/\b252\b/.test(txt)||/sodra|socialinio draudimo/.test(nrm(who)))return {cat:'sodra'};
+  const h=D.houses.find(h=>+h.rent&&near(+h.rent,a)&&nameHit(who,h.landlord));if(h)return {cat:'rent',lbl:'Rent · '+h.name}}
+ const r=bkRules().find(r=>(r.iban&&r.iban===ib)||(r.name&&nrm(who)===r.name));if(r)return {cat:r.cat,rule:1};
+ return null}
+function bkApply(l,m){const at=new Date().toISOString(),hist=x=>[...(x.history||[]),{at,by:whoName(),what:'Paid, from the bank statement '+fd(l.date)}];
+ if(m.mt==='invoices'){const i=by('invoices',m.mid);if(!i)return;const pd=r2((+i.paidAmt||0)+l.amount);const full=pd>=invCalc(i).total-0.015;put('invoices',{...i,paidAmt:pd,...(full?{status:'paid',paidOn:l.date}:{}),history:hist(i)})}
+ if(m.mt==='payslips'){const p=by('payslips',m.mid);if(p)put('payslips',{...p,status:'paid',paidOn:l.date,history:hist(p)})}
+ if(m.mt==='costs'){const c=by('costs',m.mid);if(c)put('costs',{...c,status:'paid',paidOn:l.date})}
+ if(m.mt==='flights'){const f=by('flights',m.mid);if(f)put('flights',{...f,paid:true,paidOn:l.date})}}
+function bkUnapply(l){if(l.mt==='invoices'){const i=by('invoices',l.mid);if(i){const pd=r2((+i.paidAmt||0)-l.amount);put('invoices',{...i,paidAmt:pd>0.015?pd:0,status:'sent',paidOn:''})}}
+ if(l.mt==='payslips'){const p=by('payslips',l.mid);if(p)put('payslips',{...p,status:'unpaid',paidOn:''})}
+ if(l.mt==='costs'){const c=by('costs',l.mid);if(c)put('costs',{...c,status:'unpaid',paidOn:''})}
+ if(l.mt==='flights'){const f=by('flights',l.mid);if(f)put('flights',{...f,paid:false,paidOn:''})}}
+async function bkImport(file){const txt=await file.text();const isX=/^\s*(<\?xml|<Document)/.test(txt)||/\.xml$/i.test(file.name);const r=isX?parseCamt(txt):parseBankCsv(txt);
+ const ex=new Set(D.bank.map(x=>x.id));const used=new Set(D.bank.filter(x=>x.mt).map(x=>x.mt+':'+x.mid));const out=[];let mt=0,cat=0,dup=0;
+ r.lines.forEach(l=>{const id='bk-'+bkHash([l.acct,l.date,l.amount,l.ref,l.e2e,l.text,l.name].join('|'));if(ex.has(id)){dup++;return}ex.add(id);const m=bkMatch(l,used)||{};
+  const x={id,...l,src:isX?'camt':'csv',file:file.name,importedAt:today,status:m.mid?'matched':m.cat?'done':'review',mt:m.mt||'',mid:m.mid||'',lbl:m.lbl||'',cat:m.cat||(m.mt==='payslips'?'salary':m.mt==='flights'?'flights':m.mt==='costs'?'':m.mt==='invoices'?'income':''),auto:m.mid||m.cat?1:0};
+  if(m.mid){used.add(m.mt+':'+m.mid);bkApply(l,m);mt++}else if(m.cat)cat++;out.push(x)});
+ await putMany('bank',out);if(r.bal.length){const s0=by('settings','bankBal')||{id:'bankBal'};const last={};r.bal.forEach(b=>{if(b.type==='CLBD'||b.type==='CLAV'||!last[b.acct])last[b.acct]=b});put('settings',{...s0,id:'bankBal',bal:{...(s0.bal||{}),...last}})}
+ return {n:out.length,mt,cat,dup,rev:out.length-mt-cat}}
+P.bank=()=>{const L=[...D.bank].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);const f=F.bk||'review';const ed=perm('payslips.manage')||S.role==='superadmin'||S.role==='accountant';
+ const sh=L.filter(x=>f==='all'?true:f==='review'?x.status==='review':x.status!=='review');const rev=L.filter(x=>x.status==='review').length;
+ const bal=Object.values((by('settings','bankBal')||{}).bal||{});const m0=thisMonth;const mi=L.filter(x=>x.date.startsWith(m0));
+
+ const what=x=>x.mid?`<b>${e(x.lbl)}</b><small>${x.auto?'Matched automatically':'Matched by hand'}</small>`:x.cat?`<b>${e(bcatL(x.cat))}</b><small>${x.lbl?e(x.lbl)+' · ':''}${x.rule?'Remembered for this payee':x.auto?'Recognised automatically':'Chosen by hand'}${x.receiptUrl?' · receipt attached':''}</small>`:'<span class="pill a">To review</span>';
+ const rows=sh.map(x=>`<tr><td>${fd(x.date)}${x.src==='cash'?'<small>Cash</small>':''}</td><td><b>${e(x.name||'—')}</b><small>${e((x.text||'').slice(0,90))}</small></td><td class="num"><b class="${x.amount>0?'pos':''}">${x.amount>0?'+':'−'}${eur(Math.abs(x.amount))}</b></td><td>${what(x)}</td><td><div class="acts">${ed?(x.mid||x.status==='done'?`<button class="sm" data-a="bkUndo" data-id="${e(x.id)}">Undo</button>`:`<button class="sm pri" data-a="bkCat" data-id="${e(x.id)}">Categorise</button><button class="sm" data-a="bkLink" data-id="${e(x.id)}">Match</button>`):''}${x.receiptUrl?`<a class="btn sm" href="${e(x.receiptUrl)}" target="_blank" rel="noopener">${ic('file')}Receipt</a>`:''}</div></td></tr>`);
+ return head('Bank',`Import your Luminor statement and the app marks invoices, payslips, bills and flights as paid. ${rev?rev+' payments to review':'Nothing to review'}`,ed?`<button data-a="bkCash">${ic('plus')}Add cash item</button><button data-a="bkCsv">${ic('down')}Export (CSV)</button><button class="pri" data-a="bkImp">${ic('up')}Import statement</button>`:'')+
+ `<div class="grid k4">${kpi('Balance',bal.length?eur(sum(bal,b=>b.amount)):'—',bal.length?'on '+fd(bal.map(b=>b.date).sort().pop()):'from the last statement',0,'coins')}${kpi('Money in',eur(sum(mi.filter(x=>x.amount>0),x=>x.amount)),fm(m0),0,'down')}${kpi('Money out',eur(-sum(mi.filter(x=>x.amount<0),x=>x.amount)),fm(m0),0,'up')}${kpi('To review',String(rev),rev?'choose a category or match':'all sorted',rev>0,'check')}</div>`+
+ `<div class="tabs" role="tablist">${[['review','To review'],['done','Sorted'],['all','All']].map(([k,l])=>`<button role="tab" aria-selected="${f===k}" class="${f===k?'on':''}" data-a="bkF" data-f="${k}">${l}</button>`).join('')}</div>`+
+ (L.length?tbl(['Date','Paid to or from','#Amount','What it is',''],rows,'stack',f==='review'?'Nothing to review. Every payment is matched or has a category.':'Nothing here yet'):`<div class="card empty-c"><span class="ib">${ic('coins')}</span><h3>No bank statement yet</h3><p class="note">In Luminor internet bank, open Accounts, then Account statement, choose the dates and download it as ISO 20022 XML (camt.053). A CSV export works too. Then import it here.</p>${ed?`<button class="pri" data-a="bkImp">${ic('up')}Import statement</button>`:''}</div>`)+
+ `<p class="note" style="margin-top:10px">Payments are matched by amount together with the invoice number, the IBAN or the name. Anything unclear waits here for you. When you categorise a payee once, the app remembers it next time.</p>`};
 
 P.perms=()=>{
  const edit=S.role==='superadmin';const m=matrix();const cols=['admin','manager','accountant','client','worker'];
@@ -1927,7 +2003,7 @@ function form(title,fields,vals,save,extra='',wide,btn='Save'){
   if(f.t==='select')inp=`<select id="${id}" name="${f.k}"${f.req?' required':''}>${opt(f.o,v,f.blank)}</select>`;
   else if(f.t==='checks'){const sel=Array.isArray(v)?v:[];return `<fieldset class="full checks" id="${id}"><legend>${e(f.l)}</legend>${f.o.map(([ov,ol])=>`<label class="chk"><input type="checkbox" name="${f.k}" value="${e(ov)}"${sel.includes(ov)?' checked':''}> ${e(ol)}</label>`).join('')||'<p class="note">Nothing to choose yet.</p>'}${f.hint?`<small class="note">${e(f.hint)}</small>`:''}</fieldset>`}
   else if(f.t==='files')inp=`<input id="${id}" name="${f.k}" type="file" accept="image/*" multiple>`;
-  else if(f.t==='file')inp=`<input id="${id}" name="${f.k}" type="file" accept="image/*,application/pdf"${f.req?' required':''}>${vals.ticketName&&f.k==='ticket'?`<small class="note">Current: ${e(vals.ticketName)} · choose a file to replace it</small>`:''}`;
+  else if(f.t==='file')inp=`<input id="${id}" name="${f.k}" type="file" accept="${f.accept||'image/*,application/pdf'}"${f.req?' required':''}>${vals.ticketName&&f.k==='ticket'?`<small class="note">Current: ${e(vals.ticketName)} · choose a file to replace it</small>`:''}`;
   else if(f.t==='textarea')inp=`<textarea id="${id}" name="${f.k}" rows="${f.rows||3}">${e(v)}</textarea>`;
   else inp=`<input id="${id}" name="${f.k}" type="${f.t||'text'}"${f.t==='number'?' step="any"':''} value="${e(v)}"${f.req?' required':''}>`;
   return `<label class="${f.full?'full':''}" for="${id}">${e(f.l)}${inp}</label>`}).join('');
@@ -2339,6 +2415,17 @@ const A={
  reqCancel:d=>{const id=d.id;confirmBox('Cancel this request?',()=>del('requests',id),'Cancel request')},
  permToggle:(d,el)=>{if(S.role!=='superadmin')return;const mx=JSON.parse(JSON.stringify(matrix()));const cur=new Set(mx[d.k]??DEFP[d.k]);el.checked?cur.add(d.r):cur.delete(d.r);mx[d.k]=[...cur];savePerms(mx);toast('Saved')},
  permReset:()=>confirmBox('Reset all permissions to the defaults?',()=>{savePerms(JSON.parse(JSON.stringify(DEFP)));toast('Permissions reset')},'Reset'),
+ bkF:d=>{F.bk=d.f;render()},
+ bkImp:()=>form('Import a bank statement',[{k:'file',t:'file',l:'Statement file: ISO 20022 XML (camt.053) or CSV',full:1,req:1,accept:'.xml,.csv,.txt,text/xml,application/xml,text/csv'}],{},async o=>{if(!o.file)return;try{const r=await bkImport(o.file);toast(`${r.n} new payments: ${r.mt} matched, ${r.cat} recognised, ${r.rev} to review${r.dup?` · ${r.dup} already imported`:''}`);F.bk=r.rev?'review':'done';render()}catch(er){toast(er&&er.message||'Could not read the file')}},'',false,'Import'),
+ bkCat:d=>{const x=by('bank',d.id);form((x.amount>0?'Money in · ':'Money out · ')+eur(Math.abs(x.amount))+(x.name?' · '+x.name:''),[{k:'cat',t:'select',l:'Category',o:BCAT,req:1,full:1},{k:'note',l:'Note',full:1},{k:'receipt',t:'file',l:'Receipt or invoice (photo or PDF)',full:1},{k:'remember',t:'select',l:'Next time',o:[['1','Use this category for this payee automatically'],['','Ask me each time']],full:1}],{cat:x.cat,note:x.note,remember:'1'},async o=>{let st={};if(o.receipt){toast('Uploading…');try{const r=await storeFile(o.receipt);st={receiptUrl:r.fileUrl,receiptName:o.receipt.name}}catch(er){toast(er&&er.message||'Upload failed');return false}}
+  put('bank',{...x,cat:o.cat,note:o.note,status:'done',auto:0,rule:0,...st});if(o.remember&&(x.iban||x.name)){const s0=by('settings','bankRules')||{id:'bankRules',rules:[]};const k={iban:String(x.iban||'').replace(/\s/g,''),name:x.iban?'':nrm(x.name)};const rules=(s0.rules||[]).filter(r=>!(r.iban&&r.iban===k.iban)&&!(r.name&&r.name===k.name));rules.push({...k,cat:o.cat,label:x.name||''});put('settings',{...s0,rules})
+   const more=D.bank.filter(y=>y.id!==x.id&&y.status==='review'&&((k.iban&&String(y.iban||'').replace(/\s/g,'')===k.iban)||(k.name&&nrm(y.name)===k.name)));more.forEach(y=>put('bank',{...y,cat:o.cat,status:'done',auto:1,rule:1}));if(more.length)toast(`Also sorted ${more.length} other payments from ${x.name||'this payee'}`)}})},
+ bkLink:d=>{const x=by('bank',d.id);const a=Math.abs(x.amount);const o=x.amount>0?D.invoices.filter(i=>i.status!=='paid'&&i.status!=='draft').map(i=>['invoices:'+i.id,`Invoice ${i.number} · ${cname(i.clientId)} · ${eur(invCalc(i).total-(+i.paidAmt||0))}`]):[...D.payslips.filter(p=>p.status!=='paid').map(p=>['payslips:'+p.id,`${payWord(p)} ${fm(p.period)} · ${wname(p.workerId)} · ${eur(pay(p).net)}`]),...D.costs.filter(c=>c.status!=='paid').map(c=>['costs:'+c.id,`Bill · ${c.supplier} · ${eur(c.amount+cVat(c).vat)}`]),...D.flights.filter(f=>!f.paid&&+f.cost).map(f=>['flights:'+f.id,`Flight ${f.ref} · ${wname(f.workerId)} · ${eur(f.cost)}`])];
+  form('Match '+eur(a)+(x.name?' · '+x.name:''),[{k:'to',t:'select',l:'What this payment is for',o,req:1,full:1}],{},o2=>{const [mt,mid]=o2.to.split(':');const m={mt,mid,lbl:(o.find(z=>z[0]===o2.to)||[,''])[1].replace(/ · [^·]*$/,'')};bkApply(x,m);put('bank',{...x,status:'matched',mt,mid,lbl:m.lbl,auto:0,cat:mt==='payslips'?'salary':mt==='flights'?'flights':mt==='invoices'?'income':x.cat})})},
+ bkUndo:d=>{const x=by('bank',d.id);if(x.mid)bkUnapply(x);put('bank',{...x,status:'review',mt:'',mid:'',lbl:'',cat:'',auto:0,rule:0})},
+ bkCash:()=>form('Add a cash payment',[{k:'date',t:'date',l:'Date',d:today,req:1},{k:'dir',t:'select',l:'Direction',o:[['out','Paid out'],['in','Received']]},{k:'amt',t:'number',l:'Amount €',req:1},{k:'name',l:'Paid to or from'},{k:'text',l:'What for',full:1},{k:'cat',t:'select',l:'Category',o:BCAT,full:1},{k:'receipt',t:'file',l:'Receipt (photo or PDF)',full:1}],{},async o=>{let st={};if(o.receipt){try{const r=await storeFile(o.receipt);st={receiptUrl:r.fileUrl,receiptName:o.receipt.name}}catch(er){toast(er&&er.message||'Upload failed');return false}}
+  const a=Math.abs(+o.amt||0);put('bank',{id:uid('bk'),src:'cash',date:o.date,amount:o.dir==='in'?a:-a,ccy:'EUR',name:o.name,text:o.text,cat:o.cat,status:o.cat?'done':'review',importedAt:today,...st})}),
+ bkCsv:()=>saveText('Bank_'+today+'.csv',csv([['Date','Amount','Currency','Paid to or from','IBAN','Details','Matched to','Category','Note','Source'],...[...D.bank].sort((a,b)=>a.date<b.date?-1:1).map(x=>[x.date,n2(x.amount),x.ccy||'EUR',x.name||'',x.iban||'',x.text||'',x.lbl||'',bcatL(x.cat),x.note||'',x.src||''])])),
  genPay:()=>form('Generate payslips',[{k:'period',t:'month',l:'Month',d:F.period,req:1}],{},async o=>{
   const ex=new Set(D.payslips.filter(p=>p.period===o.period).map(p=>p.workerId));const [y,m]=o.period.split('-');const first=o.period+'-01',last=o.period+'-'+pad(new Date(+y,+m,0).getDate());
   const out=[];D.workers.forEach(w=>{if(ex.has(w.id))return;const t=payT(w);const hs=D.hours.filter(h=>h.workerId===w.id&&h.status==='approved'&&h.date.startsWith(o.period));

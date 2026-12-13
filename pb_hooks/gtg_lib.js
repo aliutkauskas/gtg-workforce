@@ -2,7 +2,7 @@
 // Every document lives in the "docs" collection as {col, key, data}.
 const STAFF = ["superadmin", "admin", "manager", "accountant"];
 const BUDGET = ["contractValue", "targetMargin", "bWages", "bCars", "bHousing", "bFlights", "bOther", "sections", "retDue1", "retDue2", "retPaid"];
-const COLS = ["settings","clients","projects","workers","hours","cars","houses","stays","flights","docs","invoices","costs","payslips","rates","templates","requests","cusers","tools","diary","clocks","tasks","pdocs","leave","variations","pos","terms","sdn"];
+const COLS = ["settings","clients","projects","workers","hours","cars","houses","stays","flights","docs","invoices","costs","payslips","rates","templates","requests","cusers","tools","diary","clocks","tasks","pdocs","leave","variations","pos","terms","sdn","bank"];
 
 function parse(rec) { try { return JSON.parse(rec.getString("data") || "{}") } catch (_) { return {} } }
 function getDoc(col, key) {
@@ -33,11 +33,11 @@ const inP = (u, pid) => u.P.indexOf(pid) >= 0;
 
 // What this person can see of one document (null = nothing).
 function view(u, col, d) {
-  if (STAFF.indexOf(u.role) >= 0) return d;
+  if (STAFF.indexOf(u.role) >= 0) return u.role === "manager" && (col === "bank" || (col === "settings" && /^bank/.test(d.id || ""))) ? null : d;
   if (u.role === "worker") {
     const own = d.workerId === u.workerId;
     switch (col) {
-      case "settings": return /^close-/.test(d.id) ? null : d;
+      case "settings": return /^(close-|bank)/.test(d.id) ? null : d;
       case "projects": return omit(d, BUDGET);
       case "clients": return pick(d, ["id", "name", "type"]);
       case "workers": return d.id === u.workerId ? d : null;
@@ -51,7 +51,7 @@ function view(u, col, d) {
   }
   if (u.role === "client") {
     switch (col) {
-      case "settings": return /^close-/.test(d.id) ? null : d;
+      case "settings": return /^(close-|bank)/.test(d.id) ? null : d;
       case "clients": return d.id === u.clientId ? d : null;
       case "projects": return inP(u, d.id) ? omit(d, BUDGET) : null;
       case "workers": return inP(u, d.projectId) ? pick(d, ["id", "first", "last", "position", "nat", "projectId", "status", "start", "kind"]) : null;
@@ -70,6 +70,7 @@ function view(u, col, d) {
 function canWrite(u, col, old, nw) {
   if (STAFF.indexOf(u.role) >= 0) {
     if (col === "settings" && (old || nw || {}).id === "permissions") return u.role === "superadmin";
+    if (col === "bank" || (col === "settings" && /^bank/.test((old || nw || {}).id || ""))) return u.role !== "manager";
     return true;
   }
   const both = [old, nw].filter(Boolean);
