@@ -286,6 +286,67 @@ details.fin summary{cursor:pointer;font:700 16px Manrope,Inter,sans-serif;margin
 .demol{max-height:60vh;overflow:auto;padding-right:4px}.demol .dacc{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
 @media(max-width:480px){.signin{place-items:start center;padding:32px 14px}.sgcard{padding:24px 20px 22px}.sglogo{width:80px}}
 @media(prefers-reduced-motion:reduce){.sgc,.sglogo,.sglive i{animation:none!important}.sgc{stroke-dasharray:none;opacity:.25}}
+/* ---- sign-in: two columns with a data hall mimic ---- */
+.sgwrap{width:100%;max-width:1180px;display:grid;grid-template-columns:minmax(320px,400px) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:center}
+.sgcol{padding:0!important;min-height:0!important;margin:0!important}
+.sglang{background-color:#0b1d33;color:#cfdcf0;border:1px solid #23406b;box-shadow:none}
+.sgmim{position:relative;border-radius:22px;padding:20px 22px 16px;background:linear-gradient(180deg,#0b1d33e6,#071528e6);border:1px solid #1d3a63;box-shadow:0 40px 90px -40px #000,inset 0 1px 0 #ffffff0d;animation:sgin 1.1s .15s cubic-bezier(.2,.7,.2,1) both}
+.mmh{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+.mmh h2{font:700 15px Manrope,Inter,sans-serif;color:#e8f1ff;margin:0;letter-spacing:-.01em}.mmh small{display:block;color:#6f86a8;font:500 12px Inter,sans-serif;margin-top:2px}
+.mmst{display:inline-flex;align-items:center;gap:7px;padding:5px 10px;border-radius:99px;background:#34d3991a;color:#6ee7b7;font:600 12px Inter,sans-serif}
+.mmst i,.lo-led{width:7px;height:7px;border-radius:50%;background:#34d399;box-shadow:0 0 8px #34d399;animation:ledb 2.4s ease-in-out infinite}
+@keyframes ledb{50%{opacity:.45}}
+.mmsvg{display:block;width:100%;height:auto;margin:10px 0 6px}
+.mmsvg text{font:600 11px Inter,sans-serif;fill:#8ea3c2}.mmsvg .tl{fill:#cfdcf0;font-weight:700}.mmsvg .tv{fill:#67e8f9;font-weight:700;font-variant-numeric:tabular-nums}
+.mmsvg .w{stroke:#1f3d66;stroke-width:3;fill:none;stroke-linecap:round}
+.mmsvg .fl{stroke:#22d3ee;stroke-width:3;fill:none;stroke-linecap:round;stroke-dasharray:10 26;animation:mflow 1.6s linear infinite;filter:drop-shadow(0 0 4px #22d3ee)}
+.mmsvg .fl.b{stroke:#60a5fa;filter:drop-shadow(0 0 4px #60a5fa)}.mmsvg .fl.s{animation-duration:2.6s}
+.mmsvg .sb{stroke:#2d4f80;stroke-width:2;fill:none;stroke-dasharray:4 6}
+@keyframes mflow{to{stroke-dashoffset:-36}}
+.mmsvg .box{fill:#0e2747;stroke:#2a4b7a;stroke-width:1.5}.mmsvg .box.on{stroke:#22d3ee}
+.mmsvg .rk{fill:#0c2141;stroke:#2a4b7a;stroke-width:1.2}.mmsvg .rl{fill:#16325a}
+.mmsvg .led{fill:#34d399;animation:ledb 1.8s ease-in-out infinite}.mmsvg .led.c{fill:#22d3ee}.mmsvg .led.a{fill:#fbbf24}
+.mmsvg .fan{transform-box:fill-box;transform-origin:center;animation:spin 1.4s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.mmsvg .ubar{fill:#16325a}.mmsvg .ufill{fill:#22d3ee;transition:width 1.2s ease}
+.mmr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.mmr div{background:#ffffff08;border:1px solid #ffffff12;border-radius:12px;padding:9px 11px}
+.mmr small{display:block;color:#6f86a8;font-size:11.5px}.mmr b{display:block;font:800 19px Manrope,Inter,sans-serif;color:#fff;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.mmr b span{font:600 11.5px Inter,sans-serif;color:#8ea3c2;margin-left:2px}
+.mmcap{margin:10px 0 0;color:#5c7396;font-size:11.5px}
+@media(max-width:960px){.sgwrap{grid-template-columns:1fr;justify-items:center;gap:30px}.sgmim{width:100%;max-width:560px}}
+@media(max-width:480px){.sgmim{padding:16px 14px 12px}.mmr{grid-template-columns:1fr 1fr}}
+.sgft{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center}
+@media(prefers-reduced-motion:reduce){.sgmim,.mmsvg .fl,.mmsvg .led,.mmsvg .fan,.mmst i,.lo-led,.lo .pulse,.lo-bus::after{animation:none!important}}
+/* ---- dashboard: live operations mimic ---- */
+.lo{position:relative;overflow:hidden;border-radius:22px;margin:0 0 18px;color:#e8f1ff;background:linear-gradient(180deg,#0b1d33,#081a30);border:1px solid #1d3a63;box-shadow:var(--sh2);padding:18px 20px 16px}
+.lo-h{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.lo-h h2{color:#fff;font:700 16px Manrope,Inter,sans-serif;margin:0;display:flex;align-items:center;gap:9px}
+.lo-h .lo-clk{font:700 14px Manrope,Inter,sans-serif;color:#67e8f9;font-variant-numeric:tabular-nums}
+.lo-h small{color:#7f95b6;font-size:12.5px}
+.lo-g{display:grid;grid-template-columns:200px minmax(0,1fr);gap:0;margin-top:14px}
+.lo-src{border:1px solid #2a4b7a;background:#0e2747;border-radius:16px;padding:14px;align-self:center;position:relative;z-index:1}
+.lo-src b{display:block;font:800 24px Manrope,Inter,sans-serif;color:#fff;letter-spacing:-.02em}.lo-src small{display:block;color:#7f95b6;font-size:12px}.lo-src .lo-k{margin-top:10px}
+.lo-src .lo-k b{font-size:18px}
+.lo-fd{position:relative;padding-left:34px}
+.lo-bus{position:absolute;left:14px;top:22px;bottom:22px;width:4px;border-radius:4px;background:#1f3d66;overflow:hidden}
+.lo-bus::after{content:'';position:absolute;left:0;right:0;height:40%;background:linear-gradient(180deg,transparent,#22d3ee,transparent);animation:busf 2.8s linear infinite}
+@keyframes busf{from{top:-40%}to{top:100%}}
+.lo-tie{position:absolute;right:-35px;width:48px;top:50%;height:4px;background:#1f3d66;border-radius:4px}
+.lo-row{position:relative;display:grid;grid-template-columns:54px 16px minmax(0,1fr) auto;align-items:center;gap:10px;padding:7px 0}
+.lo-w{position:relative;height:3px;background:#1f3d66;border-radius:3px;margin-left:-20px}
+.lo .pulse{position:absolute;top:-2px;width:16px;height:7px;border-radius:7px;background:#22d3ee;box-shadow:0 0 10px #22d3ee;animation:pls linear infinite}
+.lo .pulse.off{display:none}
+@keyframes pls{from{left:-10%}to{left:100%}}
+.lo-cb{width:16px;height:16px;border-radius:4px;border:2px solid #34d399;background:#34d39926}.lo-cb.lo-a{border-color:#fbbf24;background:#fbbf2426}.lo-cb.lo-r{border-color:#f87171;background:#f8717126}.lo-cb.lo-o{border-color:#3b5b88;background:none}
+.lo-site{min-width:0;background:#ffffff08;border:1px solid #ffffff12;border-radius:14px;padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;text-align:left;color:inherit;box-shadow:none;min-height:0;cursor:pointer}
+.lo-site:hover{background:#ffffff12;transform:none}
+.lo-site .t{font:700 14px Manrope,Inter,sans-serif;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lo-site small{color:#7f95b6;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.lo-m{display:flex;gap:16px}.lo-m div{text-align:right}.lo-m b{display:block;font:800 16px Manrope,Inter,sans-serif;color:#fff;font-variant-numeric:tabular-nums}.lo-m span{font-size:11.5px;color:#7f95b6;white-space:nowrap}
+.lo-st{grid-column:1/-1;display:flex;align-items:center;gap:7px;font-size:12px;color:#9fb3d1}
+.lo-st i{width:7px;height:7px;border-radius:50%;background:#34d399;box-shadow:0 0 8px #34d399}.lo-st.lo-a i{background:#fbbf24;box-shadow:0 0 8px #fbbf24}.lo-st.lo-r i{background:#f87171;box-shadow:0 0 8px #f87171}
+.lo-prog{height:3px;border-radius:3px;background:#1f3d66;grid-column:1/-1;overflow:hidden}.lo-prog i{display:block;height:100%;background:linear-gradient(90deg,#2563eb,#22d3ee)}
+.lo-cap{margin:8px 0 0;color:#5c7396;font-size:11.5px}
+@media(max-width:760px){.lo{padding:16px 14px 14px}.lo-g{grid-template-columns:1fr}.lo-src{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-self:stretch}.lo-src .lo-k{margin-top:0}.lo-tie{display:none}.lo-fd{margin-top:12px;padding-left:22px}.lo-bus{left:4px;top:10px;bottom:22px}.lo-row{grid-template-columns:22px 14px minmax(0,1fr);gap:8px}.lo-w{margin-left:-18px}.lo-cb{width:14px;height:14px}.lo-site{grid-template-columns:1fr}.lo-m{justify-content:flex-start}.lo-m div{text-align:left}.lo-x{grid-column:3}}
+
 .mtop,.mtab{display:none}
 @media(max-width:900px){
  .shell>nav.side{display:none}
@@ -710,9 +771,9 @@ P.dash=()=>{
  const byP=D.projects.filter(p=>p.status==='active').map(p=>[p,sum(mh.filter(h=>h.projectId===p.id),h=>h.hours)]);const mx=Math.max(1,...byP.map(x=>x[1]));
  const fl=D.flights.filter(f=>f.date>=today).sort((a,b)=>a.date<b.date?-1:1).slice(0,6);
  const who1=({superadmin:'Alan',admin:'Rasa',manager:'Laura',accountant:'Vaida'})[S.role]||'';
- return hero(`${hello()}, ${e(who1)}`,`Here is ${fm(thisMonth)} across ${D.clients.length} clients and ${D.projects.filter(p=>p.status==='active').length} active projects.`,[['Timesheets to approve',pw.length+' weeks',num(sum(pw,g=>g.hrs))+' h to check'],['Hours this month',num(sum(mh,h=>h.hours))+' h',num(sum(mh,h=>h.ot))+' h overtime'],['Active workers',act.length,`on ${new Set(act.map(w=>w.projectId)).size} sites`],['Unpaid by clients',eur(sum(unpaid,i=>invNet(i)*(1+i.vatRate/100))),unpaid.length+' invoices incl. VAT']],`<button class="pri" data-a="go" data-p="hours">${ic('check')}Review timesheets</button>`)+
+ return hero(`${hello()}, ${e(who1)}`,`Here is ${fm(thisMonth)} across ${D.clients.length} clients and ${D.projects.filter(p=>p.status==='active').length} active projects.`,[['Timesheets to approve',pw.length+' weeks',num(sum(pw,g=>g.hrs))+' h to check'],['Hours this month',num(sum(mh,h=>h.hours))+' h',num(sum(mh,h=>h.ot))+' h overtime'],['Active workers',act.length,`on ${new Set(act.map(w=>w.projectId)).size} sites`],['Unpaid by clients',eur(sum(unpaid,i=>invNet(i)*(1+i.vatRate/100))),unpaid.length+' invoices incl. VAT']],`<button class="pri" data-a="go" data-p="hours">${ic('check')}Review timesheets</button>`)+liveOps()+
  `<div class="grid k4">${kpi('Beds in use',used+' / '+beds,D.houses.length+' properties',0,'bed')}${kpi('Cars assigned',D.cars.filter(c=>c.workerId).length+' / '+D.cars.length,'fleet vehicles',0,'car')}${kpi('Documents to check',D.docs.filter(d=>d.status==='pending').length,exDocs.length+' expire within 30 days',0,'file')}${kpi('Upcoming flights',D.flights.filter(f=>f.date>=today).length,fl[0]?'next '+fd(fl[0].date):'none booked',0,'plane')}</div>
- ${cashCard()}${onSiteCard()}<div class="grid c2 sec"><div class="card"><div class="ch"><h2>Needs attention</h2><span class="pill r">${att.filter(a=>a[3]==='r').length} urgent</span></div><div class="list">${att.length?att.slice(0,9).map(a=>`<div><div class="li"><span class="ib ${a[3]}">${ic(a[3]==='b'?'info':'alert')}</span><div><div class="t">${a[1]}</div><small>${e(a[2])}</small></div></div><span class="pill ${a[3]}">${a[3]==='r'?'Urgent':a[3]==='a'?'Soon':'Info'}</span></div>`).join(''):'<div class="note">All clear.</div>'}</div></div>
+ ${cashCard()}${D.clocks.some(c=>(c.in||'').slice(0,10)===today)?onSiteCard():''}<div class="grid c2 sec"><div class="card"><div class="ch"><h2>Needs attention</h2><span class="pill r">${att.filter(a=>a[3]==='r').length} urgent</span></div><div class="list">${att.length?att.slice(0,9).map(a=>`<div><div class="li"><span class="ib ${a[3]}">${ic(a[3]==='b'?'info':'alert')}</span><div><div class="t">${a[1]}</div><small>${e(a[2])}</small></div></div><span class="pill ${a[3]}">${a[3]==='r'?'Urgent':a[3]==='a'?'Soon':'Info'}</span></div>`).join(''):'<div class="note">All clear.</div>'}</div></div>
  <div class="card"><div class="ch"><h2>Hours this month by project</h2><button class="sm" data-a="go" data-p="projects">All projects</button></div>${byP.map(([p,h])=>`<div class="hb"><span>${e(p.name)}<small class="note">${e(cname(p.clientId))}</small></span><div class="track"><i style="width:${h/mx*100}%"></i></div><b class="num">${num(h)} h</b></div>`).join('')}
  <h2 style="margin-top:22px">Upcoming flights</h2><div class="list">${fl.map(f=>`<div><div class="li"><span class="ib b">${ic('plane')}</span><div><div class="t">${e(wname(f.workerId))}</div><small>${e(f.from)} → ${e(f.to)} · ${e(f.airline)}</small></div></div><b>${fd(f.date)}</b></div>`).join('')||'<div class="note">None booked.</div>'}</div></div></div>`;
 };
@@ -773,7 +834,7 @@ P.cdash=()=>{
  const c=by('clients',S.id);const ps=D.projects.filter(p=>okP(p.id));const ws=visWorkers();const u=CU();
  const pend=D.hours.filter(h=>h.status==='pending'&&cOfP(h.projectId)===S.id);const pw=pendWeeks();
  const inv=D.invoices.filter(i=>i.clientId===S.id&&i.status!=='draft');const open=inv.filter(i=>['sent','overdue'].includes(invSt(i)));
- return hero(`${hello()}, ${e(((u?u.name:c?.contact)||'').split(' ')[0])}`,`${e(c?.name||'')} · ${u?.role==='site'?'Site manager · '+e(ps.map(p=>p.site||p.name).join(', ')):'your projects, people on site and hours to approve'}`,[['Timesheets waiting for you',pw.length+' weeks',num(sum(pw,g=>g.hrs))+' h'],['Workers on site',ws.length,ps.filter(p=>p.status==='active').length+' active projects'],...(perm('invoices')?[['Open invoices',eur(sum(open,i=>invNet(i)*(1+i.vatRate/100))),open.length+' incl. VAT']]:[]),['Approved this month',num(sum(D.hours.filter(h=>h.status==='approved'&&h.date.startsWith(thisMonth)&&okP(h.projectId)),h=>h.hours))+' h','']],`<button class="pri" data-a="go" data-p="hours">${ic('check')}Approve timesheets</button>`)+
+ return hero(`${hello()}, ${e(((u?u.name:c?.contact)||'').split(' ')[0])}`,`${e(c?.name||'')} · ${u?.role==='site'?'Site manager · '+e(ps.map(p=>p.site||p.name).join(', ')):'your projects, people on site and hours to approve'}`,[['Timesheets waiting for you',pw.length+' weeks',num(sum(pw,g=>g.hrs))+' h'],['Workers on site',ws.length,ps.filter(p=>p.status==='active').length+' active projects'],...(perm('invoices')?[['Open invoices',eur(sum(open,i=>invNet(i)*(1+i.vatRate/100))),open.length+' incl. VAT']]:[]),['Approved this month',num(sum(D.hours.filter(h=>h.status==='approved'&&h.date.startsWith(thisMonth)&&okP(h.projectId)),h=>h.hours))+' h','']],`<button class="pri" data-a="go" data-p="hours">${ic('check')}Approve timesheets</button>`)+liveOps(ps)+
  `<div class="grid c2">${ps.map(p=>{const pw=D.workers.filter(w=>w.projectId===p.id);return `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><div><h2>${e(p.name)}</h2><p class="note" style="margin:4px 0 12px">${e(p.site)} · ${fd(p.start)} to ${fd(p.end)}</p></div><div class="pills">${tpill(ptype(p))}${pill(p.status)}</div></div>${pw.map(w=>`<span class="chip">${av(w)}${e(wn(w))} · ${e(w.position)}${perm('see.billrates')?` · <b>${eur(rateOf(w.id,p.id).bill)}/h</b>`:''}</span>`).join('')||'<p class="note">No workers assigned yet.</p>'}</div>`}).join('')}</div>`;
 };
 P.wdash=()=>{
@@ -1517,10 +1578,57 @@ function sigBg(){const L=[];const ang=-58*Math.PI/180,dx=Math.cos(ang),dy=Math.s
  groups.forEach(([x0,offs],gi)=>offs.forEach((o,j)=>{const x=800+x0+o,y=500;const a=[x-dx*900,y-dy*900],b=[x+dx*900,y+dy*900];L.push({d:`M${a[0].toFixed(0)} ${a[1].toFixed(0)}L${b[0].toFixed(0)} ${b[1].toFixed(0)}`,k:gi*3+j})}));
  return `<svg class="sgbg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="sgp" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#22d3ee" stop-opacity="0"/><stop offset=".7" stop-color="#22d3ee"/><stop offset="1" stop-color="#e0fbff"/></linearGradient><radialGradient id="sgv" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#071528" stop-opacity=".92"/><stop offset=".55" stop-color="#071528" stop-opacity=".35"/><stop offset="1" stop-color="#071528" stop-opacity="0"/></radialGradient></defs>
  ${L.map(l=>`<path d="${l.d}" class="sgw"/>`).join('')}${L.map(l=>`<path d="${l.d}" class="sgc" pathLength="1000" style="animation-duration:${7+(l.k*1.7)%5}s;animation-delay:${-(l.k*2.3)%7}s"/>`).join('')}<rect width="1600" height="1000" fill="url(#sgv)"/></svg>`}
+
+// ---------- sign-in: data hall mimic (illustration, simulated values) ----------
+const MM={it:1.84,pue:1.27,air:22.4,ua:46,ub:44};
+function dcMimic(){
+ const rk=[];for(let i=0;i<8;i++){const x=46+i*60;rk.push(`<rect class="rk" x="${x}" y="318" width="44" height="132" rx="5"/>${[0,1,2,3,4,5,6,7].map(j=>`<rect class="rl" x="${x+7}" y="${330+j*14}" width="22" height="6" rx="2"/><circle class="led${(i*3+j)%7===0?' c':(i*5+j)%23===0?' a':''}" cx="${x+35}" cy="${333+j*14}" r="2.4" style="animation-delay:-${((i*7+j*3)%17)/7}s;animation-duration:${1.2+((i+j)%5)*.35}s"/>`).join('')}<path class="w" d="M${x+12} 294V318"/><path class="w" d="M${x+32} 304V318"/><path class="fl" d="M${x+12} 294V318" style="animation-delay:-${i*.2}s"/><path class="fl b" d="M${x+32} 304V318" style="animation-delay:-${i*.27}s"/>`)}
+ const ub=(x,v,id)=>`<rect class="ubar" x="${x}" y="238" width="96" height="6" rx="3"/><rect class="ufill" id="${id}" x="${x}" y="238" width="${v*.96}" height="6" rx="3"/>`;
+ return `<aside class="sgmim" aria-label="Illustration of a data hall power and cooling mimic"><div class="mmh"><div><h2>Data hall A · power and cooling</h2><small>2N supply, 8 racks, in-row cooling</small></div><span class="mmst"><i></i>All systems normal</span></div>
+ <svg class="mmsvg" viewBox="0 0 560 470" role="img" aria-label="Single-line diagram: two grid feeds, transformers, UPS A and B, busbars and a rack row">
+ <rect class="box on" x="58" y="8" width="128" height="34" rx="8"/><text class="tl" x="122" y="30" text-anchor="middle">Grid A · 10 kV</text>
+ <rect class="box on" x="374" y="8" width="128" height="34" rx="8"/><text class="tl" x="438" y="30" text-anchor="middle">Grid B · 10 kV</text>
+ <path class="w" d="M122 42V96M438 42V96M122 150V222M438 150V222"/><path class="fl" d="M122 42V96M122 150V222"/><path class="fl b" d="M438 42V96M438 150V222"/>
+ <circle cx="122" cy="110" r="15" fill="none" stroke="#2a4b7a" stroke-width="2"/><circle cx="122" cy="134" r="15" fill="none" stroke="#2a4b7a" stroke-width="2"/><text x="98" y="126" text-anchor="end">TX1</text>
+ <circle cx="438" cy="110" r="15" fill="none" stroke="#2a4b7a" stroke-width="2"/><circle cx="438" cy="134" r="15" fill="none" stroke="#2a4b7a" stroke-width="2"/><text x="462" y="126">TX2</text>
+ <circle cx="280" cy="112" r="24" class="box"/><text class="tl" x="280" y="117" text-anchor="middle">G1</text><text x="280" y="152" text-anchor="middle">Standby</text>
+ <path class="sb" d="M256 112H150M304 112H410"/>
+ <rect class="box on" x="66" y="200" width="112" height="56" rx="10"/><text class="tl" x="78" y="222">UPS A</text><text class="tv" x="166" y="222" text-anchor="end" id="mm-ua">${MM.ua}%</text>${ub(74,MM.ua,'mm-uab')}
+ <rect class="box on" x="382" y="200" width="112" height="56" rx="10"/><text class="tl" x="394" y="222">UPS B</text><text class="tv" x="482" y="222" text-anchor="end" id="mm-ub">${MM.ub}%</text>${ub(390,MM.ub,'mm-ubb')}
+ <path class="w" d="M122 256V294M438 256V304M40 294H520M40 304H520"/><path class="fl" d="M122 256V294"/><path class="fl b" d="M438 256V304"/><path class="fl s" d="M122 294H40M122 294H520"/><path class="fl b s" d="M438 304H40M438 304H520"/>
+ <text x="524" y="292">A</text><text x="524" y="310">B</text>
+ <g transform="translate(250 196)"><rect class="box" x="0" y="0" width="60" height="60" rx="10"/><g class="fan"><path d="M30 18c5 0 6 7 0 12-6-5-5-12 0-12zM42 30c0 5-7 6-12 0 5-6 12-5 12 0zM30 42c-5 0-6-7 0-12 6 5 5 12 0 12zM18 30c0-5 7-6 12 0-5 6-12 5-12 0z" fill="#22d3ee" opacity=".85"/></g><text x="30" y="78" text-anchor="middle">CRAH 1</text></g>
+ ${rk.join('')}</svg>
+ <div class="mmr"><div><small>IT load</small><b id="mm-it">${MM.it.toFixed(2)}<span>MW</span></b></div><div><small>PUE</small><b id="mm-pue">${MM.pue.toFixed(2)}</b></div><div><small>Supply air</small><b id="mm-air">${MM.air.toFixed(1)}<span>°C</span></b></div><div><small>Racks online</small><b>8<span>/ 8</span></b></div></div>
+ <p class="mmcap">Illustration of the systems our engineers install and test. Values are simulated.</p></aside>`}
+setInterval(()=>{if(!document.getElementById('mm-it'))return;const j=(v,d,lo,hi)=>Math.min(hi,Math.max(lo,v+(Math.random()-.5)*d));MM.it=j(MM.it,.04,1.7,1.98);MM.pue=j(MM.pue,.01,1.22,1.32);MM.air=j(MM.air,.2,21.6,23.4);MM.ua=Math.round(j(MM.ua,3,38,58));MM.ub=Math.round(j(MM.ub,3,38,58));
+ const st=(id,h)=>{const x=document.getElementById(id);if(x)x.innerHTML=h};st('mm-it',MM.it.toFixed(2)+'<span>MW</span>');st('mm-pue',MM.pue.toFixed(2));st('mm-air',MM.air.toFixed(1)+'<span>°C</span>');
+ [['ua',MM.ua],['ub',MM.ub]].forEach(([k,v])=>{const t=document.getElementById('mm-'+k);if(t)t.textContent=v+'%';const b=document.getElementById('mm-'+k+'b');if(b)b.setAttribute('width',v*.96)})},2000);
+
+// ---------- dashboard: live operations mimic (real data) ----------
+function liveOps(only){
+ const PS=(only||D.projects).filter(p=>p.status==='active');const cl=!!only;if(!PS.length)return '';
+ const ws=wkStart(today),we=addDays(ws,6);const inP=id=>PS.some(p=>p.id===id);const wh=D.hours.filter(h=>h.date>=ws&&h.date<=we&&inP(h.projectId));
+ const cin=D.clocks.filter(c=>!c.out&&(c.in||'').slice(0,10)===today&&inP(c.projectId));
+ const act=D.workers.filter(w=>w.status==='active'&&(!cl||PS.some(p=>p.id===w.projectId)));
+ const rows=PS.map(p=>{const crew=act.filter(w=>w.projectId===p.id).length;const now=cin.filter(c=>c.projectId===p.id).length;const h=sum(wh.filter(x=>x.projectId===p.id),x=>x.hours);
+  const pend=D.hours.filter(x=>x.projectId===p.id&&x.status==='pending').length;const rej=D.hours.filter(x=>x.projectId===p.id&&x.status==='rejected').length;
+  let g=null;try{g=progOf(p.id)}catch(_){}const hasP=g&&g.T&&g.T.length;const behind=hasP&&g.var<-10;
+  const st=behind?['r',`Behind plan by ${Math.round(-g.var)} points`]:pend||rej?['a',pend?`${pend} timesheet days to approve`:`${rej} timesheet days sent back`]:crew?['g','Running normally']:['o','No crew assigned'];
+  const sp=h>0?Math.max(1.1,4.2-h/120):0;
+  return `<div class="lo-row"><div class="lo-w">${sp?`<span class="pulse" style="animation-duration:${sp.toFixed(2)}s"></span><span class="pulse" style="animation-duration:${sp.toFixed(2)}s;animation-delay:-${(sp/2).toFixed(2)}s"></span>`:''}</div><span class="lo-cb ${st[0]==='g'?'':'lo-'+st[0]}" title="${e(st[1])}"></span>
+  <button class="lo-site lo-x" data-a="go" data-p="${(p.type||by('clients',p.clientId)?.type)==='subcontracting'?'progress':cl?'workers':'projects'}"><span style="min-width:0"><span class="t">${e(p.name)}</span><small>${e(cname(p.clientId))}${p.site?' · '+e(p.site):''}</small></span>
+  <span class="lo-m"><div><b>${crew}</b><span>crew</span></div><div><b>${now}</b><span>clocked in</span></div><div><b>${num(h)} h</b><span>this week</span></div></span>
+  ${hasP?`<span class="lo-prog" title="Work done ${Math.round(g.act)}%"><i style="width:${Math.min(100,g.act)}%"></i></span>`:''}<span class="lo-st lo-${st[0]}"><i></i>${e(st[1])}${hasP?` · ${Math.round(g.act)}% done`:''}</span></button></div>`}).join('');
+ const tot=sum(wh,x=>x.hours);
+ return `<section class="lo" aria-label="Live operations"><div class="lo-h"><h2><span class="lo-led"></span>Live operations</h2><small>Week ${fd(ws)} – ${fd(we)} · <span class="lo-clk" id="loclk">${new Date().toLocaleTimeString('en-GB')}</span></small></div>
+ <div class="lo-g"><div class="lo-src"><div><small>${cl?'GTGlobal crew for you':'GTGlobal crew'}</small><b>${act.length}</b><small>active workers</small></div><div class="lo-k"><small>Clocked in now</small><b>${cin.length}</b></div><div class="lo-k"><small>Logged this week</small><b>${num(tot)} h</b></div><span class="lo-tie"></span></div>
+ <div class="lo-fd"><span class="lo-bus"></span>${rows}</div></div><p class="lo-cap">Each line is an active project. Pulses speed up with the hours logged this week. Green runs normally, amber has timesheets waiting, red is behind plan.</p></section>`}
+setInterval(()=>{const c=document.getElementById('loclk');if(c)c.textContent=new Date().toLocaleTimeString('en-GB')},1000);
 function login(){
  const srv=!!window.GTG_AUTH;
  const logo=BR().logoUrl&&String(BR().logoUrl).match(/^(\/_blob\/|data:)/)?e(BR().logoUrl):LOGO_FULL;
- return `<div class="signin">${sigBg()}<main class="sgcol">
+ return `<div class="signin">${sigBg()}<div class="sgwrap"><main class="sgcol">
   <img class="sglogo" src="${logo}" alt="${e(BR().name||'GTGlobal Engineering')}">
   <form class="sgcard" id="lf" autocomplete="on"><h1>Sign in</h1><p class="sgsub">Use the email address your GTGlobal contact registered for you.</p>
    <label for="le">Email</label><input id="le" name="email" type="email" autocomplete="username" required placeholder="name@company.com">
@@ -1528,9 +1636,9 @@ function login(){
    <div class="sgpw"><input id="lp" name="password" type="password" autocomplete="current-password" required><button type="button" class="sgshow" data-a="pwShow" aria-label="Show password">Show</button></div>
    <p class="lerr" id="lerr" role="alert"></p>
    <button class="sggo" type="submit">Sign in</button></form>
-  ${langSel('login')}<p class="sglive"><i></i>Live <span id="lclk">${new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</span></p>
+  <div class="sgft">${langSel('sglang')}<p class="sglive"><i></i>Live <span id="lclk">${new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</span></p></div>
   ${srv?'':`<button type="button" class="sglink sgdemo" data-a="demoList">Try a demo account (password: ${DEMO_PW})</button>`}
-  ${mode==='loading'?'<p class="sglive">Loading…</p>':''}</main></div>`;
+  ${mode==='loading'?'<p class="sglive">Loading…</p>':''}</main>${dcMimic()}</div></div>`;
 }
 function demoList(){const L=demoAccts();const grp=(h,r)=>{const x=L.filter(a=>r.includes(a.r));return x.length?`<h3 class="fh">${h}</h3><div class="dacc">${x.map(a=>`<button type="button" data-a="login" data-r="${a.r}" data-i="${e(a.i||'')}"${a.u?` data-u="${e(a.u)}"`:''} class="${a.r==='superadmin'?'star':''}"><span class="av" style="background:${a.r==='superadmin'?'linear-gradient(135deg,#22d3ee,#1d4ed8)':hue(a.r+(a.i||a.t))}">${e(a.a)}</span><span><b>${e(a.t)}</b><small>${e(a.s)}</small></span></button>`).join('')}</div>`:''};
  modal(`<h2>Demo accounts</h2><p class="note" style="margin:4px 0 8px">Pick anyone to see the platform as they do. Every demo password is “${DEMO_PW}”.</p><div class="demol">${grp('Company',['superadmin','admin','manager','accountant'])}${grp('Clients',['client'])}${grp('Workers',['worker'])}</div><div class="foot"><button data-a="close">Close</button></div>`)}
