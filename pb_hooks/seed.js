@@ -27,6 +27,8 @@ const W=[
 const workers=W.map(([id,first,last,position,nat,projectId,wage],i)=>({id,first,last,position,nat,projectId,wage,status:'active',start:['2026-09-01','2026-09-08','2026-08-17','2026-08-17','2026-10-01','2026-10-05','2026-09-15','2026-09-21','2026-09-01','2026-10-01','2026-09-15','2026-09-08'][i],phone:'+370 6'+String(10000000+i*7351).slice(1),email:(first+'.'+last).toLowerCase().replace(/[^a-z.]/g,'')+'@mail.example'}));
 workers.forEach(w=>{w.payType='hourly';if(w.id==='w10'){w.payType='monthly';w.salary=2100}if(w.id==='w8'){w.payType='daily';w.dayRate=105}});
 workers.forEach(w=>{w.taxProfile=['w3','w7','w11'].includes(w.id)?'sub':['w2','w9'].includes(w.id)?'fin':'a1';if(w.taxProfile==='fin')w.finTaxRate=25});
+Object.assign(workers[1],{fiTaxNo:'100234567891',valttiNo:'0451 2290 7713',valttiExpiry:'2027-01-08'});Object.assign(workers[8],{fiTaxNo:'100987654320',valttiNo:'0451 3318 0942',valttiExpiry:'2027-09-30'});
+Object.assign(workers[0],{a1No:'LT-A1-2026-118204',a1Expiry:'2027-01-05'});Object.assign(workers[3],{a1No:'LT-A1-2026-097731',a1Expiry:'2027-06-30'});
 const cars=[
 {id:'car1',plate:'LKM 482',model:'VW Transporter T6.1',year:2022,workerId:'w1',insurance:'2027-03-14',inspection:'2027-08-01',mileage:84210,monthly:690},
 {id:'car2',plate:'JHT 117',model:'Ford Transit Custom',year:2021,workerId:'w3',insurance:'2026-12-28',inspection:'2027-05-19',mileage:112400,monthly:640},

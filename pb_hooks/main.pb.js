@@ -161,7 +161,7 @@ routerAdd("GET", "/api/gtg/mail", (e) => {
   const M = require(`${__hooks}/gtg_mail.js`);
   const s = $app.settings(), r = M.sysGet().data;
   return e.json(200, { enabled: s.smtp.enabled, host: s.smtp.host, port: s.smtp.port, tls: s.smtp.tls, username: s.smtp.username, hasPassword: !!s.smtp.password,
-    senderAddress: s.meta.senderAddress, senderName: s.meta.senderName, appURL: s.meta.appURL, reminders: r.enabled !== false, log: r.log || [] });
+    senderAddress: s.meta.senderAddress, senderName: s.meta.senderName, appURL: s.meta.appURL, reminders: r.enabled !== false, log: r.log || [], expiry: r.expiry !== false, expLog: r.expLog || [] });
 }, $apis.requireAuth("users"));
 routerAdd("POST", "/api/gtg/mail", (e) => {
   if (e.auth.getString("role") !== "superadmin") throw new ForbiddenError("Super admin only");
@@ -176,6 +176,7 @@ routerAdd("POST", "/api/gtg/mail", (e) => {
     $app.save(s);
   }
   if (b.reminders !== undefined) { const cur = M.sysGet(); M.sysSave(cur, Object.assign({}, cur.data, { enabled: !!b.reminders })) }
+  if (b.expiry !== undefined) { const cur = M.sysGet(); M.sysSave(cur, Object.assign({}, cur.data, { expiry: !!b.expiry })) }
   return e.json(200, { ok: true, enabled: s.smtp.enabled });
 }, $apis.requireAuth("users"));
 routerAdd("POST", "/api/gtg/mail/test", (e) => {
@@ -190,6 +191,29 @@ routerAdd("POST", "/api/gtg/reminders/run", (e) => {
   const M = require(`${__hooks}/gtg_mail.js`);
   if (!$app.settings().smtp.enabled) throw new BadRequestError("Set up email first");
   return e.json(200, M.runReminders("manual"));
+}, $apis.requireAuth("users"));
+// Email an invoice or a payslip, with the document attached as an HTML file.
+routerAdd("POST", "/api/gtg/mail/doc", (e) => {
+  const role = e.auth.getString("role");
+  if (["superadmin", "admin", "manager", "accountant"].indexOf(role) < 0) throw new ForbiddenError("Staff only");
+  const M = require(`${__hooks}/gtg_mail.js`);
+  const b = e.requestInfo().body || {};
+  const ok = a => /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(a);
+  const list = v => String(v || "").split(/[,;\s]+/).map(x => x.trim()).filter(Boolean);
+  const to = list(b.to), cc = list(b.cc);
+  if (!to.length || to.length + cc.length > 6 || to.concat(cc).some(a => !ok(a))) throw new BadRequestError("Check the email addresses.");
+  const file = String(b.fileHtml || ""); if (file.length > 3000000) throw new BadRequestError("The document is too large to email.");
+  const name = String(b.fileName || "document.html").replace(/[^\w.\-]+/g, "_").slice(0, 80);
+  const paras = String(b.text || "").split(/\n{2,}/).map(p => p.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])).replace(/\n/g, "<br>"));
+  try { M.sendWith(to, cc, String(b.subject || "Document").slice(0, 200), M.shell(String(b.title || b.subject || "Document"), paras.concat(["The document is attached. Open it in your browser to view or print it."])), name, file) }
+  catch (x) { throw new BadRequestError("Sending failed: " + (x && x.message || x)) }
+  return e.json(200, { ok: true, to: to, cc: cc, by: e.auth.getString("name") || e.auth.email() });
+}, $apis.requireAuth("users"));
+routerAdd("POST", "/api/gtg/expiry/run", (e) => {
+  if (e.auth.getString("role") !== "superadmin") throw new ForbiddenError("Super admin only");
+  const M = require(`${__hooks}/gtg_mail.js`);
+  if (!$app.settings().smtp.enabled) throw new BadRequestError("Set up email first");
+  return e.json(200, M.runExpiry("manual"));
 }, $apis.requireAuth("users"));
 routerAdd("POST", "/api/gtg/users/{id}/invite", (e) => {
   const me = e.auth.getString("role"); if (me !== "superadmin" && me !== "admin") throw new ForbiddenError("Admins only");

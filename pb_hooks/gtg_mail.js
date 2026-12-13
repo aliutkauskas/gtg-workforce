@@ -15,6 +15,16 @@ function send(to, subject, html) {
   const msg = new MailerMessage({ from: { address: s.meta.senderAddress, name: s.meta.senderName }, to: [{ address: to }], subject: subject, html: html });
   $app.newMailClient().send(msg);
 }
+// Send with one attached file (an invoice or payslip as a standalone HTML page).
+function sendWith(to, cc, subject, html, fileName, fileHtml) {
+  if (isTest()) throw new Error("This is the test copy, so email is switched off.");
+  const s = $app.settings();
+  if (!s.smtp.enabled) throw new Error("Email is not set up yet. Open the Email page and save the mail settings.");
+  const msg = new MailerMessage({ from: { address: s.meta.senderAddress, name: s.meta.senderName }, to: to.map(a => ({ address: a })), cc: cc.map(a => ({ address: a })), subject: subject, html: html });
+  if (fileHtml) { const f = $filesystem.fileFromBytes(toBytes(fileHtml), fileName); msg.attachments = {}; msg.attachments[fileName] = f.reader.open(); }
+  $app.newMailClient().send(msg);
+}
+function toBytes(str) { const b = []; const u = unescape(encodeURIComponent(str)); for (let i = 0; i < u.length; i++) b.push(u.charCodeAt(i)); return b }
 function welcome(rec) {
   const name = rec.getString("name") || "there", url = appUrl();
   const link = url + "/#reset=" + rec.newPasswordResetToken();
@@ -65,11 +75,51 @@ function runReminders(trigger) {
   sysSave(cur, data);
   return out;
 }
+
+// ----- expiry reminders: passports, permits/visas, Valtti, A1, worker documents, car insurance and inspection -----
+const STAFF = ["superadmin", "admin", "manager"];
+const STEPS = [30, 14, 7, 1, 0];
+function dLeft(today, d) { return Math.round((Date.parse(d + "T00:00:00Z") - Date.parse(today + "T00:00:00Z")) / 864e5) }
+function expiryItems(today, all) {
+  const out = [], add = (date, what, who, workerId) => { if (!date || !/^\d{4}-\d\d-\d\d/.test(date)) return; const d = dLeft(today, date.slice(0, 10)); if (d > 30 || (!all && STEPS.indexOf(d) < 0 && d >= 0) || (!all && d < 0)) return; out.push({ date: date.slice(0, 10), d: d, what: what, who: who, workerId: workerId || "" }) };
+  const W = {}; L.listCol("workers").forEach(w => { W[w.id] = w; if (w.status === "inactive" || w.status === "left") return; const nm = ((w.first || "") + " " + (w.last || "")).trim();
+    [["passportExpiry", "Passport"], ["permitExpiry", "Residence permit / visa"], ["valttiExpiry", "Valtti card"], ["a1Expiry", "A1 certificate"]].forEach(x => add(w[x[0]], x[1], nm, w.id)) });
+  L.listCol("docs").forEach(x => { if (!x.expires || x.status === "rejected") return; const w = W[x.workerId]; if (w && (w.status === "inactive" || w.status === "left")) return; add(x.expires, x.title || x.type || "Document", w ? ((w.first || "") + " " + (w.last || "")).trim() : "", x.workerId) });
+  L.listCol("cars").forEach(c => { [["insurance", "Car insurance"], ["inspection", "Technical inspection"]].forEach(x => add(c[x[0]], x[1], (c.plate || "") + (c.model ? " · " + c.model : ""))) });
+  return out.sort((a, b) => a.d - b.d);
+}
+const when = i => i.d < 0 ? "expired " + (-i.d) + " day" + (i.d === -1 ? "" : "s") + " ago" : i.d === 0 ? "expires today" : "expires in " + i.d + " day" + (i.d === 1 ? "" : "s") + " (" + i.date + ")";
+function runExpiry(trigger) {
+  const local = vilnius(new Date()), today = ymd(local), items = expiryItems(today, trigger === "manual");
+  const out = { at: new Date().toISOString(), date: today, trigger: trigger, items: items.length, sent: [], failed: [] };
+  if (items.length) {
+    const rows = items.map(i => "<b>" + esc(i.what) + "</b> · " + esc(i.who) + " — " + esc(when(i))).join("<br>");
+    $app.findAllRecords("users").forEach(u => {
+      if (STAFF.indexOf(u.getString("role")) < 0 || u.getBool("disabled")) return;
+      try { send(u.email(), items.length + " document" + (items.length > 1 ? "s" : "") + " expiring soon", shell("Expiring in the next 30 days", ["These need renewing:", rows], "Open GTG Workforce", appUrl() + "/#dash")); out.sent.push(u.getString("name") || u.email()) }
+      catch (e) { out.failed.push((u.getString("name") || u.email()) + ": " + (e && e.message || e)) }
+    });
+    // Workers hear about their own passport, permit, Valtti, A1 and documents 30 and 7 days ahead.
+    $app.findAllRecords("users").forEach(u => {
+      if (u.getString("role") !== "worker" || u.getBool("disabled")) return;
+      const mine = items.filter(i => i.workerId && i.workerId === u.getString("workerId") && (i.d === 30 || i.d === 7));
+      if (!mine.length) return;
+      try { send(u.email(), "Your " + mine[0].what.toLowerCase() + " expires soon", shell("Please renew in time", ["Hello " + esc(u.getString("name") || "") + ",", mine.map(i => "<b>" + esc(i.what) + "</b> " + esc(when(i))).join("<br>"), "Please start the renewal now and upload the new document in the app, or tell the office."], "Open GTG Workforce", appUrl())); out.sent.push(u.getString("name") + " (own)") }
+      catch (e) { out.failed.push(u.getString("name") + ": " + (e && e.message || e)) }
+    });
+  }
+  const cur = sysGet(), data = Object.assign({}, cur.data);
+  if (trigger === "schedule") data.lastExp = today;
+  data.expLog = [out].concat(data.expLog || []).slice(0, 30);
+  sysSave(cur, data);
+  return out;
+}
 function cronTick() {
   if (isTest()) return;
-  const cur = sysGet(); if (cur.data.enabled === false || !$app.settings().smtp.enabled) return;
+  const cur = sysGet(); if (!$app.settings().smtp.enabled) return;
   const local = vilnius(new Date()); if (local.getUTCHours() !== 8) return;
-  if (cur.data.lastRun === ymd(local)) return;
+  if (cur.data.expiry !== false && cur.data.lastExp !== ymd(local)) { try { runExpiry("schedule") } catch (e) { console.log("expiry reminders failed", e) } }
+  const c2 = sysGet(); if (c2.data.enabled === false || c2.data.lastRun === ymd(local)) return;
   runReminders("schedule");
 }
-module.exports = { isTest, send, shell, welcome, runReminders, cronTick, sysGet, sysSave, appUrl };
+module.exports = { sendWith, isTest, runExpiry, expiryItems, send, shell, welcome, runReminders, cronTick, sysGet, sysSave, appUrl };
