@@ -246,3 +246,22 @@ routerAdd("POST", "/api/gtg/users/{id}/invite", (e) => {
 }, $apis.requireAuth("users"));
 // Every hour; sends at 08:00 Vilnius time, once a day.
 cronAdd("gtg_timesheet_reminders", "0 * * * *", () => { require(`${__hooks}/gtg_mail.js`).cronTick() });
+
+// GTG's own company details on invoices and payslips (from Alan, 13 Dec 2026). Runs once per server: it fills only
+// fields that are empty or still show the sample text, so anything typed on the Company details page is never overwritten.
+onBootstrap((e) => {
+  e.next();
+  try {
+    const L = require(`${__hooks}/gtg_lib.js`);
+    const ex = L.getDoc("settings", "company");
+    const d = ex ? ex.data : {};
+    if (d.lecSeeded) return;
+    const SAMPLE = { name: "GTGlobal Engineering", tagline: "Electrical engineering and workforce" };
+    const CO = { name: "LEC Engineering consultants, MB", tagline: "Trading as GTGlobal Engineering", code: "306285541", vat: "LT100016472518", address: "Rotušės a. 14-2, LT-62141 Alytus, Lithuania", phone: "+370 672 92164", email: "info@gtglobaleng.com", web: "gtglobaleng.com" };
+    Object.keys(CO).forEach(k => { const v = String(d[k] || "").trim(); if (!v || v === SAMPLE[k]) d[k] = CO[k] });
+    d.lecSeeded = 1;
+    const rec = ex ? ex.rec : new Record($app.findCollectionByNameOrId("docs"));
+    rec.set("col", "settings"); rec.set("key", "company"); rec.set("data", d);
+    $app.save(rec);
+  } catch (err) { console.log("company details not filled:", err) }
+});
