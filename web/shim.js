@@ -13,7 +13,7 @@
     if (!r.ok) throw Object.assign(new Error(j.message || ('Error ' + r.status)), { code: r.status === 403 ? 'permission-denied' : String(r.status) });
     return j;
   }
-  function signOut() { localStorage.removeItem(TK); localStorage.removeItem('gtg-session'); localStorage.removeItem('gtg_me'); cookie(''); location.hash = ''; location.reload() }
+  function signOut() { try { indexedDB.deleteDatabase('gtg') } catch (_) { } localStorage.removeItem(TK); localStorage.removeItem('gtg-session'); localStorage.removeItem('gtg_me'); cookie(''); location.hash = ''; location.reload() }
   if (!tok()) localStorage.removeItem('gtg-session');
   try { window.GTG_ME = JSON.parse(localStorage.getItem('gtg_me') || 'null') } catch (_) { window.GTG_ME = null }
   window.GTG_SERVER = { api: api };
@@ -52,7 +52,53 @@
   const cache = {}, subs = {}; let loaded = null;
   const snap = c => ({ docs: (cache[c] || []).map(d => ({ id: d.id, data: () => d })), metadata: { fromCache: false } });
   const emit = c => (subs[c] || []).forEach(f => { try { f(snap(c)) } catch (_) {} });
-  async function loadAll() { if (!tok()) return; const all = await api('/api/gtg/all'); Object.keys(all).forEach(c => { cache[c] = all[c]; emit(c) }); maybeSample(all) }
+  // ----- offline: a copy of the data on the device, and hours saved on the phone until the network is back -----
+  const QCOLS = ['hours', 'clocks'];
+  const me = () => { try { return (JSON.parse(localStorage.getItem('gtg_me') || '{}').email || '') } catch (_) { return '' } };
+  const isNet = x => x instanceof TypeError || (x && x.name === 'TypeError') || !navigator.onLine;
+  const idb = (() => { let p; const open = () => p || (p = new Promise((res, rej) => { const r = indexedDB.open('gtg', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error) }));
+    return {
+      async get(k) { const d = await open(); return new Promise(res => { const t = d.transaction('kv').objectStore('kv').get(k); t.onsuccess = () => res(t.result); t.onerror = () => res(undefined) }) },
+      async set(k, v) { const d = await open(); return new Promise(res => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = () => res(); t.onerror = () => res() }) },
+    } })();
+  const obKey = () => 'gtg-outbox:' + me();
+  const outbox = () => { try { return JSON.parse(localStorage.getItem(obKey()) || '[]') } catch (_) { return [] } };
+  const saveOutbox = q => { if (q.length) localStorage.setItem(obKey(), JSON.stringify(q)); else localStorage.removeItem(obKey()); badge() };
+  function queue(it) { saveOutbox(outbox().filter(x => !(x.col === it.col && x.id === it.id)).concat([Object.assign({ at: new Date().toISOString() }, it)])) }
+  function overlay(all) { outbox().forEach(it => { const L = (all[it.col] || []).filter(x => x.id !== it.id); if (!it.del) L.push(Object.assign({}, it.obj, { id: it.id })); all[it.col] = L }) }
+  let offline = false;
+  function badge() {
+    if (!document.body) return; let b = document.querySelector('.gtg-off'); const n = outbox().length;
+    if (!offline && !n) { if (b) b.remove(); return }
+    if (!b) { b = document.createElement('div'); b.className = 'gtg-off'; b.setAttribute('role', 'status'); document.body.appendChild(b) }
+    b.textContent = n ? (n + (n === 1 ? ' entry' : ' entries') + ' saved on this device' + (offline ? ', sending when you are back online' : ', sending now…')) : 'Offline: showing what was saved on this device';
+    b.classList.toggle('q', !!n);
+  }
+  const say = t => { if (typeof window.toast === 'function') window.toast(t) };
+  let flushing = false;
+  async function flush() {
+    if (flushing || !tok() || !outbox().length) return; flushing = true; let sent = 0; const bad = [];
+    try {
+      while (outbox().length) {
+        const it = outbox()[0], p = '/api/gtg/doc/' + encodeURIComponent(it.col) + '/' + encodeURIComponent(it.id);
+        try { await api(p, it.del ? { method: 'DELETE' } : { method: 'PUT', json: it.obj }); sent++; offline = false }
+        catch (x) { if (isNet(x) || x.code === 'unauthenticated') { offline = isNet(x); break } bad.push(it) }
+        saveOutbox(outbox().slice(1));
+      }
+    } finally { flushing = false; badge() }
+    if (sent) say(sent + (sent === 1 ? ' saved entry was' : ' saved entries were') + ' sent');
+    if (bad.length) alertBox('Some hours were not accepted', bad.length + (bad.length === 1 ? ' entry' : ' entries') + ' saved on this device were refused, usually because the week was already approved. Please open your timesheet and check it.');
+    if (sent || bad.length) loadAll().catch(() => {});
+  }
+  addEventListener('online', () => { offline = false; badge(); flush() });
+  addEventListener('offline', () => { offline = true; badge() });
+  setInterval(flush, 30000);
+  async function loadAll() {
+    if (!tok()) return; let all;
+    try { all = await api('/api/gtg/all'); offline = false; idb.set('snap:' + me(), all).catch(() => {}) }
+    catch (x) { if (!isNet(x)) throw x; all = await idb.get('snap:' + me()).catch(() => null); if (!all) throw x; offline = true }
+    overlay(all); Object.keys(all).forEach(c => { cache[c] = all[c]; emit(c) }); badge(); if (!offline) { maybeSample(all); flush() }
+  }
   async function refreshDoc(col, key, del) {
     let d = null; if (!del) { try { d = await api('/api/gtg/doc/' + encodeURIComponent(col) + '/' + encodeURIComponent(key)) } catch (_) { d = null } }
     const L = cache[col] = (cache[col] || []).filter(x => x.id !== key); if (d) L.push(d); emit(col);
@@ -78,8 +124,16 @@
         doc(id) {
           const p = '/api/gtg/doc/' + encodeURIComponent(c) + '/' + encodeURIComponent(id);
           return {
-            async set(obj) { await api(p, { method: 'PUT', json: obj }); const L = cache[c] = (cache[c] || []).filter(x => x.id !== id); L.push(Object.assign({}, obj, { id: id })) },
-            async delete() { await api(p, { method: 'DELETE' }); cache[c] = (cache[c] || []).filter(x => x.id !== id) },
+            async set(obj) {
+              let q = false;
+              try { await api(p, { method: 'PUT', json: obj }) } catch (x) { if (!isNet(x)) throw x; if (QCOLS.indexOf(c) < 0) throw new Error('You are offline. Hours can be saved offline, but this needs the internet. Try again when you are back online.'); queue({ col: c, id: id, obj: obj }); offline = true; q = true }
+              const L = cache[c] = (cache[c] || []).filter(x => x.id !== id); L.push(Object.assign({}, obj, { id: id })); if (q) { emit(c); badge() }
+            },
+            async delete() {
+              let q = false;
+              try { await api(p, { method: 'DELETE' }) } catch (x) { if (!isNet(x)) throw x; if (QCOLS.indexOf(c) < 0) throw new Error('You are offline. Try again when you are back online.'); queue({ col: c, id: id, del: true }); offline = true; q = true }
+              cache[c] = (cache[c] || []).filter(x => x.id !== id); if (q) { emit(c); badge() }
+            },
           };
         },
       };
@@ -92,6 +146,26 @@
     async save(o) { const b = o.data instanceof Blob ? o.data : new Blob([o.data], { type: o.mimeType || 'application/octet-stream' }); const u = URL.createObjectURL(b); const a = document.createElement('a'); a.href = u; a.download = o.filename || 'download'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); return { ok: true } },
   };
   window.claude = { use: async n => n === 'db' ? db : n === 'assets' ? assets : n === 'downloads' ? downloads : null };
+
+  // ----- installable app -----
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))) navigator.serviceWorker.register('/sw.js').catch(() => {});
+  let deferredInstall = null;
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; setTimeout(installHint, 1500) });
+  function installHint() {
+    if (!tok() || localStorage.getItem('gtg-noinstall') || document.querySelector('.gtg-inst')) return;
+    if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) return;
+    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) && !/crios|fxios/i.test(navigator.userAgent);
+    if (!deferredInstall && !ios) return; if (!matchMedia('(max-width: 900px)').matches) return;
+    const w = document.createElement('div'); w.className = 'gtg-inst'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', 'Install the app');
+    w.innerHTML = '<img src="/icons/icon-192.png" alt=""><div><b>Put GTG on your home screen</b><span></span></div><div class="srvb"></div>';
+    w.querySelector('span').textContent = deferredInstall ? 'It opens like an app and saves your hours even without signal.' : 'Tap Share, then “Add to Home Screen”. It opens like an app and saves your hours even without signal.';
+    const b = w.querySelector('.srvb'); const btn = (l, f, pri) => { const x = document.createElement('button'); x.textContent = l; if (pri) x.className = 'pri'; x.onclick = f; b.appendChild(x) };
+    btn('Not now', () => { localStorage.setItem('gtg-noinstall', '1'); w.remove() });
+    if (deferredInstall) btn('Install', async () => { w.remove(); deferredInstall.prompt(); try { await deferredInstall.userChoice } catch (_) { } deferredInstall = null }, true);
+    else btn('Got it', () => { localStorage.setItem('gtg-noinstall', '1'); w.remove() }, true);
+    document.body.appendChild(w);
+  }
+  addEventListener('load', () => setTimeout(installHint, 2500));
 
   // ----- small dialogs -----
   function alertBox(t, msg, btns) {
