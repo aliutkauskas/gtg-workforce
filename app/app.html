@@ -1660,7 +1660,7 @@ const demoAccts=()=>[
 // Sign-in: the logo's slanted bars carry on across the page as conductors, with current running along them.
 
 // ---------- sign-in background: a data hall aisle with racks, cables and blinking lights ----------
-const DCBG={};const dcPort=()=>matchMedia('(max-aspect-ratio: 1/1)').matches;
+const DCBG={};const dcPort=()=>false;
 function dcBg(){const pt=dcPort()?1:0;if(DCBG[pt])return DCBG[pt];const WL=pt?[548,1052]:[-120,1720],TR=pt?[[600,-40],[690,-10],[850,-10],[940,-40]]:[[180,-40],[420,-10],[1180,-10],[1420,-40]],FS=pt?[600,1000]:[60,1540],DO=pt?70:300;
  const VX=800,VY=455,k=.42,N=11,sc=z=>1/(1+k*z);const P=(X,Y,z)=>{const t=sc(z);return [VX+(X-VX)*t,VY+(Y-VY)*t]};const f=n=>n.toFixed(1);
  const out=[];let leds=[];let seed=7;const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
