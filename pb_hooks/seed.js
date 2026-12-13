@@ -9,7 +9,7 @@ const projects=[
 {id:'p1',contractValue:100000,targetMargin:25,bWages:55000,bCars:5000,bHousing:4500,bFlights:1500,bOther:1000,name:'Steel frame welding',clientId:'c1',site:'Kaunas FEZ, Hall B',rate:24.5,otRate:30,start:'2026-09-01',end:'2027-03-31',status:'active',type:'recruitment'},
 {id:'p2',contractValue:120000,targetMargin:22,bWages:85000,bCars:12000,bHousing:9000,bFlights:5000,bOther:1500,name:'Hull block assembly',clientId:'c2',site:'Klaipėda, Dock 3',rate:27,otRate:34,start:'2026-08-15',end:'2027-06-30',status:'active'},
 {id:'p3',contractValue:28000,targetMargin:20,bWages:26000,bCars:2000,bHousing:3500,bFlights:1000,bOther:500,name:'Packing line staffing',clientId:'c3',site:'Vilnius, Ukmergės g. 280',rate:18.5,otRate:23,start:'2026-10-01',end:'2027-01-31',status:'active'},
-{id:'p4',contractValue:75000,targetMargin:20,bWages:42000,bCars:4500,bHousing:3000,bFlights:1200,bOther:1000,name:'Fire and smoke control electrics',stages:['Containment','Cabling','Termination','Testing'],clientId:'c4',site:'Kuršėnai, Šiauliai district',rate:22,otRate:27.5,start:'2026-09-15',end:'2027-02-28',status:'active'},
+{id:'p4',contractValue:75000,targetMargin:20,bWages:42000,bCars:4500,bHousing:3000,bFlights:1200,bOther:12000,sections:[{id:'sc1',name:'Level 1 smoke dampers',value:30000,budget:20000,phase:'Level 1 smoke dampers'},{id:'sc2',name:'Level 1 fire alarm loop',value:18000,budget:12000,phase:'Level 1 fire alarm loop'},{id:'sc3',name:'Level 2 smoke dampers',value:22000,budget:14500,phase:'Level 2 smoke dampers'},{id:'sc4',name:'Testing, commissioning and documentation',value:5000,budget:3000,phase:'',done:40}],name:'Fire and smoke control electrics',stages:['Containment','Cabling','Termination','Testing'],clientId:'c4',site:'Kuršėnai, Šiauliai district',rate:22,otRate:27.5,start:'2026-09-15',end:'2027-02-28',status:'active'},
 {id:'p5',contractValue:60000,targetMargin:22,bWages:40000,bCars:3000,bHousing:3000,bFlights:2000,bOther:1000,name:'Warehouse fit-out',clientId:'c1',site:'Kaunas, Veiverių g. 150',rate:21,otRate:26,start:'2027-01-11',end:'2027-04-30',status:'planned',type:'recruitment'}];
 const W=[
 ['w1','Tomas','Petrauskas','Welder','Lithuania','p1',14.5],
@@ -132,6 +132,13 @@ costs.push({id:'co'+k++,category:'Cars',supplier:'Circle K Lietuva',ref:'Fuel ca
 costs.push({id:'co'+k++,category:'Cars',supplier:'Baltic Fleet Leasing UAB',ref:'Lease invoice BFL-87102 (6 vehicles, Nov)',date:'2026-11-01',due:'2026-11-20',amount:3400,status:'paid'});
 costs.push({id:'co'+k++,category:'Other',supplier:'Saugus Darbas UAB',ref:'Safety boots and PPE, 12 sets',projectId:'p1',date:'2026-11-18',due:'2026-12-02',amount:1134,status:'paid'});
 costs.push({id:'co-sub1',category:'Subcontractor',vatRate:'rc',supplier:'Rajesh Kumar (self-employed)',ref:'Invoice RK-2026-11, Hull block assembly',date:'2026-12-02',due:'2026-12-16',amount:4180,status:'unpaid'});
+const MB=(id,sectionId,supplier,ref,date,amount,status)=>costs.push({id,category:'Materials',vatRate:'21',supplier,ref,date,due:date.slice(0,8)+'28',amount,status,projectId:'p4',sectionId});
+MB('co-m1','sc1','Kabelių Takai UAB','Cable tray, hangers and fire-stop collars, Level 1','2026-11-05',3450,'paid');
+MB('co-m2','sc1','Elektros Prekyba UAB','FE180 2x1.5 fire-rated cable, 800 m','2026-11-10',1960,'paid');
+MB('co-m3','sc1','Elektros Prekyba UAB','Glands, ferrules and terminal blocks','2026-12-02',415,'unpaid');
+MB('co-m4','sc2','Elektros Prekyba UAB','FE180 fire-rated cable for the alarm loop, 1,200 m','2026-12-08',2280,'unpaid');
+MB('co-m5','sc3','Kabelių Takai UAB','Cable tray and hangers, Level 2','2026-12-10',2150,'unpaid');
+MB('co-m6','sc4','Matavimo Technika UAB','Calibration of the installation tester','2026-11-20',280,'paid');
 costs.push({id:'co-vca',category:'Other',supplier:'Saugaus Darbo Centras UAB',ref:'VCA course and site induction, 4 people',date:'2026-11-24',due:'2026-12-08',amount:640,status:'paid',projectId:'p4'});
 costs.push({id:'co'+k++,category:'Flights',supplier:'Kelionių Centras UAB',ref:'Christmas trips: Dela Cruz, Kumar',date:'2026-12-05',due:'2026-12-15',amount:1598,status:'unpaid'});
 const rates=workers.map((w,i)=>{const p=projects.find(x=>x.id===w.projectId);const bill=w.id==='w1'?50:Math.round((p.rate+[0,1.5,-1,2.5][i%4])*100)/100;return {id:w.id+'_'+p.id,workerId:w.id,projectId:p.id,bill,billOt:w.id==='w1'?62:Math.round(bill*1.25*100)/100,pay:w.id==='w1'?18:w.wage,payOt:0,updated:'2026-12-01'}});

@@ -50,6 +50,12 @@ routerAdd("DELETE", "/api/gtg/doc/{col}/{key}", (e) => {
 }, $apis.requireAuth("users"));
 
 // Who am I: the session the app uses.
+// Which copy this is: "test" shows a ribbon in the app and switches off email and reminders.
+routerAdd("GET", "/api/gtg/env", (e) => e.json(200, { env: String($os.getenv("GTG_ENV") || "live").toLowerCase() }));
+
+// No outgoing email at all on the test copy (this also covers PocketBase's own password-reset emails).
+onMailerSend((e) => { if (String($os.getenv("GTG_ENV") || "").toLowerCase() === "test") return; e.next() });
+
 routerAdd("GET", "/api/gtg/me", (e) => {
   const a = e.auth, role = a.getString("role");
   const s = { role: role };

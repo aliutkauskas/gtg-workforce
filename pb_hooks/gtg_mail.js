@@ -7,7 +7,9 @@ function shell(title, paras, btn, url) {
     paras.map(p => '<p style="line-height:1.5">' + p + '</p>').join("") + (btn ? '<p><a href="' + esc(url) + '" style="display:inline-block;background:#2563eb;color:#fff;text-decoration:none;padding:12px 18px;border-radius:10px;font-weight:700">' + esc(btn) + '</a></p>' : "") +
     '<p style="color:#6b7280;font-size:12px;margin-top:22px">This email was sent by the GTG Workforce platform.</p></div></div>';
 }
+const isTest = () => String($os.getenv("GTG_ENV") || "").toLowerCase() === "test";
 function send(to, subject, html) {
+  if (isTest()) throw new Error("This is the test copy, so email is switched off.");
   const s = $app.settings();
   if (!s.smtp.enabled) throw new Error("Email is not set up yet. Open the Email page and save the mail settings.");
   const msg = new MailerMessage({ from: { address: s.meta.senderAddress, name: s.meta.senderName }, to: [{ address: to }], subject: subject, html: html });
@@ -64,9 +66,10 @@ function runReminders(trigger) {
   return out;
 }
 function cronTick() {
+  if (isTest()) return;
   const cur = sysGet(); if (cur.data.enabled === false || !$app.settings().smtp.enabled) return;
   const local = vilnius(new Date()); if (local.getUTCHours() !== 8) return;
   if (cur.data.lastRun === ymd(local)) return;
   runReminders("schedule");
 }
-module.exports = { send, shell, welcome, runReminders, cronTick, sysGet, sysSave, appUrl };
+module.exports = { isTest, send, shell, welcome, runReminders, cronTick, sysGet, sysSave, appUrl };

@@ -1,8 +1,11 @@
-# Compose file for the Hostinger Docker Manager (prebuilt image, no build step).
-# Variables come from the project's environment in hPanel: DOMAIN, GTG_SETUP_CODE, ADMIN_IPS.
+# Compose file for the Hostinger Docker Manager (prebuilt images, no build step).
+# Live runs a pinned image (LIVE_TAG = a commit SHA). The test copy follows :latest,
+# so every push to main lands on the test site first; live moves only when LIVE_TAG changes.
+# Variables come from the project's environment: DOMAIN, TEST_DOMAIN, LIVE_TAG,
+# GTG_SETUP_CODE, GTG_SETUP_CODE_TEST, ADMIN_IPS.
 services:
   app:
-    image: ghcr.io/aliutkauskas/gtg-workforce:latest
+    image: ghcr.io/aliutkauskas/gtg-workforce:${LIVE_TAG:-latest}
     restart: unless-stopped
     environment:
       - GTG_SETUP_CODE=${GTG_SETUP_CODE}
@@ -10,15 +13,27 @@ services:
       - pb_data:/pb/pb_data
     ports:
       - "127.0.0.1:8090:8090"
+  app-test:
+    image: ghcr.io/aliutkauskas/gtg-workforce:latest
+    pull_policy: always
+    restart: unless-stopped
+    environment:
+      - GTG_SETUP_CODE=${GTG_SETUP_CODE_TEST}
+      - GTG_ENV=test
+    volumes:
+      - pb_test:/pb/pb_data
+    ports:
+      - "127.0.0.1:8091:8090"
   caddy:
     image: caddy:2
     restart: unless-stopped
-    depends_on: [app]
+    depends_on: [app, app-test]
     ports:
       - "80:80"
       - "443:443"
     environment:
       - DOMAIN=${DOMAIN}
+      - TEST_DOMAIN=${TEST_DOMAIN}
       - ADMIN_IPS=${ADMIN_IPS:-127.0.0.1/32}
     configs:
       - source: caddyfile
@@ -27,11 +42,12 @@ services:
       - caddy_data:/data
 volumes:
   pb_data:
+  pb_test:
   caddy_data:
 configs:
   caddyfile:
     content: |
-      {$$DOMAIN} {
+      (common) {
         encode zstd gzip
         header {
           Strict-Transport-Security "max-age=31536000"
@@ -45,5 +61,13 @@ configs:
           not remote_ip {$$ADMIN_IPS}
         }
         respond @admin "Not found" 404
+      }
+      {$$DOMAIN} {
+        import common
         reverse_proxy app:8090
+      }
+      {$$TEST_DOMAIN} {
+        import common
+        header X-Robots-Tag "noindex, nofollow"
+        reverse_proxy app-test:8090
       }

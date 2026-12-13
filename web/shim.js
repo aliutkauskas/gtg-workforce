@@ -17,6 +17,12 @@
   if (!tok()) localStorage.removeItem('gtg-session');
   try { window.GTG_ME = JSON.parse(localStorage.getItem('gtg_me') || 'null') } catch (_) { window.GTG_ME = null }
   window.GTG_SERVER = { api: api };
+  // Test copy: a clear ribbon on every page.
+  api('/api/gtg/env').then(r => { if (!r || r.env !== 'test') return; window.GTG_ENV = 'test';
+    const st = document.createElement('style'); st.textContent = '.gtg-test-rib{position:fixed;z-index:2147483000;top:0;left:50%;transform:translateX(-50%);background:#f59e0b;color:#111;font:800 12px/1 Inter,Arial,sans-serif;letter-spacing:.04em;padding:6px 14px 7px;border-radius:0 0 10px 10px;box-shadow:0 2px 8px rgba(0,0,0,.25);pointer-events:none}html.gtg-test body{box-shadow:inset 0 0 0 3px #f59e0b}';
+    document.head.appendChild(st); document.documentElement.classList.add('gtg-test');
+    const go = () => { const d = document.createElement('div'); d.className = 'gtg-test-rib'; d.textContent = 'TEST COPY · emails off'; d.setAttribute('role', 'status'); document.body.appendChild(d); document.title = '[TEST] ' + document.title };
+    document.body ? go() : addEventListener('DOMContentLoaded', go) }).catch(() => {});
 
   window.GTG_AUTH = {
     async login(email, pw) {
