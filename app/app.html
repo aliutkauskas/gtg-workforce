@@ -568,6 +568,8 @@ td.nw{white-space:nowrap}.nobill{color:var(--a,#a25800)}
 @media(max-width:600px){.grid.k4{grid-template-columns:1fr 1fr;gap:10px}.grid.k4 .kpi{padding:14px}.grid.k4 .kpi b{font-size:clamp(18px,5.6vw,24px);overflow-wrap:anywhere}.grid.k4 .kpi .ic{display:none}.grid.k4 .kpi span{font-size:12px}}
 .gsl{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:2px}.gsl li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.gsl li>div{flex:1;min-width:0}.gsl li b{display:block}.gsl li small{color:var(--mute)}.gsn{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;counter-increment:gs}.gsl{counter-reset:gs}.gsn:empty::before{content:counter(gs);font:600 12px Inter,sans-serif;color:var(--mute)}.gsl li.ok .gsn{background:#15803d;border-color:#15803d;color:#fff}.gsl li.ok .gsn .i{width:14px;height:14px}.gsl li.ok b{color:var(--mute)}
 .gs{margin-bottom:16px}
+table.fs td{padding:9px 14px}table.fs tr.tot td{border-top:2px solid var(--line);background:var(--soft)}table.fs tr.grp td{background:var(--soft);padding-top:12px}tr.tot td{background:var(--soft)}
+.glres{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.glres b{font:700 26px/1.1 Manrope,Inter,sans-serif}.glres b.neg{color:var(--r)}
 .seg2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.seg2 button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:12px 14px;min-height:64px;border-radius:14px;background:var(--card);box-shadow:none}.seg2 button small{color:var(--mute);font-weight:500;font-size:12.5px}.seg2 button.on{border-color:var(--acc);background:var(--acc2);color:var(--ink);box-shadow:0 0 0 1px var(--acc) inset}.seg2 button:disabled{opacity:1;cursor:default}
 .esp{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:12px 0;background:var(--acc2)}.esp>b{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.esp>small{display:block;color:var(--mute);margin-top:4px}.esp.ok{background:var(--gb);border-color:transparent}.esp.bad{background:var(--rb);border-color:transparent}.esp .list{margin-top:8px}.esp .list small{display:block}
 @media(max-width:600px){.seg2{grid-template-columns:1fr}}
@@ -581,7 +583,7 @@ td.nw{white-space:nowrap}.nobill{color:var(--a,#a25800)}
 <script>
 /*SEED*/
 {
-const COLS=['settings','clients','projects','workers','hours','cars','houses','stays','flights','docs','invoices','costs','payslips','rates','templates','requests','cusers','tools','diary','clocks','tasks','pdocs','leave','variations','pos','terms','sdn','bank','audit','dsr','pack'];
+const COLS=['settings','clients','projects','workers','hours','cars','houses','stays','flights','docs','invoices','costs','payslips','rates','templates','requests','cusers','tools','diary','clocks','tasks','pdocs','leave','variations','pos','terms','sdn','bank','audit','dsr','pack','journal'];
 const D={};COLS.forEach(c=>D[c]=[]);
 let db=null,mode='loading';
 // Simplified Lithuanian payroll estimate (beta): check rates with the accountant
@@ -638,6 +640,7 @@ const PAGES=[
 ['payslips','Payslips',[...CO,'worker'],[...CO,'worker']],
 ['costs','Supplier bills',CO,CO],
 ['bank','Bank',CO,['admin','accountant']],
+['ledger','Accounts',CO,['admin','accountant']],
 ['privacy','Personal data',['admin'],['admin']],
 ['mydata','My data',['worker'],['worker']],
 ['close','Month-end',CO,['admin','accountant']],
@@ -675,7 +678,7 @@ const matrix=()=>{const m=by('settings','permissions')?.matrix;if(!m||typeof m!=
 const perm=k=>S.role==='superadmin'||!(isSite()&&FINK.includes(k))&&(Array.isArray(matrix()[k]??DEFP[k])&&(matrix()[k]??DEFP[k]).includes(S.role));
 const LBLR={hours:{client:'Approve timesheets',worker:'My timesheets'},workers:{client:'Workers on site'},payslips:{worker:'My payslips'},docs:{worker:'My documents'},invoices:{client:'Invoices'},flights:{worker:'My flights'},leave:{worker:'My time off'}};
 const navFor0=()=>PAGES.filter(([k,,ap])=>S.role==='superadmin'?(ap.some(r=>CO.includes(r))||k==='perms'):ap.includes(S.role)&&perm(k)&&(k!=='mywork'||myProj())).filter(([k])=>(k!=='logins'&&k!=='email')||(!!window.GTG_SERVER&&(k!=='email'||S.role==='superadmin'))).map(([k,l])=>[k,LBLR[k]?.[S.role]||l]);
-const NGRP={ops:['Logistics',['cars','housing','flights','leave','tools']],money:['Money',['budget','invoices','payslips','costs','bank','close']]};
+const NGRP={ops:['Logistics',['cars','housing','flights','leave','tools']],money:['Money',['budget','invoices','payslips','costs','bank','ledger','close']]};
 const gOf=k=>Object.keys(NGRP).find(g=>NGRP[g][1].includes(k));
 const navFor=()=>{const L=navFor0();const out=[],done={};L.forEach(([k,l])=>{const g=S.role==='worker'?null:gOf(k);if(g&&L.filter(x=>NGRP[g][1].includes(x[0])).length>1){if(!done[g]){done[g]=1;out.push([g,NGRP[g][0]])}}else out.push([k,l])});return out};
 const page=()=>{const h=location.hash.slice(1);const n=navFor().map(x=>x[0]);if(n.includes(h))return h;const g=gOf(h);return g&&n.includes(g)?g:(n[0]||'none')};
@@ -807,7 +810,7 @@ const pill=s=>`<span class="pill ${CLS[s]||'n'}">${e(LBL[s]||s)}</span>`;
 function exp(d){if(!d)return '—';const n=days(today,d);let w='';if(n<0)w=`<small class="warn r">Expired ${-n===1?'yesterday':-n+' days ago'}</small>`;else if(n<=30)w=`<small class="warn a">${n} days left</small>`;return fd(d)+w}
 const IC={mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',msg:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/>',edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',down:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',plus:'<path d="M12 5v14M5 12h14"/>',print:'<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/>',tool:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',back:'<path d="M15 18l-6-6 6-6"/>',grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/>',chart:'<path d="M12 20V10M18 20V4M6 20v-4"/>',home:'<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',users:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',brief:'<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',car:'<path d="M5 17h14M5 17a2 2 0 1 0 4 0M15 17a2 2 0 1 0 4 0M3 17v-5l2-5h11l3 5h2v5"/><path d="M5 12h16"/>',bed:'<path d="M2 20V6M2 16h20v4M22 16v-4a3 3 0 0 0-3-3h-9v7"/><circle cx="6.5" cy="11.5" r="2"/>',plane:'<path d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>',file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/>',receipt:'<path d="M4 2v20l3-2 3 2 2-2 2 2 3-2 3 2V2l-3 2-3-2-2 2-2-2-3 2z"/><path d="M8 8h8M8 12h8M8 16h5"/>',wallet:'<rect x="2" y="5" width="20" height="15" rx="2.5"/><path d="M16 12.5h2M2 9h20"/>',coins:'<circle cx="9" cy="9" r="6"/><path d="M15.4 9.6A6 6 0 1 1 9.6 15.4"/>',shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/>',building:'<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M16 6h.01M12 6h.01M8 10h.01M16 10h.01M12 10h.01M8 14h.01M16 14h.01M12 14h.01"/>',out:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',alert:'<path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/>',check:'<path d="M20 6L9 17l-5-5"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>',euro:'<path d="M18 6.5A7 7 0 1 0 18 17.5M4 10h10M4 14h10"/>',up:'<path d="M7 17L17 7M8 7h9v9"/>'};
 const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]||''}</svg>`;
-const PIC={privacy:'shield',mydata:'shield',bank:'coins',sodra:'shield',leave:'cal',email:'info',logins:'users',mywork:'check',progress:'chart',close:'check',tools:'tool',diary:'book',ops:'car',money:'coins',rates:'euro',dash:'grid',fin:'chart',cdash:'building',wdash:'home',hours:'clock',workers:'users',projects:'brief',cars:'car',housing:'bed',flights:'plane',budget:'chart',docs:'file',invoices:'receipt',payslips:'wallet',costs:'coins',perms:'shield'};
+const PIC={ledger:'book',privacy:'shield',mydata:'shield',bank:'coins',sodra:'shield',leave:'cal',email:'info',logins:'users',mywork:'check',progress:'chart',close:'check',tools:'tool',diary:'book',ops:'car',money:'coins',rates:'euro',dash:'grid',fin:'chart',cdash:'building',wdash:'home',hours:'clock',workers:'users',projects:'brief',cars:'car',housing:'bed',flights:'plane',budget:'chart',docs:'file',invoices:'receipt',payslips:'wallet',costs:'coins',perms:'shield'};
 const PGRP={};
 const HUES=['#2563eb','#2457c5','#0b7a44','#7a3cc0','#c2366b','#0a7c8c','#a25800','#3d4a63'];
 const hue=t=>{let h=0;for(const c of String(t))h=(h*31+c.charCodeAt(0))>>>0;return HUES[h%HUES.length]};
@@ -1494,7 +1497,7 @@ function secToggle(){const ps=$('#fld-projectId'),ss=$('#fld-sectionId');if(!ss)
 document.addEventListener('change',ev=>{if(ev.target.id==='fld-projectId')secToggle()});
 document.addEventListener('change',ev=>{if(ev.target.id!=='tx-rem'||!window.GTG_SERVER)return;const v=ev.target.checked;if(MS)MS.tax=v;GTG_SERVER.api('/api/gtg/mail',{method:'POST',json:{tax:v}}).then(()=>toast(v?'Tax reminders on':'Tax reminders off')).catch(x=>toast(x.message||'Could not save'))});
 
-window.__gtg={get D(){return D},invCalc,parseCamt,parseBankCsv,bkImport,bkMatch,a1Calc,wdOf,ltDays,taxChecks,subTax,ltPcOk,postDays,taxPack,taxCsv,workHrs,pay,projFin,projPlan,pMonths,secFin,I18N_MISS,T_};
+window.__gtg={get D(){return D},invCalc,glBuild:()=>glBuild(),glBal:(a,b,c)=>glBal(a,b,c),parseCamt,parseBankCsv,bkImport,bkMatch,a1Calc,wdOf,ltDays,taxChecks,subTax,ltPcOk,postDays,taxPack,taxCsv,workHrs,pay,projFin,projPlan,pMonths,secFin,I18N_MISS,T_};
 P.flights=()=>{
  if(S.role==='worker'){const mine=D.flights.filter(f=>f.workerId===S.id);const L=[...mine.filter(f=>f.date>=today).sort((a,b)=>a.date<b.date?-1:1),...mine.filter(f=>f.date<today).sort((a,b)=>a.date<b.date?1:-1)];
   return head('My flights','Your booked flights and e-tickets')+(L.length?`<div class="grid c2">${L.map(f=>`<div class="card fcard"><div class="ch"><div class="li"><span class="ib b">${ic('plane')}</span><div><h3>${e(f.from)} → ${e(f.to)}</h3><small class="note">${fd(f.date)}${f.time?' · '+e(f.time):''}</small></div></div>${pill(f.date>=today?'booked':'flown')}</div><dl class="dl" style="margin:12px 0"><dt>Airline</dt><dd>${e(f.airline||'—')}</dd><dt>Booking reference</dt><dd><b>${e(f.ref||'—')}</b></dd>${f.note?`<dt>Note from HR</dt><dd>${e(f.note)}</dd>`:''}</dl>${tkt(f,1)||'<p class="note">The e-ticket will appear here when HR uploads it.</p>'}</div>`).join('')}</div>`:'<div class="card"><p class="note">No flights booked for you yet.</p></div>')}
@@ -2112,9 +2115,9 @@ function toast(t){document.querySelectorAll('.toast').forEach(x=>x.remove());con
 const layer=$('#layer');
 function close(){layer.innerHTML=''}
 function modal(html,wide){layer.innerHTML=`<div class="ov" data-a="ovClose"><div class="modal${wide?' wide'+(typeof wide==='string'?' m-'+wide:''):''}" role="dialog" aria-modal="true">${html}</div></div>`;const f=layer.querySelector('input,select,textarea,button');f&&f.focus()}
-let onSave=null;
+let onSave=null,lastForm=null;
 function form(title,fields,vals,save,extra='',wide,btn='Save'){
- onSave=save;vals=vals||{};
+ onSave=save;vals=vals||{};lastForm=[title,fields,vals,save,extra,wide,btn];
  const fh=fields.map(f=>{const v=vals[f.k]??f.d??'';const id='fld-'+f.k;let inp;
   if(f.t==='h')return `<h3 class="fh">${e(f.l)}</h3>`;
   if(f.t==='select')inp=`<select id="${id}" name="${f.k}"${f.req?' required':''}>${opt(f.o,v,f.blank)}</select>`;
@@ -2127,7 +2130,7 @@ function form(title,fields,vals,save,extra='',wide,btn='Save'){
  modal(`<h2>${e(title)}</h2><form id="mf">${fh}<div class="foot">${extra}<button type="button" data-a="close">Cancel</button><button class="pri" type="submit">${e(btn)}</button></div></form>`,wide);
  setTimeout(()=>{payToggle();secToggle()},0);const fm_=$('#mf');fm_.dataset.types=JSON.stringify(Object.fromEntries(fields.filter(f=>f.t!=='h').map(f=>[f.k,f.t||'text'])));
 }
-document.addEventListener('submit',ev=>{if(ev.target.id!=='mf')return;ev.preventDefault();const f=ev.target;const T=JSON.parse(f.dataset.types);const o={};Object.entries(T).forEach(([k,t])=>{if(t==='checks'||t==='files')o[k]=[]});new FormData(f).forEach((v,k)=>{if(v instanceof File){if(v.size){if(T[k]==='files')o[k].push(v);else o[k]=v}return}if(T[k]==='checks'){o[k].push(String(v));return}o[k]=T[k]==='number'?(v===''?0:+v):String(v).trim()});const s=onSave;close();s&&s(o)});
+document.addEventListener('submit',ev=>{if(ev.target.id!=='mf')return;ev.preventDefault();const f=ev.target;const T=JSON.parse(f.dataset.types);const o={};Object.entries(T).forEach(([k,t])=>{if(t==='checks'||t==='files')o[k]=[]});new FormData(f).forEach((v,k)=>{if(v instanceof File){if(v.size){if(T[k]==='files')o[k].push(v);else o[k]=v}return}if(T[k]==='checks'){o[k].push(String(v));return}o[k]=T[k]==='number'?(v===''?0:+v):String(v).trim()});const s=onSave,lf=lastForm;close();const r=s&&s(o);Promise.resolve(r).then(x=>{if(x===false&&lf&&!document.querySelector('.modal'))form(lf[0],lf[1],{...lf[2],...Object.fromEntries(Object.entries(o).filter(([k,v])=>!(Array.isArray(v)&&lf[1].some(f=>f.k===k&&(f.t==='file'||f.t==='files')))))},lf[3],lf[4],lf[5],lf[6])})});
 function confirmBox(text,yes,label='Delete'){modal(`<h2>${e(text)}</h2><div class="foot" style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px"><button data-a="close">Cancel</button><button class="pri" data-a="confirmYes">${e(label)}</button></div>`);onSave=yes}
 
 const FORMS={
@@ -2529,6 +2532,7 @@ const A={
  tplEdit:d=>tplForm(d.id?by('templates',d.id):null),
  reqUpload:d=>uploadBox(by('requests',d.id)),
  reqSign:d=>signBox(by('requests',d.id)),
+ glTab:d=>{F.glt=d.t;F.gll=0;render()},glAcc:d=>{F.gla=d.c;F.glt='jr';F.gll=0;render()},glMore:()=>{F.gll=(F.gll||60)+60;render()},glNew:()=>glForm(null),glEdit:d=>glForm((D.journal||[]).find(j=>j.id===d.id)),glCsv:()=>glCsv(),
  esMode:async d=>{if(S.role!=='superadmin')return;const c=by('settings','esign')||{id:'esign'};await put('settings',{...c,id:'esign',mode:d.m});toast(d.m==='dokobit'?'Contracts now go to Smart-ID signing':'Workers draw their signature on screen');render()},
  esCfg:()=>{const c=ESC||{};const loc=by('settings','esign')||{};form('Dokobit settings',[{k:'token',t:'password',l:window.GTG_SERVER&&c.hasToken?'Access token (saved; type a new one to replace it)':'Access token from Dokobit',full:1},{k:'base',l:'Dokobit address',full:1},{k:'signerEmail',t:'email',l:'Who signs for the company (email, optional)',full:1}],{base:c.base||'https://beta.dokobit.com',signerEmail:window.GTG_SERVER?c.signerEmail||'':loc.signerEmail||''},async o=>{
   if(window.GTG_SERVER){try{await GTG_SERVER.api('/api/gtg/esign',{method:'POST',json:{token:o.token||'',base:o.base,signerEmail:o.signerEmail}});ESCl=0;ESC=null;toast('Dokobit settings saved');esLoad()}catch(x){toast(x.message);return false}}
@@ -2600,6 +2604,82 @@ function profile(id){
  ${['superadmin','admin'].includes(S.role)?(()=>{const a=ackOf(id);const ok=ackOk(id);const rq=D.dsr.filter(x=>x.workerId===id&&x.status==='open').length;return sec('Personal data',`<span class="acts"><button class="sm" data-a="wExport" data-id="${e(id)}">Download all data</button>${w.status==='inactive'&&!w.erased?`<button class="sm no" data-a="wErase" data-id="${e(id)}">Erase</button>`:''}</span>`,`<dl class="dl"><dt>Privacy notice</dt><dd>${ok?`<span class="pill g">Read</span> ${fd((a.at||'').slice(0,10))}`:a?'<span class="pill a">Read an older version</span>':'<span class="pill a">Not read yet</span>'}</dd><dt>Open requests</dt><dd>${rq?`<span class="pill a">${rq}</span> <button class="sm" data-a="go" data-p="privacy">Open</button>`:'None'}</dd></dl>${w.status!=='inactive'?'<p class="note" style="margin-top:6px">Erasing is possible once the worker is set to Inactive. Signed contracts are kept.</p>':''}`)})():''}
  </div></aside></div>`;
 }
+
+// ---------- general ledger: LT chart of accounts, postings built from invoices, payslips, bills, flights and the bank ----------
+const COA=[[1,'1230','Machinery and equipment'],[1,'1239','Depreciation of machinery (−)'],[1,'1240','Vehicles'],[1,'1249','Depreciation of vehicles (−)'],[1,'1250','Other equipment and tools'],[1,'1259','Depreciation of other equipment (−)'],
+ [2,'2410','Trade receivables'],[2,'2412','Retention held by clients'],[2,'2441','VAT receivable'],[2,'2710','Bank'],[2,'2720','Cash'],
+ [3,'3010','Owners\' capital'],[3,'3410','Profit or loss for the year'],[3,'3420','Retained earnings'],
+ [4,'4210','Loans'],[4,'4430','Payables to suppliers'],[4,'4431','Payables to self-employed and subcontractors'],[4,'4481','Salaries payable'],[4,'4482','Income tax (GPM) payable'],[4,'4483','Sodra payable'],[4,'4485','Foreign taxes and insurance payable'],[4,'4492','VAT payable'],[4,'4495','Owner\'s loan'],[4,'4499','Bank items to review'],
+ [5,'5001','Revenue: workforce services'],[5,'5002','Revenue: subcontracted works'],[5,'5800','Other income'],
+ [6,'6001','Wages'],[6,'6002','Employer social insurance'],[6,'6003','Secondment daily allowances'],[6,'6004','Subcontractors and self-employed'],[6,'6005','Materials'],[6,'6006','Housing'],[6,'6007','Flights and travel'],[6,'6008','Cars, leases and fuel'],[6,'6110','Office, phone and software'],[6,'6120','Insurance'],[6,'6130','Bank fees'],[6,'6190','Other costs'],[6,'6300','Depreciation']];
+const GCLS={1:'Non-current assets',2:'Current assets',3:'Equity',4:'Liabilities',5:'Income',6:'Expenses'};
+const accN=c=>{const a=COA.find(x=>x[1]===c);return a?a[2]:c};
+const CCAT={Housing:'6006',Cars:'6008',Fuel:'6008',Subcontractor:'6004',Materials:'6005',Flights:'6007',Travel:'6007',Insurance:'6120',Office:'6110',Software:'6110',Tools:'6190',Other:'6190'};
+const BKACC={income:'5800',salary:'4481',gpm:'4482',sodra:'4483',vat:'4492',rent:'6006',flights:'6007',fuel:'6008',car:'6008',materials:'6005',sub:'6004',fees:'6130',insurance:'6120',office:'6110',owner:'4495',loan:'4210',other:'6190'};
+const GSRC={inv:'Sales invoice',ipay:'Invoice paid',pay:'Payslip',ppay:'Pay paid',bill:'Supplier bill',bpay:'Bill paid',fl:'Flight',fpay:'Flight paid',bank:'Bank',man:'Manual entry'};
+const ct=x=>Math.round((+x||0)*100);
+function glEntry(date,src,ref,memo,L){const lines=L.map(([a,dr,cr])=>[a,ct(dr),ct(cr)]).filter(l=>l[1]||l[2]);const d=lines.reduce((s,l)=>s+l[1]-l[2],0);
+ const o={id:src+'-'+ref,date:String(date||'').slice(0,10),src,ref,memo,lines};if(d&&lines.length){const fix=d>0?'5800':'6190';lines.push([fix,d<0?-d:0,d>0?d:0]);o.fix=d}return o}
+function glBuild(){const E=[];const yr=x=>String(x||'');
+ D.invoices.filter(i=>i.status&&i.status!=='draft'&&i.issued).forEach(i=>{const c=invCalc(i);const cl=by('clients',i.clientId);const p=by('projects',i.projectId);const t=p?ptype(p):(cl&&cl.type)||'recruitment';const ret=c.ret||0;
+  E.push(glEntry(i.issued,'inv',i.id,`${i.number} · ${cl?cl.name:''}`,[['2410',c.total,0],['2412',ret,0],[t==='subcontracting'?'5002':'5001',0,c.rev],['4492',0,c.vat]]));
+  const pd=i.status==='paid'?(+i.paidAmt||c.total):(+i.paidAmt||0);if(pd)E.push(glEntry(i.paidOn||[i.due||i.issued,today].sort()[0],'ipay',i.id,`${i.number} · ${cl?cl.name:''}`,[['2710',pd,0],['2410',0,pd]]))});
+ D.payslips.forEach(p=>{const c=pay(p);const w=by('workers',p.workerId);const nm=w?wn(w):'';const d=p.period+'-'+String(new Date(Date.UTC(+p.period.slice(0,4),+p.period.slice(5,7),0)).getUTCDate()).padStart(2,'0');
+  if(c.prof==='sub'){const rc=c.vm==='rc',vat=c.vat||0,self=rc?r2(c.gross*(+COMP().vatRate||21)/100):0;
+   E.push(glEntry(d,'pay',p.id,`${p.docNo||'Self-billing'} · ${nm}`,[['6004',c.gross,0],['2441',vat+self,0],['4492',0,self],['4482',0,c.gpm||0],['5800',0,c.ded||0],['4431',0,r2(c.gross+vat-(c.gpm||0)-(c.ded||0))]]));
+   if(p.status==='paid')E.push(glEntry(p.paidOn||d,'ppay',p.id,nm,[['4431',c.net,0],['2710',0,c.net]]));return}
+  const fin=c.prof==='fin';const gpm=fin?0:(c.gpm||0),sod=fin?0:r2((c.vsd||0)+(c.psd||0)),oth=fin?c.tax:r2(c.tax-gpm-sod);
+  E.push(glEntry(d,'pay',p.id,`Pay ${fm(p.period)} · ${nm}`,[['6001',r2(c.gross-(c.allow||0)),0],['6003',c.allow||0,0],['4482',0,gpm],['4483',0,sod],['4485',0,oth],['5800',0,c.ded||0],['4481',0,c.net],['6002',c.emp||0,0],[fin?'4485':'4483',0,c.emp||0]]));
+  if(p.status==='paid')E.push(glEntry(p.paidOn||d,'ppay',p.id,nm,[['4481',c.net,0],['2710',0,c.net]]))});
+ D.costs.forEach(x=>{if(!x.date)return;const v=cVat(x);const acc=CCAT[x.category]||'6190';const tot=r2(v.net+v.vat);
+  E.push(glEntry(x.date,'bill',x.id,`${x.supplier||''}${x.ref?' · '+x.ref:''}`,[[acc,v.net,0],['2441',r2(v.vat+v.self),0],['4492',0,r2(v.self)],[x.category==='Subcontractor'?'4431':'4430',0,tot]]));
+  if(x.status==='paid')E.push(glEntry(x.paidOn||[x.due||x.date,today].sort()[0],'bpay',x.id,x.supplier||'',[[x.category==='Subcontractor'?'4431':'4430',tot,0],['2710',0,tot]]))});
+ D.flights.forEach(f=>{const c=+f.cost||0;if(!c)return;const dt=f.bookedOn||f.date;E.push(glEntry(dt,'fl',f.id,`${f.airline||'Flight'} · ${wname(f.workerId)}`,[['6007',c,0],['4430',0,c]]));
+  if(f.paid)E.push(glEntry(f.paidOn||dt,'fpay',f.id,f.airline||'',[['4430',c,0],['2710',0,c]]))});
+ D.bank.filter(b=>!b.mt&&b.cat!=='transfer').forEach(b=>{const a=+b.amount||0;const acc=BKACC[b.cat]||'4499';const m=`${b.name||''}${b.text?' · '+b.text:''}`.slice(0,90);
+  E.push(glEntry(b.date,'bank',b.id,m,a>=0?[['2710',a,0],[acc,0,a]]:[[acc,-a,0],['2710',0,-a]]))});
+ (D.journal||[]).forEach(j=>E.push(glEntry(j.date,'man',j.id,j.memo||'',(j.lines||[]).map(l=>[l.acc,+l.dr||0,+l.cr||0]))));
+ return E.filter(x=>x.date&&x.lines.length).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.id<b.id?-1:1)}
+function glBal(E,from,to){const B={};E.forEach(x=>{if((from&&x.date<from)||(to&&x.date>to))return;x.lines.forEach(([a,dr,cr])=>{const b=B[a]||(B[a]={dr:0,cr:0});b.dr+=dr;b.cr+=cr})});return B}
+const gEur=c=>eur(c/100);
+const glRange=()=>{const y=F.gly||today.slice(0,4),m=F.glm||'';return m?[m+'-01',m+'-31',fm(m)]:[y+'-01-01',y+'-12-31',y]};
+P.ledger=()=>{const E=glBuild();const tab=F.glt||'tb';const y=F.gly||today.slice(0,4);if(F.glm&&!F.glm.startsWith(y))F.glm='';const[from,to,lbl]=glRange();
+ const years=[...new Set([today.slice(0,4),...E.map(x=>x.date.slice(0,4))])].sort().reverse();const months=[...new Set(E.filter(x=>x.date.startsWith(y)).map(x=>x.date.slice(0,7)))].sort().reverse();
+ const B=glBal(E,from,to);const Y=glBal(E,y+'-01-01',to);const OPEN=glBal(E,'',String(+y-1)+'-12-31');
+ const inc=-sum(Object.keys(Y).filter(a=>a[0]==='5'),a=>Y[a].dr-Y[a].cr),exp=sum(Object.keys(Y).filter(a=>a[0]==='6'),a=>Y[a].dr-Y[a].cr);
+ const bank=sum(['2710','2720'],a=>{const z=glBal(E,'',to)[a];return z?z.dr-z.cr:0});const rv=glBal(E,'',to)['4499'];const toRev=D.bank.filter(b=>!b.mt&&!b.cat).length;
+ const ctl=`<select data-f="gly" id="f-gly">${opt(years.map(z=>[z,z]),y)}</select><select data-f="glm" id="f-glm">${opt(months.map(z=>[z,fm(z)]),F.glm||'','Whole year')}</select>`;
+ const tabs=`<div class="tabs" role="tablist">${[['tb','Trial balance'],['pl','Profit and loss'],['bs','Balance sheet'],['jr','Journal'],['coa','Chart of accounts']].map(([k,l])=>`<button role="tab" aria-selected="${tab===k}" class="${tab===k?'on':''}" data-a="glTab" data-t="${k}">${l}</button>`).join('')}</div>`;
+ let body='';
+ if(tab==='tb'){const acc=COA.map(a=>a[1]).concat(Object.keys(B).filter(k=>!COA.some(a=>a[1]===k)));const rows=acc.filter(a=>B[a]).map(a=>{const b=B[a];const n=b.dr-b.cr;return `<tr><td><b>${a}</b> <span>${e(accN(a))}</span></td><td class="num">${b.dr?gEur(b.dr):''}</td><td class="num">${b.cr?gEur(b.cr):''}</td><td class="num"><b>${n>=0?gEur(n)+' Dr':gEur(-n)+' Cr'}</b></td><td><div class="acts"><button class="sm" data-a="glAcc" data-c="${a}">Entries</button></div></td></tr>`});
+  const td=sum(Object.values(B),b=>b.dr),tc=sum(Object.values(B),b=>b.cr);
+  body=tbl(['Account','#Debit','#Credit','#Balance',''],[...rows,...(rows.length?[`<tr class="tot"><td><b>Total</b>${td===tc?' <span class="pill g">Balanced</span>':' <span class="pill r">Not balanced</span>'}</td><td class="num"><b>${gEur(td)}</b></td><td class="num"><b>${gEur(tc)}</b></td><td></td><td></td></tr>`]:[])],'stack','No postings in this period.')}
+ if(tab==='pl'){const R=B;const ln=(c,neg)=>Object.keys(R).filter(a=>a[0]===c).sort().map(a=>{const v=(R[a].dr-R[a].cr)*(neg?-1:1);return `<tr><td>${a} <span>${e(accN(a))}</span></td><td class="num">${gEur(v)}</td></tr>`}).join('');
+  const I=-sum(Object.keys(R).filter(a=>a[0]==='5'),a=>R[a].dr-R[a].cr),X=sum(Object.keys(R).filter(a=>a[0]==='6'),a=>R[a].dr-R[a].cr);
+  body=`<div class="grid c2"><div class="card"><h2>Income</h2><div class="tbl"><table class="fs"><tbody>${ln('5',1)||'<tr><td class="note">None</td><td></td></tr>'}<tr class="tot"><td><b>Total income</b></td><td class="num"><b>${gEur(I)}</b></td></tr></tbody></table></div></div>
+  <div class="card"><h2>Expenses</h2><div class="tbl"><table class="fs"><tbody>${ln('6')||'<tr><td class="note">None</td><td></td></tr>'}<tr class="tot"><td><b>Total expenses</b></td><td class="num"><b>${gEur(X)}</b></td></tr></tbody></table></div></div></div>
+  <div class="card sec glres"><span>${I-X>=0?'Profit':'Loss'} for ${e(lbl)}, before profit tax</span><b class="${I-X<0?'neg':''}">${gEur(I-X)}</b></div>`}
+ if(tab==='bs'){const C=glBal(E,'',to);const v=a=>C[a]?C[a].dr-C[a].cr:0;const res=-sum(Object.keys(C).filter(a=>a[0]==='5'||a[0]==='6'),a=>C[a].dr-C[a].cr);
+  const prior=-sum(Object.keys(C).filter(a=>(a[0]==='5'||a[0]==='6')),a=>{const o=OPEN[a];return o?o.dr-o.cr:0});
+  const sec=(t,cls,neg,keep)=>{const ks=Object.keys(C).filter(a=>cls.includes(a[0])&&v(a)).sort();if(!ks.length&&!keep)return '';return `<tr class="grp"><td colspan="2"><b>${t}</b></td></tr>`+ks.map(a=>`<tr><td>${a} <span>${e(accN(a))}</span></td><td class="num">${gEur(neg?-v(a):v(a))}</td></tr>`).join('')};
+  const A=sum(Object.keys(C).filter(a=>'12'.includes(a[0])),v),Lb=-sum(Object.keys(C).filter(a=>a[0]==='4'),v),Eq=-sum(Object.keys(C).filter(a=>a[0]==='3'),v);
+  body=`<div class="grid c2"><div class="card"><h2>Assets</h2><div class="tbl"><table class="fs"><tbody>${sec('Non-current assets','1')}${sec('Current assets','2')}<tr class="tot"><td><b>Total assets</b></td><td class="num"><b>${gEur(A)}</b></td></tr></tbody></table></div></div>
+  <div class="card"><h2>Equity and liabilities</h2><div class="tbl"><table class="fs"><tbody>${sec('Equity','3',1,1)}<tr><td>Retained earnings, earlier years</td><td class="num">${gEur(prior)}</td></tr><tr><td>Profit or loss this year</td><td class="num">${gEur(res-prior)}</td></tr>${sec('Liabilities','4',1)}<tr class="tot"><td><b>Total equity and liabilities</b></td><td class="num"><b>${gEur(Eq+res+Lb)}</b></td></tr></tbody></table></div></div></div>
+  ${Math.abs(A-(Eq+res+Lb))>0?`<p class="note neg">Assets and equity plus liabilities differ by ${gEur(A-(Eq+res+Lb))}.</p>`:`<p class="note">Balanced on ${fd(to>today?today:to)}. Opening balances from before the app (bank, capital, old debts) can be added as a manual entry.</p>`}`}
+ if(tab==='jr'){const fa=F.gla||'';const L=E.filter(x=>x.date>=from&&x.date<=to&&(!fa||x.lines.some(l=>l[0]===fa))).reverse();const lim=F.gll||60;
+  body=`${fa?`<div class="banner">Showing entries on ${fa} <span>${e(accN(fa))}</span> <button class="sm" data-a="glAcc" data-c="">Show all</button></div>`:''}`+tbl(['Date','Entry','Debit','Credit','#Amount'],L.slice(0,lim).map(x=>{const dr=x.lines.filter(l=>l[1]),cr=x.lines.filter(l=>l[2]);return `<tr><td class="nw">${fd(x.date)}</td><td><b>${e(GSRC[x.src]||x.src)}</b><small>${e(x.memo)}</small></td><td><small>${dr.map(l=>`${l[0]} <span>${e(accN(l[0]))}</span> ${gEur(l[1])}`).join('<br>')}</small></td><td><small>${cr.map(l=>`${l[0]} <span>${e(accN(l[0]))}</span> ${gEur(l[2])}`).join('<br>')}</small></td><td class="num">${gEur(sum(dr,l=>l[1]))}${x.src==='man'&&perm('payslips.manage')?`<div class="acts" style="justify-content:flex-end;margin-top:4px"><button class="sm" data-a="glEdit" data-id="${e(x.ref)}">Edit</button></div>`:''}</td></tr>`}),'stack jrn','No entries in this period.')+(L.length>lim?`<div class="acts" style="margin-top:10px"><button class="sm" data-a="glMore">Show ${pl(Math.min(60,L.length-lim),'more entry','more entries')}</button></div>`:'')}
+ if(tab==='coa')body=`<div class="grid c2">${[1,2,3,4,5,6].map(k=>`<div class="card"><h3>${k} · ${GCLS[k]}</h3><div class="list">${COA.filter(a=>a[0]===k).map(a=>`<div><span><b>${a[1]}</b> ${e(a[2])}</span></div>`).join('')}</div></div>`).join('')}</div><p class="note sec">Simplified from the Lithuanian sample chart of accounts. Ask your accountant to check the numbers before the first year-end.</p>`;
+ return head('Accounts',`Double-entry books built from your invoices, payslips, bills, flights and bank. ${e(lbl)}.`,`${ctl}<button data-a="glCsv">${ic('down')}Export (CSV)</button>${perm('payslips.manage')?`<button class="pri" data-a="glNew">${ic('plus')}Manual entry</button>`:''}`)+
+ `<div class="grid k4">${kpi('Income this year',eur(inc/100),y,0,'up')}${kpi('Expenses this year',eur(exp/100),y,0,'coins')}${kpi(inc-exp>=0?'Profit this year':'Loss this year',eur((inc-exp)/100),'before profit tax',0,'chart')}${kpi('Bank by the books',eur(bank/100),toRev||rv&&rv.dr!==rv.cr?pl(toRev,'bank item to sort','bank items to sort'):'all bank items sorted',!!toRev,'wallet')}</div>`+tabs+body};
+function glForm(j){const x=j||{date:today,memo:'',lines:[{acc:'',dr:'',cr:''},{acc:'',dr:'',cr:''}]};const ao=COA.map(a=>[a[1],a[1]+' '+a[2]]);const N=Math.max(4,(x.lines||[]).length+1);
+ const f=[{k:'date',t:'date',l:'Date',req:1},{k:'memo',l:'What it is',req:1},...Array.from({length:N},(_,i)=>[{t:'h',l:'Line '+(i+1)},{k:'a'+i,t:'select',l:'Account',o:ao,blank:'—'},{k:'d'+i,t:'number',l:'Debit €',step:'0.01'},{k:'c'+i,t:'number',l:'Credit €',step:'0.01'}]).flat()];
+ const v={date:x.date,memo:x.memo};(x.lines||[]).forEach((l,i)=>{v['a'+i]=l.acc;v['d'+i]=l.dr||'';v['c'+i]=l.cr||''});
+ form(j?'Edit manual entry':'Manual entry',f,v,async o=>{const L=Array.from({length:N},(_,i)=>({acc:o['a'+i],dr:+o['d'+i]||0,cr:+o['c'+i]||0})).filter(l=>l.acc&&(l.dr||l.cr));
+  if(L.length<2){toast('Add at least two lines');return false}const d=sum(L,l=>ct(l.dr))-sum(L,l=>ct(l.cr));if(d){toast('Debits and credits differ by '+eur(Math.abs(d)/100));return false}
+  if(closeDoc(o.date.slice(0,7)).closedAt){toast(fm(o.date.slice(0,7))+' is closed');return false}
+  await put('journal',{...(j||{}),id:j?j.id:uid('je'),date:o.date,memo:o.memo,lines:L,by:whoName(),at:new Date().toISOString()});toast('Entry saved')},j?`<button type="button" class="no" data-a="del" data-col="journal" data-id="${e(j.id)}" style="margin-right:auto">Delete</button>`:'<p class="note" style="margin:0 auto 0 0;max-width:320px">Use it for opening balances, owner money, loans, depreciation or corrections.</p>',1)}
+function glCsv(){const E=glBuild();const[from,to,lbl]=glRange();const rows=[['Date','Entry','Reference','Description','Account','Account name','Debit','Credit']];
+ E.filter(x=>x.date>=from&&x.date<=to).forEach(x=>x.lines.forEach(l=>rows.push([x.date,GSRC[x.src]||x.src,x.ref,x.memo,l[0],accN(l[0]),l[1]?n2(l[1]/100):'',l[2]?n2(l[2]/100):''])));saveText('journal_'+String(lbl).replace(/\W+/g,'_')+'.csv',csv(rows))}
 
 // ---------- boot ----------
 render();

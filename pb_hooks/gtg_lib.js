@@ -2,7 +2,7 @@
 // Every document lives in the "docs" collection as {col, key, data}.
 const STAFF = ["superadmin", "admin", "manager", "accountant"];
 const BUDGET = ["contractValue", "targetMargin", "bWages", "bCars", "bHousing", "bFlights", "bOther", "sections", "retDue1", "retDue2", "retPaid"];
-const COLS = ["settings","clients","projects","workers","hours","cars","houses","stays","flights","docs","invoices","costs","payslips","rates","templates","requests","cusers","tools","diary","clocks","tasks","pdocs","leave","variations","pos","terms","sdn","bank","audit","dsr","pack"];
+const COLS = ["settings","clients","projects","workers","hours","cars","houses","stays","flights","docs","invoices","costs","payslips","rates","templates","requests","cusers","tools","diary","clocks","tasks","pdocs","leave","variations","pos","terms","sdn","bank","audit","dsr","pack","journal"];
 
 function parse(rec) { try { return JSON.parse(rec.getString("data") || "{}") } catch (_) { return {} } }
 function getDoc(col, key) {
@@ -35,7 +35,7 @@ const inP = (u, pid) => u.P.indexOf(pid) >= 0;
 function view(u, col, d) {
   if (STAFF.indexOf(u.role) >= 0) {
     if (col === "audit") return u.role === "superadmin" || u.role === "admin" ? d : null;
-    return u.role === "manager" && (col === "bank" || (col === "settings" && /^bank/.test(d.id || ""))) ? null : d;
+    return u.role === "manager" && (col === "bank" || col === "journal" || (col === "settings" && /^bank/.test(d.id || ""))) ? null : d;
   }
   if (u.role === "worker") {
     const own = d.workerId === u.workerId;
@@ -75,6 +75,7 @@ function canWrite(u, col, old, nw) {
   if (STAFF.indexOf(u.role) >= 0) {
     if (col === "settings" && (old || nw || {}).id === "permissions") return u.role === "superadmin";
     if (col === "bank" || (col === "settings" && /^bank/.test((old || nw || {}).id || ""))) return u.role !== "manager";
+    if (col === "journal") { if (u.role === "manager") return false; const m = String((nw || old || {}).date || "").slice(0, 7); const c = getDoc("settings", "close-" + m); const om = old ? String(old.date || "").slice(0, 7) : m; const c2 = getDoc("settings", "close-" + om); return !(c && c.data.closedAt) && !(c2 && c2.data.closedAt) }
     return true;
   }
   const both = [old, nw].filter(Boolean);
