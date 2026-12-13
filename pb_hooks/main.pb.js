@@ -32,6 +32,11 @@ routerAdd("PUT", "/api/gtg/doc/{col}/{key}", (e) => {
   const u = L.me(e.auth), ex = L.getDoc(col, key);
   const old = ex ? Object.assign(ex.data, { id: key }) : null;
   if (!L.canWrite(u, col, old, nw)) throw new ForbiddenError("You can't change this.");
+  if (col === "requests") {
+    // E-signature fields are written by the server only.
+    ["esign", "signedVia", "signedFileUrl"].forEach((k) => { if (old && old[k] !== undefined) nw[k] = old[k]; else delete nw[k] });
+    if (old && old.esign && old.esign.token && old.esign.status !== "failed" && nw.status === "signed" && old.status !== "signed") throw new ForbiddenError("This document is signed through Dokobit.");
+  }
   let rec = ex ? ex.rec : new Record($app.findCollectionByNameOrId("docs"));
   rec.set("col", col); rec.set("key", key); rec.set("data", L.omit(nw, ["id"]));
   $app.save(rec);
@@ -314,3 +319,46 @@ routerAdd("POST", "/api/gtg/erase/{wid}", (e) => {
   L.audit(u, "erase", wid, "Documents removed: " + docs + ", files: " + files + (logins ? ", login removed" : ""));
   return e.json(200, { ok: true, docs: docs, files: files });
 }, $apis.requireAuth("users"));
+
+// E-signatures through Dokobit (Smart-ID, Mobile-ID, ID card). The token is kept server-side only.
+routerAdd("GET", "/api/gtg/esign", (e) => {
+  const L = require(`${__hooks}/gtg_lib.js`); const u = L.me(e.auth);
+  if (["superadmin", "admin", "manager"].indexOf(u.role) < 0) throw new ForbiddenError("Staff only");
+  const X = require(`${__hooks}/gtg_esign.js`); const c = X.cfgGet().data;
+  return e.json(200, { hasToken: !!c.token, base: c.base || X.SANDBOX, signerEmail: c.signerEmail || "", test: X.isTest(), sandbox: String(c.base || X.SANDBOX).indexOf("beta.") >= 0, updated: c.updated || "" });
+}, $apis.requireAuth("users"));
+routerAdd("POST", "/api/gtg/esign", (e) => {
+  if (e.auth.getString("role") !== "superadmin") throw new ForbiddenError("Super admin only");
+  const X = require(`${__hooks}/gtg_esign.js`); const b = e.requestInfo().body || {}; const cur = X.cfgGet();
+  const d = Object.assign({}, cur.data);
+  if (b.token) d.token = String(b.token).trim();
+  if (b.clearToken) d.token = "";
+  if (b.base !== undefined) { const v = String(b.base || "").trim().replace(/\/+$/, ""); if (v && !/^https:\/\/[a-z0-9.-]*dokobit\.com$/i.test(v)) throw new BadRequestError("Use the address Dokobit gave you, for example " + X.SANDBOX); d.base = v || X.SANDBOX }
+  if (b.signerEmail !== undefined) d.signerEmail = String(b.signerEmail || "").trim();
+  if (!d.secret) d.secret = $security.randomString(32);
+  d.updated = new Date().toISOString();
+  X.cfgSave(cur, d);
+  return e.json(200, { ok: true, hasToken: !!d.token });
+}, $apis.requireAuth("users"));
+routerAdd("POST", "/api/gtg/esign/send/{id}", (e) => {
+  const L = require(`${__hooks}/gtg_lib.js`); const u = L.me(e.auth);
+  if (["superadmin", "admin", "manager"].indexOf(u.role) < 0) throw new ForbiddenError("Staff only");
+  const X = require(`${__hooks}/gtg_esign.js`); const id = e.request.pathValue("id");
+  const es = X.send(u, id);
+  const q = L.getDoc("requests", id); L.audit(u, "export", q ? q.data.workerId : "", "Sent contract for e-signing (Dokobit)");
+  return e.json(200, es);
+}, $apis.requireAuth("users"));
+routerAdd("POST", "/api/gtg/esign/check/{id}", (e) => {
+  const L = require(`${__hooks}/gtg_lib.js`); const u = L.me(e.auth);
+  if (L.STAFF.indexOf(u.role) < 0) throw new ForbiddenError("Staff only");
+  return e.json(200, require(`${__hooks}/gtg_esign.js`).check(e.request.pathValue("id")));
+}, $apis.requireAuth("users"));
+routerAdd("POST", "/api/gtg/esign/postback", (e) => {
+  const X = require(`${__hooks}/gtg_esign.js`); const b = e.requestInfo().body || {};
+  let found = false; try { found = X.postback(String(e.request.url.query().get("k") || ""), String(b.token || "")) } catch (x) { if (x instanceof ForbiddenError) throw x; console.log("esign postback:", String(x && x.message || x)) }
+  return e.json(200, { ok: true, found: found });
+});
+cronAdd("gtg_esign_check", "*/20 * * * *", () => {
+  const X = require(`${__hooks}/gtg_esign.js`);
+  X.pending().forEach((q) => { try { X.check(q.id) } catch (x) { console.log("esign check", q.id, String(x && x.message || x)) } });
+});
