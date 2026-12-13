@@ -114,12 +114,44 @@ function runExpiry(trigger) {
   sysSave(cur, data);
   return out;
 }
+// ----- monthly Lithuanian payroll taxes (GPM and Sodra): reminders on the 10th and 14th -----
+function prevM(ym, n) { const y = +ym.slice(0, 4), m = +ym.slice(5, 7) - 1 - n; const d = new Date(Date.UTC(y, m, 1)); return d.getUTCFullYear() + "-" + String(d.getUTCMonth() + 1).padStart(2, "0") }
+const MN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const mName = ym => MN[+ym.slice(5, 7) - 1] + " " + ym.slice(0, 4);
+function taxOpen(today) {
+  const cm = today.slice(0, 7), m1 = prevM(cm, 1), m2 = prevM(cm, 2), due = cm + "-15";
+  const done = m => { const d = L.getDoc("settings", "close-" + m); return (d && d.data && d.data.done) || {} };
+  const d1 = done(m1), d2 = done(m2), out = [];
+  if (!d1.sodraSam) out.push("Sodra monthly report (SAM) for " + mName(m1) + " in EDAS, by " + due);
+  if (!d1.sodraPay) out.push("Pay Sodra contributions for " + mName(m1) + ", by " + due);
+  if (!d1.gpmPay) out.push("Pay income tax (GPM) withheld from " + mName(m1) + " wages (by the 15th if paid by the 15th, otherwise by the end of the month)");
+  if (!d2.gpm313) out.push("GPM313 return in VMI EDS for wages paid in " + mName(prevM(cm, 1)) + " (payroll of " + mName(m2) + "), by " + due);
+  return out;
+}
+function runTax(trigger) {
+  const local = vilnius(new Date()), today = ymd(local), items = taxOpen(today);
+  const out = { at: new Date().toISOString(), date: today, trigger: trigger, items: items.length, sent: [], failed: [] };
+  if (items.length) {
+    $app.findAllRecords("users").forEach(u => {
+      if (["superadmin", "accountant"].indexOf(u.getString("role")) < 0 || u.getBool("disabled")) return;
+      try { send(u.email(), "Payroll taxes due on the 15th: " + items.length + " step" + (items.length > 1 ? "s" : "") + " open", shell("GPM and Sodra this month", ["These are not marked done on the Month-end page yet:", items.map(i => "• " + esc(i)).join("<br>"), "The Month-end page has the amounts and the files to upload. Filing itself needs your own VMI and Sodra login."], "Open Month-end", appUrl() + "/#close")); out.sent.push(u.getString("name") || u.email()) }
+      catch (e) { out.failed.push((u.getString("name") || u.email()) + ": " + (e && e.message || e)) }
+    });
+  }
+  const cur = sysGet(), data = Object.assign({}, cur.data);
+  if (trigger === "schedule") data.lastTax = today;
+  data.taxLog = [out].concat(data.taxLog || []).slice(0, 30);
+  sysSave(cur, data);
+  return out;
+}
 function cronTick() {
   if (isTest()) return;
   const cur = sysGet(); if (!$app.settings().smtp.enabled) return;
   const local = vilnius(new Date()); if (local.getUTCHours() !== 8) return;
   if (cur.data.expiry !== false && cur.data.lastExp !== ymd(local)) { try { runExpiry("schedule") } catch (e) { console.log("expiry reminders failed", e) } }
+  const dd = ymd(local).slice(8, 10);
+  if ((dd === "10" || dd === "14") && sysGet().data.tax !== false && sysGet().data.lastTax !== ymd(local)) { try { runTax("schedule") } catch (e) { console.log("tax reminders failed", e) } }
   const c2 = sysGet(); if (c2.data.enabled === false || c2.data.lastRun === ymd(local)) return;
   runReminders("schedule");
 }
-module.exports = { sendWith, isTest, runExpiry, expiryItems, send, shell, welcome, runReminders, cronTick, sysGet, sysSave, appUrl };
+module.exports = { runTax, taxOpen, sendWith, isTest, runExpiry, expiryItems, send, shell, welcome, runReminders, cronTick, sysGet, sysSave, appUrl };

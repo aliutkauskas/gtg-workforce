@@ -27,6 +27,7 @@ const W=[
 const workers=W.map(([id,first,last,position,nat,projectId,wage],i)=>({id,first,last,position,nat,projectId,wage,status:'active',start:['2026-09-01','2026-09-08','2026-08-17','2026-08-17','2026-10-01','2026-10-05','2026-09-15','2026-09-21','2026-09-01','2026-10-01','2026-09-15','2026-09-08'][i],phone:'+370 6'+String(10000000+i*7351).slice(1),email:(first+'.'+last).toLowerCase().replace(/[^a-z.]/g,'')+'@mail.example'}));
 workers.forEach(w=>{w.payType='hourly';if(w.id==='w10'){w.payType='monthly';w.salary=2100}if(w.id==='w8'){w.payType='daily';w.dayRate=105}});
 workers.forEach(w=>{w.taxProfile=['w3','w7','w11'].includes(w.id)?'sub':['w2','w9'].includes(w.id)?'fin':'a1';if(w.taxProfile==='fin')w.finTaxRate=25});
+workers.forEach((w,i)=>{if(w.taxProfile==='sub'){w.ivNo='IV-'+String(1048200+i*317);if(w.id==='w7'){w.vatMode='rc';w.vatNo='PL'+String(5260310000+i*71)}else w.vatMode='';w.bic=['HABALT22','CBVILT2X','AGBLLT2X','REVOLT21'][i%4]}});
 Object.assign(workers[1],{fiTaxNo:'100234567891',valttiNo:'0451 2290 7713',valttiExpiry:'2027-01-08'});Object.assign(workers[8],{fiTaxNo:'100987654320',valttiNo:'0451 3318 0942',valttiExpiry:'2027-09-30'});
 Object.assign(workers[0],{a1No:'LT-A1-2026-118204',a1Expiry:'2027-01-05'});Object.assign(workers[3],{a1No:'LT-A1-2026-097731',a1Expiry:'2027-06-30'});
 const cars=[
@@ -127,13 +128,14 @@ clients.forEach(c=>{const L=mkLines(c.id,160);if(c.id==='c2')L.push({desc:'Fligh
 invoices.filter(i=>i.clientId==='c4').sort((a,b)=>a.period<b.period?-1:1).forEach(i=>{const pc=CP[i.period];if(!pc)return;const lines=CL.map((x,k)=>({desc:x[0],value:x[1],pct:pc[k]}));const t=lines.reduce((s,l)=>s+l.value*l.pct/100,0);Object.assign(i,{kind:'claim',projectId:'p4',claimNo:++cn,retention:5,prev:td,attn:'Agnė Vaitkutė',lines,history:[{at:i.issued+'T09:00:00Z',by:'Vaida Jankauskienė',what:'Created as draft'}]});td=t})}
 flights.forEach(f=>{if(['f7','f8','f9','f10'].includes(f.id)){const w=workers.find(x=>x.id===f.workerId);f.ticketUrl=mkTicket(f,w);f.ticketName='e-ticket_'+f.ref+'_'+f.date+'.svg';f.ticketType='image/svg+xml';f.ticketAt='2026-12-10'}});
 const payslips=workers.map(w=>{const st=stays.find(x=>x.workerId===w.id&&x.checkIn<='2026-11-30'&&(!x.checkOut||x.checkOut>='2026-11-01'));const x={id:'ps-2026-11-'+w.id,workerId:w.id,period:'2026-11',hours:160,ot:nov[w.id],wage:w.wage,deduction:st?st.deduction:0,status:'paid',paidOn:'2026-12-10'};if(w.payType==='monthly'){Object.assign(x,{payType:'monthly',regPay:w.salary,otPay:0})}if(w.payType==='daily'){Object.assign(x,{payType:'daily',days:20,regPay:20*w.dayRate,otPay:Math.round(nov[w.id]*w.dayRate/8*1.5*100)/100})}return x});
+{let sb=0;payslips.forEach(p=>{const w=workers.find(x=>x.id===p.workerId);if(w&&w.taxProfile==='sub'){p.docNo='SB-202611-'+String(++sb).padStart(3,'0');p.issued='2026-11-30';p.profile='sub';p.vatMode=w.vatMode||''}})}
 const costs=[];let k=1;
 houses.forEach(h=>{['2026-11','2026-12'].forEach(m=>{costs.push({id:'co'+k++,category:'Housing',vatRate:h.landlord.includes('private')?'0':'21',supplier:h.landlord,ref:'Rent '+h.name+' '+m,date:m+'-01',due:m+'-15',amount:h.rent,status:m==='2026-11'?'paid':(h.id==='hs2'?'paid':'unpaid')})})});
 costs.push({id:'co'+k++,category:'Cars',supplier:'Baltic Fleet Leasing UAB',ref:'Lease invoice BFL-88213 (6 vehicles, Dec)',date:'2026-12-01',due:'2026-12-20',amount:3400,status:'unpaid'});
 costs.push({id:'co'+k++,category:'Cars',supplier:'Circle K Lietuva',ref:'Fuel cards, November',date:'2026-12-03',due:'2026-12-17',amount:1862.4,status:'unpaid'});
 costs.push({id:'co'+k++,category:'Cars',supplier:'Baltic Fleet Leasing UAB',ref:'Lease invoice BFL-87102 (6 vehicles, Nov)',date:'2026-11-01',due:'2026-11-20',amount:3400,status:'paid'});
 costs.push({id:'co'+k++,category:'Other',supplier:'Saugus Darbas UAB',ref:'Safety boots and PPE, 12 sets',projectId:'p1',date:'2026-11-18',due:'2026-12-02',amount:1134,status:'paid'});
-costs.push({id:'co-sub1',category:'Subcontractor',vatRate:'rc',supplier:'Rajesh Kumar (self-employed)',ref:'Invoice RK-2026-11, Hull block assembly',date:'2026-12-02',due:'2026-12-16',amount:4180,status:'unpaid'});
+costs.push({id:'co-sub1',category:'Subcontractor',vatRate:'rc',supplier:'Nordline Scaffolding Oy',ref:'Invoice NS-4471, scaffold hire November',date:'2026-12-02',due:'2026-12-16',amount:4180,status:'unpaid'});
 const MB=(id,sectionId,supplier,ref,date,amount,status)=>costs.push({id,category:'Materials',vatRate:'21',supplier,ref,date,due:date.slice(0,8)+'28',amount,status,projectId:'p4',sectionId});
 MB('co-m1','sc1','Kabelių Takai UAB','Cable tray, hangers and fire-stop collars, Level 1','2026-11-05',3450,'paid');
 MB('co-m2','sc1','Elektros Prekyba UAB','FE180 2x1.5 fire-rated cable, 800 m','2026-11-10',1960,'paid');
