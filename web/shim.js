@@ -29,7 +29,7 @@
     async login(email, pw) {
       let r;
       try { r = await api('/api/collections/users/auth-with-password', { method: 'POST', json: { identity: email, password: pw } }) }
-      catch (x) { throw new Error(/^(400|403)$/.test(x.code) ? 'Email or password is wrong.' : (x.message || 'Could not sign in.')) }
+      catch (x) { throw new Error(/^(400|403)$/.test(x.code) ? 'Email or password is wrong.' : x.code === '429' ? 'Too many tries. Wait 10 minutes and try again, or use “Forgot password”.' : (x.message || 'Could not sign in.')) }
       localStorage.setItem(TK, r.token); cookie(r.token);
       const me = await api('/api/gtg/me');
       localStorage.setItem('gtg-session', JSON.stringify(me.session)); localStorage.setItem('gtg_me', JSON.stringify({ name: me.name, email: me.email }));

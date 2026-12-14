@@ -42,11 +42,33 @@ function me(auth) {
 const inP = (u, pid) => u.P.indexOf(pid) >= 0;
 
 // What this person can see of one document (null = nothing).
+// HR (the manager login) works with clients, projects and people, but never sees client finances (Alan, 14 Dec):
+// no rates we charge, invoices, quotes, contract values or budgets. Money they see: housing, travel and worker expenses.
+const HR_HIDE = { projects: ["rate", "otRate", "contractValue", "targetMargin", "bWages", "bCars", "bHousing", "bFlights", "bOther", "retDue1", "retDue2", "retPaid", "retention"], rates: ["bill", "billOt"] };
+const HR_NONE = ["invoices", "quotes", "variations", "pos", "bank", "journal", "assets"];
+const HR_COSTS = ["Cars", "Flights", "Housing"];
+function hrCost(d) { return HR_COSTS.indexOf(d.category) >= 0 || !!d.workerId }
+function hrView(col, d) {
+  if (HR_NONE.indexOf(col) >= 0) return null;
+  if (col === "costs") return hrCost(d) ? d : null;
+  if (col === "settings" && /^(bank|ye-|close-)/.test(d.id || "")) return null;
+  let x = HR_HIDE[col] ? omit(d, HR_HIDE[col]) : d;
+  if (col === "projects" && Array.isArray(d.sections)) x = Object.assign({}, x, { sections: d.sections.map(s => omit(s, ["value", "budget"])) });
+  return x;
+}
+// Put back what HR could not see, so their saves never wipe it.
+function hrMerge(col, old, nw) {
+  (HR_HIDE[col] || []).forEach(k => { if (old && old[k] !== undefined) nw[k] = old[k]; else delete nw[k] });
+  if (col === "projects" && Array.isArray(nw.sections)) {
+    const os = (old && old.sections) || [];
+    nw.sections = nw.sections.map(s => { const o = os.find(x => x && s && x.id === s.id); const y = Object.assign({}, s); ["value", "budget"].forEach(k => { if (o && o[k] !== undefined) y[k] = o[k]; else delete y[k] }); return y });
+  }
+}
 function view(u, col, d) {
   if (COLS.indexOf(col) < 0) return null; // _sys and anything unknown: server only, for every role
   if (STAFF.indexOf(u.role) >= 0) {
     if (col === "audit") return u.role === "superadmin" || u.role === "admin" ? d : null;
-    return u.role === "manager" && (col === "bank" || col === "journal" || col === "assets" || (col === "settings" && /^(bank|ye-)/.test(d.id || ""))) ? null : d;
+    return u.role === "manager" ? hrView(col, d) : d;
   }
   if (u.role === "worker") {
     const own = d.workerId === u.workerId;
@@ -92,6 +114,11 @@ function canWrite(u, col, old, nw) {
     if (col === "settings" && (old || nw || {}).id === "permissions") return u.role === "superadmin";
     if (col === "bank" || (col === "settings" && /^(bank|ye-)/.test((old || nw || {}).id || ""))) return u.role !== "manager";
     if (col === "assets") return u.role !== "manager";
+    if (u.role === "manager") {
+      if (HR_NONE.indexOf(col) >= 0) return false;
+      if (col === "costs") return [old, nw].filter(Boolean).every(hrCost);
+      if (col === "settings" && /^(close-)/.test((old || nw || {}).id || "")) return false;
+    }
     if (col === "journal") { if (u.role === "manager") return false; const m = String((nw || old || {}).date || "").slice(0, 7); const c = getDoc("settings", "close-" + m); const om = old ? String(old.date || "").slice(0, 7) : m; const c2 = getDoc("settings", "close-" + om); return !(c && c.data.closedAt) && !(c2 && c2.data.closedAt) }
     return true;
   }
@@ -110,7 +137,12 @@ function canWrite(u, col, old, nw) {
     if (col === "leave") return own && (!old || old.status === "requested") && (!nw || ["requested", "cancelled"].indexOf(nw.status) >= 0);
     if (col === "terms") return own && (!old || (old.status === "requested" && old.by === "worker")) && (!nw || (nw.by === "worker" && ["requested", "cancelled"].indexOf(nw.status) >= 0));
     if (col === "requests") return own && !!old && !!nw && ["submitted", "signed"].indexOf(nw.status) >= 0 && old.status !== "approved";
-    if (col === "snags") { const FX = ["status", "fixNote", "fixPhotos", "fixedBy", "fixedOn"]; return !!old && !!nw && old.projectId === u.pid && nw.projectId === u.pid && old.assignee === u.workerId && old.status === "open" && nw.status === "fixed" && canon(omit(old, FX)) === canon(omit(nw, FX)) }
+    if (col === "snags") {
+      // The assigned worker closes the snag, and only with a photo of the finished work (Alan, 14 Dec).
+      const FX = ["status", "fixNote", "fixPhotos", "fixedBy", "fixedOn", "closedBy", "closedOn", "closedRole"];
+      const ph = Array.isArray(nw && nw.fixPhotos) ? nw.fixPhotos.filter(x => x && /^\/_blob\/[a-z0-9]{15}$/.test(String(x.url || ""))) : [];
+      return !!old && !!nw && old.projectId === u.pid && nw.projectId === u.pid && old.assignee === u.workerId && old.status === "open" && nw.status === "closed" && nw.closedRole === "worker" && ph.length > 0 && ph.length === nw.fixPhotos.length && canon(omit(old, FX)) === canon(omit(nw, FX));
+    }
     if (col === "issues") return !old && !!nw && nw.workerId === u.workerId && nw.projectId === u.pid && nw.status === "open" && !nw.reply && !nw.doneBy && !nw.doneOn && (!nw.taskId || !!u.T[nw.taskId]);
     if (col === "tasks") {
       // Crew only: add ticks for their task's stage (earlier stages may be filled in with it). No changes to ticks already there.
@@ -131,7 +163,7 @@ function canWrite(u, col, old, nw) {
     if (col === "snags") {
       if (!old) return !!nw && inP(u, nw.projectId) && nw.status === "open" && nw.raisedRole === "client" && !nw.fixedOn && !nw.closedOn && !(nw.fixPhotos || []).length;
       const CL = ["status", "closedBy", "closedOn", "closedRole", "reopenNote", "reopened"];
-      return !!nw && inP(u, old.projectId) && nw.projectId === old.projectId && old.status === "fixed" && ["closed", "open"].indexOf(nw.status) >= 0 && canon(omit(old, CL)) === canon(omit(nw, CL));
+      return !!nw && inP(u, old.projectId) && nw.projectId === old.projectId && ((old.status === "fixed" && ["closed", "open"].indexOf(nw.status) >= 0) || (old.status === "closed" && nw.status === "open")) && canon(omit(old, CL)) === canon(omit(nw, CL));
     }
     return false;
   }
@@ -248,7 +280,7 @@ function validate(u, col, d) {
     if (depth > 12) { bad = "This record is nested too deeply."; return }
     if (isDateKey(col, path) && !(v === "" || okDate(v))) { bad = "“" + path + "” must be a date."; return }
     if (col === "hours" && (path === "start" || path === "end") && !(v === "" || v === undefined || (typeof v === "string" && RT.test(v)))) { bad = "“" + path + "” must be a time like 07:30."; return }
-    if ((NUMK[col] || []).indexOf(path) >= 0 && !(v === "" || v === undefined || v === null || ((typeof v === "number" || (typeof v === "string" && RNUM.test(v.trim()))) && Math.abs(Number(v)) <= 1e10))) { bad = "“" + path + "” must be a number."; return }
+    if ((NUMK[col] || []).indexOf(path) >= 0 && !(col === "costs" && path === "vatRate" && v === "rc") && !(v === "" || v === undefined || v === null || ((typeof v === "number" || (typeof v === "string" && RNUM.test(v.trim()))) && Math.abs(Number(v)) <= 1e10))) { bad = "“" + path + "” must be a number."; return }
     if (typeof v === "string") {
       const big = /^data:image\/(png|jpe?g|webp);base64,/.test(v); // drawn signatures and small photos
       if (!big && v.length > maxStr) bad = "“" + path + "” is too long.";
@@ -321,4 +353,4 @@ function broadcast(col, key, del) {
   }
 }
 
-module.exports = { validate, STAFF, COLS, PERSONAL, parse, getDoc, listCol, me, view, canWrite, broadcast, omit, audit, changedPersonal, reqMiss, assignMiss };
+module.exports = { validate, hrMerge, STAFF, COLS, PERSONAL, parse, getDoc, listCol, me, view, canWrite, broadcast, omit, audit, changedPersonal, reqMiss, assignMiss };

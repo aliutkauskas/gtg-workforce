@@ -35,6 +35,7 @@ routerAdd("PUT", "/api/gtg/doc/{col}/{key}", (e) => {
   const u = L.me(e.auth), ex = L.getDoc(col, key);
   const old = ex ? Object.assign(ex.data, { id: key }) : null;
   if (!L.canWrite(u, col, old, nw)) throw new ForbiddenError("You can't change this.");
+  if (u.role === "manager") L.hrMerge(col, old, nw); // HR never saw client finances, so keep them as they were
   const vErr = L.validate(u, col, nw); if (vErr) throw new BadRequestError(vErr);
   if (col === "requests") {
     // E-signature fields are written by the server only.
@@ -516,3 +517,24 @@ routerAdd("POST", "/api/gtg/ob/disconnect", (e) => {
   d.session = ""; d.validUntil = ""; d.accounts = []; X.cfgSave(cur, d);
   return e.json(200, X.status());
 }, $apis.requireAuth("users"));
+
+// ---------- sign-in: lock one account after repeated wrong passwords ----------
+// The per-address limit is kept high so a whole crew can sign in from one site Wi-Fi.
+// Guessing is stopped per account instead: 8 wrong passwords within 10 minutes lock that email for 10 minutes.
+onRecordAuthWithPasswordRequest((e) => {
+  const id = String(e.identity || "").trim().toLowerCase().slice(0, 200);
+  const KEY = "gtg-signin-fails", now = Date.now(), WIN = 600000, MAX = 8;
+  const load = () => { try { return JSON.parse($app.store().get(KEY) || "{}") || {} } catch (_) { return {} } };
+  const save = (m) => { const ks = Object.keys(m); ks.forEach(k => { if ((m[k].until || 0) < now && now - (m[k].first || 0) > WIN) delete m[k] }); if (Object.keys(m).length > 3000) m = {}; $app.store().set(KEY, JSON.stringify(m)) };
+  let m = load();
+  if (id && m[id] && m[id].until > now) throw new ApiError(429, "Too many wrong passwords. Try again in 10 minutes.", {});
+  try { e.next() } catch (err) {
+    if (id) {
+      m = load(); const st = m[id] && now - m[id].first <= WIN ? m[id] : { n: 0, first: now };
+      st.n++; if (st.n >= MAX) st.until = now + WIN;
+      m[id] = st; save(m);
+    }
+    throw err;
+  }
+  if (id) { m = load(); if (m[id]) { delete m[id]; save(m) } }
+}, "users");
