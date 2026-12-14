@@ -37,6 +37,11 @@ routerAdd("PUT", "/api/gtg/doc/{col}/{key}", (e) => {
     ["esign", "signedVia", "signedFileUrl"].forEach((k) => { if (old && old[k] !== undefined) nw[k] = old[k]; else delete nw[k] });
     if (old && old.esign && old.esign.token && old.esign.status !== "failed" && nw.status === "signed" && old.status !== "signed") throw new ForbiddenError("This document is signed through Dokobit.");
   }
+  if (col === "variations") {
+    // The client's answer and signature are written by the server only (POST /api/gtg/var/sign).
+    ["clientSign", "clientNote", "sentOn", "sentBy"].forEach((k) => { if (old && old[k] !== undefined) nw[k] = old[k]; else delete nw[k] });
+    if (old && old.clientSign && nw.status !== old.status) throw new ForbiddenError("The client has answered this variation. Add a new one instead.");
+  }
   let rec = ex ? ex.rec : new Record($app.findCollectionByNameOrId("docs"));
   rec.set("col", col); rec.set("key", key); rec.set("data", L.omit(nw, ["id"]));
   $app.save(rec);
@@ -53,6 +58,7 @@ routerAdd("DELETE", "/api/gtg/doc/{col}/{key}", (e) => {
   const col = e.request.pathValue("col"), key = e.request.pathValue("key");
   const ex = L.getDoc(col, key); if (!ex) return e.json(200, { ok: true });
   if (!L.canWrite(L.me(e.auth), col, Object.assign(ex.data, { id: key }), null)) throw new ForbiddenError("You can't delete this.");
+  if (col === "variations" && ex.data.clientSign) throw new ForbiddenError("The client has signed or answered this variation, so it is kept as a record.");
   $app.delete(ex.rec);
   L.broadcast(col, key, true);
   if (col === "workers") L.audit(L.me(e.auth), "delete", key, "Deleted worker record");
@@ -362,3 +368,15 @@ cronAdd("gtg_esign_check", "*/20 * * * *", () => {
   const X = require(`${__hooks}/gtg_esign.js`);
   X.pending().forEach((q) => { try { X.check(q.id) } catch (x) { console.log("esign check", q.id, String(x && x.message || x)) } });
 });
+
+// ----- variations: client sign-off -----
+routerAdd("POST", "/api/gtg/var/send/{id}", (e) => {
+  const L = require(`${__hooks}/gtg_lib.js`); const u = L.me(e.auth);
+  if (["superadmin", "admin", "manager", "accountant"].indexOf(u.role) < 0) throw new ForbiddenError("Staff only");
+  return e.json(200, require(`${__hooks}/gtg_var.js`).send(u, e.request.pathValue("id")));
+}, $apis.requireAuth("users"));
+routerAdd("POST", "/api/gtg/var/sign/{id}", (e) => {
+  const L = require(`${__hooks}/gtg_lib.js`); const u = L.me(e.auth);
+  let ip = ""; try { ip = e.realIP() } catch (_) { }
+  return e.json(200, require(`${__hooks}/gtg_var.js`).sign(u, e.request.pathValue("id"), e.requestInfo().body || {}, ip));
+}, $apis.requireAuth("users"));

@@ -2,7 +2,7 @@
 // Every document lives in the "docs" collection as {col, key, data}.
 const STAFF = ["superadmin", "admin", "manager", "accountant"];
 const BUDGET = ["contractValue", "targetMargin", "bWages", "bCars", "bHousing", "bFlights", "bOther", "sections", "retDue1", "retDue2", "retPaid"];
-const COLS = ["settings","clients","projects","workers","hours","cars","houses","stays","flights","docs","invoices","costs","payslips","rates","templates","requests","cusers","tools","diary","clocks","tasks","pdocs","leave","variations","pos","terms","sdn","bank","audit","dsr","pack","journal","assets"];
+const COLS = ["settings","clients","projects","workers","hours","cars","houses","stays","flights","docs","invoices","costs","payslips","rates","templates","requests","cusers","tools","diary","clocks","tasks","pdocs","leave","variations","pos","terms","sdn","bank","audit","dsr","pack","journal","assets","quotes"];
 
 function parse(rec) { try { return JSON.parse(rec.getString("data") || "{}") } catch (_) { return {} } }
 function getDoc(col, key) {
@@ -62,6 +62,7 @@ function view(u, col, d) {
       case "pdocs": return inP(u, d.projectId) && d.share ? d : null;
       case "rates": return !u.site && inP(u, d.projectId) ? omit(d, ["pay", "payOt"]) : null;
       case "invoices": return !u.site && d.clientId === u.clientId && d.status !== "draft" ? omit(d, ["history"]) : null;
+      case "variations": return !u.site && inP(u, d.projectId) && d.sentOn ? omit(d, ["cost", "note", "sentBy"]) : null;
       case "cusers": return d.id === u.cuserId ? d : null;
       default: return null;
     }
