@@ -2,7 +2,7 @@
 // Every document lives in the "docs" collection as {col, key, data}.
 const STAFF = ["superadmin", "admin", "manager", "accountant"];
 const BUDGET = ["contractValue", "targetMargin", "bWages", "bCars", "bHousing", "bFlights", "bOther", "sections", "retDue1", "retDue2", "retPaid"];
-const COLS = ["settings","clients","projects","workers","hours","cars","houses","stays","flights","docs","invoices","costs","payslips","rates","templates","requests","cusers","tools","diary","clocks","tasks","pdocs","leave","variations","pos","terms","sdn","bank","audit","dsr","pack","journal","assets","quotes"];
+const COLS = ["settings","clients","projects","workers","hours","cars","houses","stays","flights","docs","invoices","costs","payslips","rates","templates","requests","cusers","tools","diary","clocks","tasks","pdocs","leave","variations","pos","terms","sdn","bank","audit","dsr","pack","journal","assets","quotes","snags"];
 
 function parse(rec) { try { return JSON.parse(rec.getString("data") || "{}") } catch (_) { return {} } }
 function getDoc(col, key) {
@@ -48,7 +48,7 @@ function view(u, col, d) {
       case "houses": return u.houses.indexOf(d.id) >= 0 ? omit(d, ["rent", "landlord"]) : null;
       case "rates": return own ? omit(d, ["bill", "billOt"]) : null;
       case "templates": return d;
-      case "tasks": return d.projectId === u.pid ? d : null;
+      case "tasks": case "snags": return d.projectId === u.pid ? d : null;
       default: return null;
     }
   }
@@ -58,7 +58,7 @@ function view(u, col, d) {
       case "clients": return d.id === u.clientId ? d : null;
       case "projects": return inP(u, d.id) ? omit(d, BUDGET) : null;
       case "workers": return inP(u, d.projectId) ? pick(d, ["id", "first", "last", "position", "nat", "projectId", "status", "start", "kind"]) : null;
-      case "hours": case "diary": case "tasks": return inP(u, d.projectId) ? d : null;
+      case "hours": case "diary": case "tasks": case "snags": return inP(u, d.projectId) ? d : null;
       case "pdocs": return inP(u, d.projectId) && d.share ? d : null;
       case "rates": return !u.site && inP(u, d.projectId) ? omit(d, ["pay", "payOt"]) : null;
       case "invoices": return !u.site && d.clientId === u.clientId && d.status !== "draft" ? omit(d, ["history"]) : null;
@@ -94,12 +94,18 @@ function canWrite(u, col, old, nw) {
     if (col === "leave") return own && (!old || old.status === "requested") && (!nw || ["requested", "cancelled"].indexOf(nw.status) >= 0);
     if (col === "terms") return own && (!old || (old.status === "requested" && old.by === "worker")) && (!nw || (nw.by === "worker" && ["requested", "cancelled"].indexOf(nw.status) >= 0));
     if (col === "requests") return own && !!old && !!nw && ["submitted", "signed"].indexOf(nw.status) >= 0 && old.status !== "approved";
+    if (col === "snags") { const FX = ["status", "fixNote", "fixPhotos", "fixedBy", "fixedOn"]; return !!old && !!nw && old.projectId === u.pid && nw.projectId === u.pid && old.status === "open" && nw.status === "fixed" && canon(omit(old, FX)) === canon(omit(nw, FX)) }
     if (col === "tasks") return !!old && !!nw && old.projectId === u.pid && nw.projectId === u.pid && canon(omit(old, ["done", "log"])) === canon(omit(nw, ["done", "log"]));
     return false;
   }
   if (u.role === "client") {
     if (col === "hours") return !!old && !!nw && both.every(d => inP(u, d.projectId)) && old.workerId === nw.workerId && canon(omit(old, ["status", "approvedBy", "approvedAt", "note", "reason"])) === canon(omit(nw, ["status", "approvedBy", "approvedAt", "note", "reason"]));
     if (col === "diary") return both.every(d => inP(u, d.projectId));
+    if (col === "snags") {
+      if (!old) return !!nw && inP(u, nw.projectId) && nw.status === "open" && nw.raisedRole === "client" && !nw.fixedOn && !nw.closedOn && !(nw.fixPhotos || []).length;
+      const CL = ["status", "closedBy", "closedOn", "closedRole", "reopenNote", "reopened"];
+      return !!nw && inP(u, old.projectId) && nw.projectId === old.projectId && old.status === "fixed" && ["closed", "open"].indexOf(nw.status) >= 0 && canon(omit(old, CL)) === canon(omit(nw, CL));
+    }
     return false;
   }
   return false;

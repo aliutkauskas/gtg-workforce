@@ -37,6 +37,10 @@ routerAdd("PUT", "/api/gtg/doc/{col}/{key}", (e) => {
     ["esign", "signedVia", "signedFileUrl"].forEach((k) => { if (old && old[k] !== undefined) nw[k] = old[k]; else delete nw[k] });
     if (old && old.esign && old.esign.token && old.esign.status !== "failed" && nw.status === "signed" && old.status !== "signed") throw new ForbiddenError("This document is signed through Dokobit.");
   }
+  if (col === "projects") {
+    // Handover signatures are written by the server only (POST /api/gtg/handover/...).
+    ["handover", "finalSign", "hoSentOn", "finSentOn"].forEach((k) => { if (old && old[k] !== undefined) nw[k] = old[k]; else delete nw[k] });
+  }
   if (col === "variations") {
     // The client's answer and signature are written by the server only (POST /api/gtg/var/sign).
     ["clientSign", "clientNote", "sentOn", "sentBy"].forEach((k) => { if (old && old[k] !== undefined) nw[k] = old[k]; else delete nw[k] });
@@ -379,4 +383,21 @@ routerAdd("POST", "/api/gtg/var/sign/{id}", (e) => {
   const L = require(`${__hooks}/gtg_lib.js`); const u = L.me(e.auth);
   let ip = ""; try { ip = e.realIP() } catch (_) { }
   return e.json(200, require(`${__hooks}/gtg_var.js`).sign(u, e.request.pathValue("id"), e.requestInfo().body || {}, ip));
+}, $apis.requireAuth("users"));
+
+// ----- handover and defects period sign-off -----
+routerAdd("POST", "/api/gtg/handover/{pid}/request", (e) => {
+  const L = require(`${__hooks}/gtg_lib.js`); const u = L.me(e.auth);
+  if (["superadmin", "admin", "manager"].indexOf(u.role) < 0) throw new ForbiddenError("Staff only");
+  return e.json(200, require(`${__hooks}/gtg_ho.js`).request(u, e.request.pathValue("pid"), e.requestInfo().body || {}));
+}, $apis.requireAuth("users"));
+routerAdd("POST", "/api/gtg/handover/{pid}/paper", (e) => {
+  const L = require(`${__hooks}/gtg_lib.js`); const u = L.me(e.auth);
+  if (["superadmin", "admin", "manager"].indexOf(u.role) < 0) throw new ForbiddenError("Staff only");
+  return e.json(200, require(`${__hooks}/gtg_ho.js`).paper(u, e.request.pathValue("pid"), e.requestInfo().body || {}));
+}, $apis.requireAuth("users"));
+routerAdd("POST", "/api/gtg/handover/{pid}/sign", (e) => {
+  const L = require(`${__hooks}/gtg_lib.js`); const u = L.me(e.auth);
+  let ip = ""; try { ip = e.realIP() } catch (_) { }
+  return e.json(200, require(`${__hooks}/gtg_ho.js`).sign(u, e.request.pathValue("pid"), e.requestInfo().body || {}, ip));
 }, $apis.requireAuth("users"));
