@@ -125,10 +125,38 @@ function audit(u, act, workerId, what) {
 }
 function changedPersonal(old, nw) { return PERSONAL.filter(k => canon((old || {})[k] === undefined ? "" : old[k]) !== canon((nw || {})[k] === undefined ? "" : nw[k])) }
 
+// Site rules (projects.reqs): what a worker needs before being assigned (a1, valtti, fiTax, doc:<title>) or before the first shift (zko3, induction).
+const REQ_LBL = { a1: "A1 certificate", valtti: "Valtti card", fiTax: "Finnish tax number", zko3: "ZKO3 notification", induction: "Site induction" };
+function ltToday() { return new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10) }
+function reqMiss(w, p, when) {
+  const rq = (p && p.reqs) || []; if (!w || !rq.length) return [];
+  const t = ltToday(), cl = ((w.clear || {})[p.id]) || {}; let docs = null; const out = [];
+  rq.forEach((k) => {
+    k = String(k); let ok = true, at = "assign";
+    if (k === "a1") ok = !!w.a1No && !!w.a1Expiry && String(w.a1Expiry) >= t;
+    else if (k === "valtti") ok = !!w.valttiNo && !!w.valttiExpiry && String(w.valttiExpiry) >= t;
+    else if (k === "fiTax") ok = /^\d{12}$/.test(String(w.fiTaxNo || "").replace(/\s/g, ""));
+    else if (k === "zko3") { at = "start"; ok = !!cl.zko3 }
+    else if (k === "induction") { at = "start"; ok = !!cl.ind }
+    else if (k.indexOf("doc:") === 0) {
+      const ti = k.slice(4).trim().toLowerCase(); if (!docs) docs = listCol("docs").filter(d => d.workerId === w.id);
+      ok = docs.some(d => [d.title, d.type].some(x => String(x || "").trim().toLowerCase() === ti) && d.status === "approved" && (!d.expires || String(d.expires) >= t));
+    } else return;
+    if (!ok && at === when) out.push(REQ_LBL[k] || k.slice(4).trim());
+  });
+  return out;
+}
+// Labels of the rules a staff change would break by moving the worker onto a new project.
+function assignMiss(old, nw) {
+  if (!nw.projectId || nw.status === "inactive" || (old && old.projectId === nw.projectId)) return [];
+  const p = getDoc("projects", nw.projectId); if (!p) return [];
+  return reqMiss(nw, Object.assign(p.data, { id: nw.projectId }), "assign");
+}
+
 function broadcast(col, key, del) {
   const msg = new SubscriptionMessage({ name: "gtg", data: JSON.stringify({ col: col, key: key, del: !!del }) });
   const clients = $app.subscriptionsBroker().clients();
   for (let id in clients) { if (clients[id].hasSubscription("gtg")) clients[id].send(msg) }
 }
 
-module.exports = { STAFF, COLS, PERSONAL, parse, getDoc, listCol, me, view, canWrite, broadcast, omit, audit, changedPersonal };
+module.exports = { STAFF, COLS, PERSONAL, parse, getDoc, listCol, me, view, canWrite, broadcast, omit, audit, changedPersonal, reqMiss, assignMiss };

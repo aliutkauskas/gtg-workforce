@@ -46,6 +46,21 @@ routerAdd("PUT", "/api/gtg/doc/{col}/{key}", (e) => {
     ["clientSign", "clientNote", "sentOn", "sentBy"].forEach((k) => { if (old && old[k] !== undefined) nw[k] = old[k]; else delete nw[k] });
     if (old && old.clientSign && nw.status !== old.status) throw new ForbiddenError("The client has answered this variation. Add a new one instead.");
   }
+  let forced = [];
+  if (col === "workers") {
+    // Site rules: a worker can't be put on a project while an assignment rule is missing. Only the superadmin can override, and it is logged.
+    const ov = !!nw._override; delete nw._override;
+    const miss = L.assignMiss(old, nw);
+    if (miss.length) {
+      if (ov && u.role === "superadmin") forced = miss;
+      else throw new BadRequestError("This worker can't go to that site yet. Missing: " + miss.join(", ") + ".");
+    }
+  }
+  if (col === "clocks" && !old && u.role === "worker") {
+    const w = L.getDoc("workers", u.workerId), p = w && L.getDoc("projects", nw.projectId || w.data.projectId);
+    const miss = w && p ? L.reqMiss(Object.assign(w.data, { id: u.workerId }), Object.assign(p.data, { id: p.rec.getString("key") }), "start") : [];
+    if (miss.length) throw new BadRequestError("You can't clock in on this site yet. Missing: " + miss.join(", ") + ".");
+  }
   let rec = ex ? ex.rec : new Record($app.findCollectionByNameOrId("docs"));
   rec.set("col", col); rec.set("key", key); rec.set("data", L.omit(nw, ["id"]));
   $app.save(rec);
@@ -53,6 +68,7 @@ routerAdd("PUT", "/api/gtg/doc/{col}/{key}", (e) => {
   if (col === "workers") {
     if (!old) L.audit(u, "add", key, "Added worker");
     else { const ch = L.changedPersonal(old, nw); if (ch.length) L.audit(u, "change", key, "Changed " + ch.join(", ")) }
+    if (forced.length) L.audit(u, "change", key, "Assigned to " + ((L.getDoc("projects", nw.projectId) || { data: {} }).data.name || nw.projectId) + " despite missing: " + forced.join(", "));
   }
   return e.json(200, { ok: true });
 }, $apis.requireAuth("users"));
