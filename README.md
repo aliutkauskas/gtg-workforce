@@ -60,3 +60,7 @@ Then open http://localhost:8090/_/. The first time, create a panel account on th
 - `app/index.html` is the built page.
 - `web/shim.js` connects the app to this server.
 - `python3 build.py` builds `pb_public/index.html`.
+
+## Tests
+
+`node tests/payroll.cjs` (needs Playwright with Chromium) loads `app/index.html` with its sample data and checks the payroll calculator against reference cases (income tax, Sodra, employer Sodra with the Guarantee Fund, NPD, allowances, working days, the Austrian KV hourly figure), checks the sample payslips, and opens the main pages looking for script errors. CI runs it on every push to `main`, and the image is only built when it passes. The same reference cases show in the app on Money → Month-end → Payroll checks.
