@@ -162,17 +162,76 @@ function xdec(s) {
     .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
 }
 function attr(tag, name) { const m = new RegExp("(?:^|\\s)" + name + '="([^"]*)"').exec(tag); return m ? m[1] : "" }
-function tText(x) { let s = "", m; const re = /<t\b[^>]*>([\s\S]*?)<\/t>/g; x = String(x).replace(/<rPh\b[\s\S]*?<\/rPh>/g, ""); while ((m = re.exec(x))) s += m[1]; return xdec(s) }
 function colNo(ref) { let n = 0; for (let i = 0; i < ref.length; i++) { const c = ref.charCodeAt(i); if (c < 65 || c > 90) break; n = n * 26 + (c - 64) } return n }
+
+// The file is walked with indexOf, never with a lazy or backtracking pattern over the whole text. A crafted file
+// full of tags that are never closed kept one request busy for minutes with patterns; this way the work is linear.
+const isWs = (c) => c === " " || c === "\t" || c === "\n" || c === "\r";
+const rtrim = (l) => { let k = l.length; while (k > 0 && isWs(l.charAt(k - 1))) k--; return k < l.length ? l.slice(0, k) : l };
+// Every <tag ...>inner</tag> or <tag .../> in order: fn(attributes, inner, start, end). fn returning false stops.
+// It stops for good at the first tag that is never closed (no later one can be closed either).
+function eachTag(x, tag, fn, max) {
+  const open = "<" + tag, close = "</" + tag + ">", ol = open.length; let pos = 0, n = 0; max = max || 1e9;
+  while (n < max) {
+    const i = x.indexOf(open, pos); if (i < 0) break;
+    const c = x.charAt(i + ol);
+    if (!(c === ">" || c === "/" || isWs(c))) { pos = i + ol; continue }
+    const gt = x.indexOf(">", i + ol); if (gt < 0) break;
+    n++;
+    if (x.charAt(gt - 1) === "/") { pos = gt + 1; if (fn(x.slice(i + ol, Math.min(gt - 1, i + ol + 4000)), "", i, pos) === false) break; continue }
+    const e = x.indexOf(close, gt + 1); if (e < 0) break;
+    pos = e + close.length;
+    if (fn(x.slice(i + ol, Math.min(gt, i + ol + 4000)), x.slice(gt + 1, e), i, pos) === false) break;
+  }
+}
+function firstTag(x, tag) { let r = null; eachTag(x, tag, (a, inner) => { r = inner; return false }, 1); return r }
+function tText(x) {
+  x = String(x); const keep = []; let last = 0;
+  eachTag(x, "rPh", (a, inner, st, en) => { keep.push(x.slice(last, st)); last = en });
+  if (last) { keep.push(x.slice(last)); x = keep.join("") }
+  const out = []; eachTag(x, "t", (a, inner) => { out.push(inner) });
+  return xdec(out.join(""));
+}
+// Lines with the spaces at their ends taken off and no more than one empty line in a row.
+function tidyLines(s, cells) {
+  const out = []; let blank = 0;
+  String(s).slice(0, MAXTXT * 4).split("\n").forEach((l) => {
+    l = rtrim(l);
+    if (cells) { while (l.charAt(l.length - 1) === "|") l = rtrim(l.slice(0, -1)); l = l.replace(/ {2,}/g, " ") }
+    if (!l) { if (++blank > 1) return } else blank = 0;
+    out.push(l);
+  });
+  return out.join("\n").trim().slice(0, MAXTXT);
+}
+// Tags taken out of marked-up text. what(name, closing, selfClosed) gives the text a tag turns into.
+function untag(x, what, skip) {
+  const out = []; let size = 0, pos = 0, tags = 0; const lim = MAXTXT * 4;
+  const put = (s) => { if (s) { out.push(s); size += s.length } };
+  while (size < lim && tags < 1500000) {
+    const i = x.indexOf("<", pos); if (i < 0) { put(x.slice(pos, pos + lim)); break }
+    if (i > pos) put(x.slice(pos, Math.min(i, pos + lim)));
+    const g = x.indexOf(">", i + 1); if (g < 0) break;
+    tags++; pos = g + 1;
+    const closing = x.charAt(i + 1) === "/", s = i + (closing ? 2 : 1);
+    const nm = (/^[A-Za-z][A-Za-z0-9:]*/.exec(x.slice(s, Math.min(g, s + 12))) || [""])[0];
+    if (skip && !closing && skip[nm.toLowerCase()]) {          // script and style: everything up to the closing tag goes
+      const lo = x.slice(pos, pos + 400000).toLowerCase(), e = lo.indexOf("</" + nm.toLowerCase());
+      if (e < 0) break; const g2 = x.indexOf(">", pos + e); if (g2 < 0) break; pos = g2 + 1; put(" "); continue;
+    }
+    put(what(nm, closing, x.charAt(g - 1) === "/"));
+  }
+  return out.join("");
+}
+
 function xlsxText(z) {
   const ss = [], sx = z.read("xl/sharedStrings.xml", 4e6);
-  if (sx) { const re = /<si\b[^>]*>([\s\S]*?)<\/si>/g; let m; while ((m = re.exec(sx)) && ss.length < 50000) ss.push(tText(m[1])) }
+  if (sx) eachTag(sx, "si", (a, inner) => { ss.push(tText(inner)) }, 50000);
   const isDate = [], st = z.read("xl/styles.xml", 3e6);
   if (st) {
-    const custom = {}; let m; const nf = /<numFmt\b([^>]*)>/g;
-    while ((m = nf.exec(st))) { const code = xdec(attr(m[1], "formatCode")).replace(/"[^"]*"|\[[^\]]*\]|\\./g, ""); if (/[dy]/i.test(code) || /m{3,}/i.test(code)) custom[attr(m[1], "numFmtId")] = 1 }
-    const cx = /<cellXfs\b[^>]*>([\s\S]*?)<\/cellXfs>/.exec(st);
-    if (cx) { const xf = /<xf\b([^>]*)>/g; while ((m = xf.exec(cx[1]))) { const id = +attr(m[1], "numFmtId"); isDate.push((id >= 14 && id <= 22) || (id >= 45 && id <= 47) || !!custom[id]) } }
+    const custom = {};
+    eachTag(st, "numFmt", (a) => { const code = xdec(attr(a, "formatCode")).replace(/"[^"]*"|\[[^\]]*\]|\\./g, ""); if (/[dy]/i.test(code) || /m{3,}/i.test(code)) custom[attr(a, "numFmtId")] = 1 }, 5000);
+    const cx = firstTag(st, "cellXfs");
+    if (cx) eachTag(cx, "xf", (a) => { const id = +attr(a, "numFmtId"); isDate.push((id >= 14 && id <= 22) || (id >= 45 && id <= 47) || !!custom[id]) }, 20000);
   }
   const sheets = z.names.filter((x) => /^xl\/worksheets\/sheet\d+\.xml$/.test(x)).sort((a, b) => (+a.replace(/\D/g, "")) - (+b.replace(/\D/g, ""))).slice(0, 4);
   const out = []; let size = 0;
@@ -180,37 +239,43 @@ function xlsxText(z) {
     if (size > MAXTXT) return;
     const x = z.read(nm, 6e6); if (!x) return;
     if (sheets.length > 1) out.push("--- sheet " + (si + 1) + " ---");
-    const rre = /<row\b[^>]*>([\s\S]*?)<\/row>/g; let rm, rows = 0;
-    while ((rm = rre.exec(x)) && rows < 600 && size < MAXTXT) {
-      const cells = []; const cre = /<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g; let cm;
-      while ((cm = cre.exec(rm[1]))) {
-        const a = cm[1], body = cm[2] || "", t = attr(a, "t"), col = Math.min(60, colNo(attr(a, "r")) || cells.length + 1);
-        let v = ""; const vm = /<v\b[^>]*>([\s\S]*?)<\/v>/.exec(body);
-        if (t === "s") v = vm ? (ss[+vm[1]] || "") : "";
+    let rows = 0;
+    eachTag(x, "row", (ra, row) => {
+      const cells = [];
+      eachTag(row, "c", (a, body) => {
+        const t = attr(a, "t"), col = Math.min(60, colNo(attr(a, "r")) || cells.length + 1);
+        let v = ""; const vm = t === "inlineStr" ? null : firstTag(body, "v");
+        if (t === "s") v = vm != null ? (ss[+vm] || "") : "";
         else if (t === "inlineStr") v = tText(body);
-        else if (vm) {
-          v = xdec(vm[1]);
+        else if (vm != null) {
+          v = xdec(vm.slice(0, 2000));
           if (!t || t === "n") { const num = +v; if (isDate[+attr(a, "s")] && num > 20000 && num < 80000) v = new Date(Date.UTC(1899, 11, 30) + Math.round(num) * 86400000).toISOString().slice(0, 10); else if (isFinite(num) && /\.\d{5,}/.test(v)) v = String(Math.round(num * 10000) / 10000) }
         }
-        v = String(v).replace(/\s+/g, " ").trim(); if (!v) continue;
+        v = String(v).slice(0, 2000).replace(/\s+/g, " ").trim(); if (!v) return;
         while (cells.length < col - 1) cells.push("");
         cells[col - 1] = v;
-      }
-      if (!cells.some(Boolean)) continue;
+      }, 3000);
+      if (!cells.some(Boolean)) return;
       const line = cells.join(" | "); out.push(line); size += line.length + 1; rows++;
-    }
+      if (rows >= 600 || size >= MAXTXT) return false;
+    }, 200000);
   });
   return out.join("\n").slice(0, MAXTXT);
 }
 function docxText(z) {
-  let x = z.read("word/document.xml", 8e6) || "";
-  x = x.replace(/<w:tc\b[\s\S]*?<\/w:tc>/g, (m) => m.replace(/<\/w:p>/g, " ") + " | ").replace(/<\/w:tr>/g, "\n");
-  return xdec(x.replace(/<\/w:p>/g, "\n").replace(/<w:tab\b[^>]*\/>/g, "\t").replace(/<w:br\b[^>]*\/>/g, "\n").replace(/<[^>]+>/g, "")).replace(/[ \t]+\n/g, "\n").replace(/( \| )+\n/g, "\n").replace(/ {2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, MAXTXT);
+  const x = z.read("word/document.xml", 8e6) || ""; let tc = 0;
+  const raw = untag(x, (nm, closing, self) => {
+    if (closing) { if (nm === "w:p") return tc > 0 ? " " : "\n"; if (nm === "w:tc") { if (tc > 0) tc--; return " | " } if (nm === "w:tr") return "\n"; return "" }
+    if (nm === "w:tc") { if (!self) tc++; return "" }
+    if (nm === "w:tab" && self) return "\t"; if (nm === "w:br" && self) return "\n"; return "";
+  });
+  return tidyLines(xdec(raw), true);
 }
+const HTML_NL = { p: 1, div: 1, tr: 1, li: 1, h1: 1, h2: 1, h3: 1, h4: 1, h5: 1, h6: 1 };
 function plainText(u) {
   let s = utf8(u, u.length > 2 && u[0] === 0xef && u[1] === 0xbb && u[2] === 0xbf ? 3 : 0, Math.min(u.length, 400000));
-  if (/<\s*(html|body|table|div|p|td)\b/i.test(s)) s = xdec(s.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, " ").replace(/<\/(p|div|tr|h\d|li)>|<br\s*\/?>/gi, "\n").replace(/<\/t[dh]>/gi, " | ").replace(/<[^>]+>/g, ""));
-  return s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, " ").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, MAXTXT);
+  if (/<\s*(html|body|table|div|p|td)\b/i.test(s.slice(0, 200000))) s = xdec(untag(s, (nm, closing) => { nm = nm.toLowerCase(); if (nm === "br") return "\n"; if (!closing) return ""; if (HTML_NL[nm]) return "\n"; if (nm === "td" || nm === "th") return " | "; return "" }, { script: 1, style: 1 }));
+  return tidyLines(s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, " "));
 }
 
 // What kind of file is this (by its first bytes, never by its name), and the content block Claude gets for it.
@@ -505,4 +570,4 @@ function config(auth, b) {
   cfgSave(cur, d); return status();
 }
 
-module.exports = { API, MODEL, READERS, CATS, KINDS, status, config, read, extract, tidyFlight, tidyDoc, okTime, cfgGet, cfgSave, keyOk, b64, u8, utf8, inflate, unzip, xlsxText, docxText, plainText, blockFor, tidy, money, okDay, clean, parseAnswer, SCHEMA, system };
+module.exports = { API, MODEL, READERS, CATS, KINDS, status, config, read, extract, tidyFlight, tidyDoc, okTime, cfgGet, cfgSave, keyOk, b64, u8, utf8, inflate, unzip, xlsxText, docxText, plainText, eachTag, untag, tidyLines, blockFor, tidy, money, okDay, clean, parseAnswer, SCHEMA, system };
