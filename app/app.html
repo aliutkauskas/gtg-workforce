@@ -85,7 +85,7 @@ td small{display:block;color:var(--mute);font-size:12.5px}
 .warn{font-size:12px;font-weight:600;display:block}.warn.a,.warn.r{background:none}.hb small{display:block}
 .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .link{all:unset;cursor:pointer;font-weight:600}.link:hover{color:var(--acc)}
-.list{display:flex;flex-direction:column}.list>div{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line)}.list>div:last-child{border:0}.attmore{margin-top:10px}
+.list{display:flex;flex-direction:column}.list>div{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line)}.list>div:last-child{border:0}.attmore{margin-top:10px}.obc{margin:14px 0}.obc h2{display:flex;align-items:center;gap:8px}.obc h2 svg{width:18px;height:18px}.obsteps{margin:8px 0 10px;padding-left:20px;line-height:1.7;font-size:13.5px}.obsteps code{font-size:12px;background:var(--soft,#f1f4f8);padding:1px 5px;border-radius:5px;word-break:break-all}
 .list .t{font-weight:600;font-size:14px}.list small{color:var(--mute);display:block;font-size:12.5px}
 .li{display:flex;gap:12px;align-items:center}.li .ib{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none}
 .track{height:8px;background:var(--nb);border-radius:6px;overflow:hidden}.track i{display:block;height:100%;background:linear-gradient(90deg,#38bdf8,var(--acc));border-radius:6px}
@@ -1752,21 +1752,48 @@ function bkUnapply(l){if(l.mt==='invoices'){const i=by('invoices',l.mid);if(i){c
  if(l.mt==='payslips'){const p=by('payslips',l.mid);if(p)put('payslips',{...p,status:'unpaid',paidOn:''})}
  if(l.mt==='costs'){const c=by('costs',l.mid);if(c)put('costs',{...c,status:'unpaid',paidOn:''})}
  if(l.mt==='flights'){const f=by('flights',l.mid);if(f)put('flights',{...f,paid:false,paidOn:''})}}
-async function bkImport(file){const txt=await file.text();const isX=/^\s*(<\?xml|<Document)/.test(txt)||/\.xml$/i.test(file.name);const r=isX?parseCamt(txt):parseBankCsv(txt);
- const ex=new Set(D.bank.map(x=>x.id));const used=new Set(D.bank.filter(x=>x.mt).map(x=>x.mt+':'+x.mid));const out=[];let mt=0,cat=0,dup=0;
- r.lines.forEach(l=>{const id='bk-'+bkHash([l.acct,l.date,l.amount,l.ref,l.e2e,l.text,l.name].join('|'));if(ex.has(id)){dup++;return}ex.add(id);const m=bkMatch(l,used)||{};
-  const x={id,...l,src:isX?'camt':'csv',file:file.name,importedAt:today,status:m.mid?'matched':m.cat?'done':'review',mt:m.mt||'',mid:m.mid||'',lbl:m.lbl||'',cat:m.cat||(m.mt==='payslips'?'salary':m.mt==='flights'?'flights':m.mt==='costs'?'':m.mt==='invoices'?'income':''),auto:m.mid||m.cat?1:0};
+async function bkImport(file){const txt=await file.text();const isX=/^\s*(<\?xml|<Document)/.test(txt)||/\.xml$/i.test(file.name);const r=isX?parseCamt(txt):parseBankCsv(txt);return bkLines(r,isX?'camt':'csv',file.name)}
+async function bkLines(r,src,fname){
+ const ex=new Set(D.bank.map(x=>x.id));const other=new Set(D.bank.filter(x=>x.src!==src&&x.src!=='cash').map(x=>[x.acct,x.date,r2(x.amount),nrm(x.name)].join('|')));const used=new Set(D.bank.filter(x=>x.mt).map(x=>x.mt+':'+x.mid));const out=[];let mt=0,cat=0,dup=0;
+ r.lines.forEach(l=>{const id='bk-'+bkHash([l.acct,l.date,l.amount,l.ref,l.e2e,l.text,l.name].join('|'));if(ex.has(id)||other.has([l.acct,l.date,r2(l.amount),nrm(l.name)].join('|'))){dup++;return}ex.add(id);const m=bkMatch(l,used)||{};
+  const x={id,...l,src,file:fname,importedAt:today,status:m.mid?'matched':m.cat?'done':'review',mt:m.mt||'',mid:m.mid||'',lbl:m.lbl||'',cat:m.cat||(m.mt==='payslips'?'salary':m.mt==='flights'?'flights':m.mt==='costs'?'':m.mt==='invoices'?'income':''),auto:m.mid||m.cat?1:0};
   if(m.mid){used.add(m.mt+':'+m.mid);bkApply(l,m);mt++}else if(m.cat)cat++;out.push(x)});
  await putMany('bank',out);if(r.bal.length){const s0=by('settings','bankBal')||{id:'bankBal'};const last={};r.bal.forEach(b=>{if(b.type==='CLBD'||b.type==='CLAV'||!last[b.acct])last[b.acct]=b});put('settings',{...s0,id:'bankBal',bal:{...(s0.bal||{}),...last}})}
  return {n:out.length,mt,cat,dup,rev:out.length-mt-cat}}
+// ---------- automatic Luminor feed (open banking through Enable Banking, server version only) ----------
+let OBS=null,OBT=0,OBAUTO=false;const obSrv=()=>!!(window.GTG_SERVER&&mode!=='preview');
+async function obLoad(force){if(!obSrv())return;if(!force&&OBS&&Date.now()-OBT<60000)return;try{OBS=await GTG_SERVER.api('/api/gtg/ob');OBT=Date.now()}catch(er){OBS={err:er&&er.message||'error'};OBT=Date.now()}
+ if(document.querySelector('.obc'))render();if(OBS&&OBS.connected&&!OBAUTO&&(!OBS.lastSync||Date.now()-Date.parse(OBS.lastSync)>6*3600e3)){OBAUTO=true;obSync(true)}}
+async function obSync(quiet){if(!obSrv())return;if(!quiet)toast('Fetching from Luminor…');try{const r=await GTG_SERVER.api('/api/gtg/ob/sync',{method:'POST',json:{}});const x=await bkLines(r,'feed','Luminor feed');OBS=null;obLoad(true);
+  if(!quiet||x.n)toast(x.n?`${pl(x.n,'new payment','new payments')} from Luminor · ${x.mt} matched${x.rev?' · '+x.rev+' to review':''}`:'Nothing new from Luminor')}catch(er){if(!quiet)toast(er&&er.message||'The bank feed failed');OBS=null;obLoad(true)}}
+function obCard(){const ed=perm('payslips.manage')||S.role==='superadmin'||S.role==='accountant';if(!ed)return '';const own=S.role==='superadmin';
+ if(!obSrv())return `<div class="card obc"><div class="ch"><h2>${ic('coins')}Automatic feed from Luminor</h2><span class="pill">Server version</span></div><p class="note">On app.gtglobaleng.com you can connect the Luminor account once with Smart-ID. New payments then arrive by themselves and are matched like an imported statement. It uses Enable Banking, a licensed open banking provider, with read-only access that you renew every 180 days.</p></div>`;
+ if(!OBS){obLoad();return `<div class="card obc"><p class="note">Checking the bank connection…</p></div>`}
+ if(OBS.err)return `<div class="card obc"><p class="note">The bank connection can't be checked: ${e(OBS.err)}</p></div>`;
+ const soon=OBS.validUntil&&Date.parse(OBS.validUntil)-Date.now()<14*86400e3;
+ if(!OBS.configured)return `<div class="card obc"><div class="ch"><h2>${ic('coins')}Automatic feed from Luminor</h2><span class="pill a">Not set up</span></div>
+  <ol class="obsteps"><li>Sign up at <a href="https://enablebanking.com" target="_blank" rel="noopener">enablebanking.com</a> with the company email and open the Control Panel.</li><li>Add an application: environment Production, redirect URL <code>${e(location.origin)}/api/gtg/ob/callback</code>. Keep "Generate in the browser" and save the .pem file it downloads.</li><li>${own?'Press Set up below, paste the application ID and choose the .pem file.':'Ask the owner to finish the set-up here.'}</li><li>Press Connect and confirm with Smart-ID in Luminor.</li></ol>
+  <p class="note">Linking your own company accounts is free on Enable Banking. Access is read-only: nobody can make payments through it.</p>${own?`<div class="acts" style="justify-content:flex-start"><button class="pri" data-a="obSetup">Set up</button></div>`:''}</div>`;
+ if(!OBS.connected)return `<div class="card obc"><div class="ch"><h2>${ic('coins')}Automatic feed from Luminor</h2><span class="pill a">${OBS.lastError?'Needs reconnecting':'Not connected'}</span></div><p class="note">${OBS.lastError?e(OBS.lastError)+' ':''}Press Connect, then confirm in Luminor with Smart-ID or Mobile-ID. You come back here when it's done.</p>
+  <div class="acts" style="justify-content:flex-start">${S.role!=='accountant'?`<button class="pri" data-a="obConnect">Connect Luminor</button>`:''}${own?`<button data-a="obSetup">Change set-up</button>`:''}</div></div>`;
+ return `<div class="card obc"><div class="ch"><h2>${ic('coins')}Automatic feed from Luminor</h2><span class="pill ${soon?'a':'g'}">${soon?'Renew soon':'Connected'}</span></div>
+ <p class="note">${OBS.accounts.map(a=>`<b>${e(a.iban)}</b>${a.name?' · '+e(a.name):''}`).join('<br>')}<br>${OBS.lastSync?'Last fetched '+fd(OBS.lastSync.slice(0,10))+' '+OBS.lastSync.slice(11,16)+' UTC':'Not fetched yet'} · access valid until ${fd(String(OBS.validUntil).slice(0,10))}. New payments are fetched when you open this page.</p>
+ ${OBS.lastError?`<p class="warn r">${e(OBS.lastError)}</p>`:''}<div class="acts" style="justify-content:flex-start"><button class="pri" data-a="obSync">Fetch now</button>${soon&&S.role!=='accountant'?`<button data-a="obConnect">Renew with Smart-ID</button>`:''}${own?`<button data-a="obOff">Disconnect</button>`:''}</div></div>`}
+function obSetup(){form('Automatic feed · set-up',[{k:'appId',l:'Enable Banking application ID',req:1,full:1},{k:'pem',t:'file',accept:'.pem,.key,.txt',l:'Private key file (.pem) from Enable Banking',full:1},{k:'paste',t:'textarea',l:'Or paste the private key',full:1,rows:3}],{appId:(OBS&&OBS.appId)||''},async o=>{
+  let key=String(o.paste||'').trim();if(!key&&o.pem&&o.pem.text)key=(await o.pem.text()).trim();
+  if(!key&&!(OBS&&OBS.configured)){toast('Choose the .pem file or paste the key');return false}
+  try{OBS=await GTG_SERVER.api('/api/gtg/ob/config',{method:'POST',json:{appId:o.appId,...(key?{key}:{})}});OBT=Date.now();toast('Saved. The key stays on the server.');render()}catch(er){toast(er&&er.message||'Could not save');return false}},'',0,'Save')}
+function obLanding(){const q=new URLSearchParams(location.hash.split('?')[1]||'');const r=q.get('ob');history.replaceState(null,'',location.pathname+location.search+'#bank');OBS=null;
+ setTimeout(()=>toast(r==='ok'?`Luminor connected · ${pl(+q.get('n')||0,'account','accounts')}`:r==='no'?'The connection was cancelled in the bank':'The connection failed. Try again.'),300)}
 P.bank=()=>{const L=[...D.bank].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);const f=F.bk||'review';const ed=perm('payslips.manage')||S.role==='superadmin'||S.role==='accountant';
  const sh=L.filter(x=>f==='all'?true:f==='review'?x.status==='review':x.status!=='review');const rev=L.filter(x=>x.status==='review').length;
  const bal=Object.values((by('settings','bankBal')||{}).bal||{});const m0=thisMonth;const mi=L.filter(x=>x.date.startsWith(m0));
 
  const what=x=>x.mid?`<b>${e(x.lbl)}</b><small>${x.auto?'Matched automatically':'Matched by hand'}</small>`:x.cat?`<b>${e(bcatL(x.cat))}</b><small>${x.lbl?e(x.lbl)+' · ':''}${x.rule?'Remembered for this payee':x.auto?'Recognised automatically':'Chosen by hand'}${x.receiptUrl?' · receipt attached':''}</small>`:'<span class="pill a">To review</span>';
  const rows=sh.map(x=>`<tr><td>${fd(x.date)}${x.src==='cash'?'<small>Cash</small>':''}</td><td><b>${e(x.name||'—')}</b><small>${e((x.text||'').slice(0,90))}</small></td><td class="num"><b class="${x.amount>0?'pos':''}">${x.amount>0?'+':'−'}${eur(Math.abs(x.amount))}</b></td><td>${what(x)}</td><td><div class="acts">${ed?(x.mid||x.status==='done'?`<button class="sm" data-a="bkUndo" data-id="${e(x.id)}">Undo</button>`:`<button class="sm pri" data-a="bkCat" data-id="${e(x.id)}">Categorise</button><button class="sm" data-a="bkLink" data-id="${e(x.id)}">Match</button>`):''}${x.receiptUrl?`<a class="btn sm" href="${e(x.receiptUrl)}" target="_blank" rel="noopener">${ic('file')}Receipt</a>`:''}</div></td></tr>`);
- return head('Bank',`Import your Luminor statement and the app marks invoices, payslips, bills and flights as paid. ${rev?rev+' payments to review':'Nothing to review'}`,ed?`<button data-a="bkCash">${ic('plus')}Add cash item</button><button data-a="bkCsv">${ic('down')}Export (CSV)</button><button class="pri" data-a="bkImp">${ic('up')}Import statement</button>`:'')+
+ return head('Bank',`Import your Luminor statement and the app marks invoices, payslips, bills and flights as paid. ${rev?pl(rev,'payment','payments')+' to review':'Nothing to review'}`,ed?`<button data-a="bkCash">${ic('plus')}Add cash item</button><button data-a="bkCsv">${ic('down')}Export (CSV)</button><button class="pri" data-a="bkImp">${ic('up')}Import statement</button>`:'')+
  `<div class="grid k4">${kpi('Balance',bal.length?eur(sum(bal,b=>b.amount)):'—',bal.length?'on '+fd(bal.map(b=>b.date).sort().pop()):'from the last statement',0,'coins')}${kpi('Money in',eur(sum(mi.filter(x=>x.amount>0),x=>x.amount)),fm(m0),0,'down')}${kpi('Money out',eur(-sum(mi.filter(x=>x.amount<0),x=>x.amount)),fm(m0),0,'up')}${kpi('To review',String(rev),rev?'choose a category or match':'all sorted',rev>0,'check')}</div>`+
+ obCard()+
  `<div class="tabs" role="tablist">${[['review','To review'],['done','Sorted'],['all','All']].map(([k,l])=>`<button role="tab" aria-selected="${f===k}" class="${f===k?'on':''}" data-a="bkF" data-f="${k}">${l}</button>`).join('')}</div>`+
  (L.length?tbl(['Date','Paid to or from','#Amount','What it is',''],rows,'stack',f==='review'?'Nothing to review. Every payment is matched or has a category.':'Nothing here yet'):`<div class="card empty-c"><span class="ib">${ic('coins')}</span><h3>No bank statement yet</h3><p class="note">In Luminor internet bank, open Accounts, then Account statement, choose the dates and download it as ISO 20022 XML (camt.053). A CSV export works too. Then import it here.</p>${ed?`<button class="pri" data-a="bkImp">${ic('up')}Import statement</button>`:''}</div>`)+
  `<p class="note" style="margin-top:10px">Payments are matched by amount together with the invoice number, the IBAN or the name. Anything unclear waits here for you. When you categorise a payee once, the app remembers it next time.</p>`};
@@ -1855,7 +1882,7 @@ P.rates=()=>{
 let raf=0;const schedule=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;render()})};
 function render(){
  const app=$('#app');const ae=document.activeElement;const fid=ae&&ae.id,sel=ae&&ae.selectionStart;
- LANG=curLang();document.documentElement.lang=LANG;applyBrand();if(!S){app.innerHTML=login();i18nWalk(app);return}
+ LANG=curLang();document.documentElement.lang=LANG;applyBrand();if(!S){app.innerHTML=login();i18nWalk(app);return}if(/^#bank\?/.test(location.hash))obLanding();
  const pg=page();const nav=navFor();
  const who=S.role==='client'?(CU()?CU().name:cname(S.id)):S.role==='worker'?wname(S.id):((window.GTG_ME&&GTG_ME.name)||({superadmin:'Alan',admin:'Rasa Vaitkienė',manager:'Laura Stankevičienė',accountant:'Vaida Jankauskienė'})[S.role]);
  const cnt={leave:perm('leave.manage')&&S.role!=='worker'?lvTodo().length:0,hours:!perm('hours.approve')?0:pendWeeks().length,docs:S.role==='worker'?D.requests.filter(q=>q.workerId===S.id&&['open','rejected'].includes(q.status)).length:perm('docs.review')?D.docs.filter(d=>d.status==='pending').length+D.requests.filter(q=>q.status==='submitted').length:0};cnt.ops=cnt.leave;cnt.sodra=S.role!=='worker'&&S.role!=='client'?D.terms.filter(t=>t.status==='requested').length+sdList().filter(x=>x.state!=='submitted').length:0;
@@ -2402,6 +2429,9 @@ function viewPayslip(p){if(!p)return;const pm=perm('payslips.manage');
 const A={
  mMore:()=>mMore(),
  reqEdit:d=>reqForm(by('projects',d.id)),
+ obSetup:()=>obSetup(),obSync:()=>obSync(false),
+ obConnect:async()=>{toast('Opening Luminor…');try{const r=await GTG_SERVER.api('/api/gtg/ob/connect',{method:'POST',json:{}});location.href=r.url}catch(er){toast(er&&er.message||'Could not start the connection')}},
+ obOff:async()=>{try{OBS=await GTG_SERVER.api('/api/gtg/ob/disconnect',{method:'POST',json:{}});OBT=Date.now();toast('Luminor disconnected');render()}catch(er){toast(er&&er.message||'error')}},
  atOpen:d=>atModal(d.id),
  atKv:()=>kvForm(),
  atBack:()=>{const a=AT_DOC;a&&atModal(a.pid)},

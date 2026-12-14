@@ -417,3 +417,53 @@ routerAdd("POST", "/api/gtg/handover/{pid}/sign", (e) => {
   let ip = ""; try { ip = e.realIP() } catch (_) { }
   return e.json(200, require(`${__hooks}/gtg_ho.js`).sign(u, e.request.pathValue("pid"), e.requestInfo().body || {}, ip));
 }, $apis.requireAuth("users"));
+
+// ----- Luminor bank feed through Enable Banking (open banking, account information only) -----
+routerAdd("GET", "/api/gtg/ob", (e) => {
+  if (["superadmin", "admin", "accountant"].indexOf(e.auth.getString("role")) < 0) throw new ForbiddenError("Admin or accountant only");
+  return e.json(200, require(`${__hooks}/gtg_ob.js`).status());
+}, $apis.requireAuth("users"));
+routerAdd("POST", "/api/gtg/ob/config", (e) => {
+  if (e.auth.getString("role") !== "superadmin") throw new ForbiddenError("Super admin only");
+  const X = require(`${__hooks}/gtg_ob.js`); const b = e.requestInfo().body || {}; const cur = X.cfgGet(); const d = Object.assign({}, cur.data);
+  if (b.clear) { X.cfgSave(cur, {}); return e.json(200, X.status()) }
+  if (b.appId !== undefined) { const v = String(b.appId || "").trim(); if (v && !/^[A-Za-z0-9-]{8,64}$/.test(v)) throw new BadRequestError("The application ID looks wrong. Copy it from the Enable Banking control panel."); d.appId = v }
+  if (b.key) {
+    const k = String(b.key).trim();
+    if (!/-----BEGIN (RSA )?PRIVATE KEY-----/.test(k)) throw new BadRequestError("Paste or upload the private key file (.pem) that Enable Banking gave you.");
+    try { const key = X.parseKey(k); X.signRS256("test", key) } catch (x) { throw new BadRequestError("The private key can't be read: " + String(x && x.message || x)) }
+    d.key = k;
+  }
+  ["aspsp", "country", "psu"].forEach(f => { if (b[f]) d[f] = String(b[f]).trim().slice(0, 60) });
+  d.updated = new Date().toISOString(); d.updatedBy = e.auth.getString("name") || e.auth.getString("email");
+  X.cfgSave(cur, d);
+  return e.json(200, X.status());
+}, $apis.requireAuth("users"));
+routerAdd("POST", "/api/gtg/ob/connect", (e) => {
+  if (["superadmin", "admin"].indexOf(e.auth.getString("role")) < 0) throw new ForbiddenError("Admin only");
+  const host = String(e.request.host || ""); const local = /^(127\.0\.0\.1|localhost)(:\d+)?$/.test(host);
+  const X = require(`${__hooks}/gtg_ob.js`);
+  try { return e.json(200, X.start((local ? "http://" : "https://") + host + "/api/gtg/ob/callback")) }
+  catch (x) { if (x instanceof BadRequestError || x instanceof ForbiddenError) throw x; throw new BadRequestError("Enable Banking: " + String(x && x.message || x)) }
+}, $apis.requireAuth("users"));
+routerAdd("GET", "/api/gtg/ob/callback", (e) => {
+  const q = e.request.url.query(); const X = require(`${__hooks}/gtg_ob.js`);
+  if (q.get("error")) return e.redirect(302, "/#bank?ob=no");
+  try { const n = X.finish(String(q.get("code") || ""), String(q.get("state") || "")); return e.redirect(302, "/#bank?ob=ok&n=" + n) }
+  catch (x) { console.log("ob callback", String(x && x.message || x)); return e.redirect(302, "/#bank?ob=err") }
+});
+routerAdd("POST", "/api/gtg/ob/sync", (e) => {
+  if (["superadmin", "admin", "accountant"].indexOf(e.auth.getString("role")) < 0) throw new ForbiddenError("Admin or accountant only");
+  const X = require(`${__hooks}/gtg_ob.js`); const b = e.requestInfo().body || {}; const c = X.cfgGet().data;
+  const day = 86400000; const min = new Date(Date.now() - 89 * day).toISOString().slice(0, 10);
+  let from = /^\d{4}-\d{2}-\d{2}$/.test(String(b.from || "")) ? String(b.from) : c.lastSync ? new Date(Date.parse(c.lastSync) - 5 * day).toISOString().slice(0, 10) : min;
+  if (from < min) from = min;
+  try { const r = X.fetchLines(from); return e.json(200, Object.assign({ from }, r)) }
+  catch (x) { if (x instanceof BadRequestError) throw x; throw new BadRequestError(String(x && x.message || x)) }
+}, $apis.requireAuth("users"));
+routerAdd("POST", "/api/gtg/ob/disconnect", (e) => {
+  if (e.auth.getString("role") !== "superadmin") throw new ForbiddenError("Super admin only");
+  const X = require(`${__hooks}/gtg_ob.js`); const cur = X.cfgGet(); const d = Object.assign({}, cur.data);
+  d.session = ""; d.validUntil = ""; d.accounts = []; X.cfgSave(cur, d);
+  return e.json(200, X.status());
+}, $apis.requireAuth("users"));
