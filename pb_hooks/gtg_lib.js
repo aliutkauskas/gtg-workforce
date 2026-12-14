@@ -2,7 +2,7 @@
 // Every document lives in the "docs" collection as {col, key, data}.
 const STAFF = ["superadmin", "admin", "manager", "accountant"];
 const BUDGET = ["contractValue", "targetMargin", "bWages", "bCars", "bHousing", "bFlights", "bOther", "sections", "retDue1", "retDue2", "retPaid"];
-const COLS = ["settings","clients","projects","workers","hours","cars","houses","stays","flights","docs","invoices","costs","payslips","rates","templates","requests","cusers","tools","diary","clocks","tasks","pdocs","leave","variations","pos","terms","sdn","bank","audit","dsr","pack","journal","assets","quotes","snags","issues","jobs"];
+const COLS = ["settings","clients","projects","workers","hours","cars","houses","stays","flights","docs","invoices","costs","payslips","rates","templates","requests","cusers","tools","diary","clocks","tasks","pdocs","leave","variations","pos","terms","sdn","bank","audit","dsr","pack","journal","assets","quotes","snags","issues","jobs","bills"];
 
 function parse(rec) { try { return JSON.parse(rec.getString("data") || "{}") } catch (_) { return {} } }
 function getDoc(col, key) {
@@ -45,7 +45,7 @@ const inP = (u, pid) => u.P.indexOf(pid) >= 0;
 // HR (the manager login) works with clients, projects and people, but never sees client finances (Alan, 14 Dec):
 // no rates we charge, invoices, quotes, contract values or budgets. Money they see: housing, travel and worker expenses.
 const HR_HIDE = { projects: ["rate", "otRate", "contractValue", "targetMargin", "bWages", "bCars", "bHousing", "bFlights", "bOther", "retDue1", "retDue2", "retPaid", "retention"], rates: ["bill", "billOt"] };
-const HR_NONE = ["invoices", "quotes", "variations", "pos", "bank", "journal", "assets"];
+const HR_NONE = ["invoices", "quotes", "variations", "pos", "bank", "journal", "assets", "bills"];
 const HR_COSTS = ["Cars", "Flights", "Housing"];
 function hrCost(d) { return HR_COSTS.indexOf(d.category) >= 0 || !!d.workerId }
 function hrView(col, d) {
@@ -172,7 +172,7 @@ function canWrite(u, col, old, nw) {
 
 // Field checks for every write, whoever sends it: dates must be dates, numbers must be numbers in range,
 // no HTML or script in text, and no oversized fields.
-const DATES = {"jobs":["end","created"],"issues":["raisedOn"],"quotes":["date","validUntil","start","end","wonOn","sentOn","lostOn"],"snags":["raisedOn","due","fixedOn","closedOn"],"assets":["inUse"],"terms":["lastDay","created"],"variations":["date","approvedOn","sentOn"],"pos":["date","due"],"leave":["from","to","created","decidedAt"],"tasks":["start","end"],"pdocs":["date"],"tools":["serviceDue","issuedOn"],"diary":["date"],"requests":["due","created","submitted","expires","signedAt","cStart","cEnd"],"rates":["updated"],"clients":["contractStart","contractEnd"],"projects":["start","end","retDue1","retDue2"],"workers":["start","a1Expiry","dob","passportExpiry","valttiExpiry","permitExpiry","sodra1At"],"cars":["insurance","inspection"],"stays":["checkIn","checkOut"],"flights":["date","ticketAt"],"docs":["expires","uploaded"],"hours":["date"],"invoices":["issued","due","certOn"],"payslips":["paidOn","issued"],"costs":["date","due"]};
+const DATES = {"bills":["at","read"],"jobs":["end","created"],"issues":["raisedOn"],"quotes":["date","validUntil","start","end","wonOn","sentOn","lostOn"],"snags":["raisedOn","due","fixedOn","closedOn"],"assets":["inUse"],"terms":["lastDay","created"],"variations":["date","approvedOn","sentOn"],"pos":["date","due"],"leave":["from","to","created","decidedAt"],"tasks":["start","end"],"pdocs":["date"],"tools":["serviceDue","issuedOn"],"diary":["date"],"requests":["due","created","submitted","expires","signedAt","cStart","cEnd"],"rates":["updated"],"clients":["contractStart","contractEnd"],"projects":["start","end","retDue1","retDue2"],"workers":["start","a1Expiry","dob","passportExpiry","valttiExpiry","permitExpiry","sodra1At"],"cars":["insurance","inspection"],"stays":["checkIn","checkOut"],"flights":["date","ticketAt"],"docs":["expires","uploaded"],"hours":["date"],"invoices":["issued","due","certOn"],"payslips":["paidOn","issued"],"costs":["date","due"]};
 const MONTHS = {"invoices":["period"],"payslips":["period"]};
 const NUMS = {"hours":{"hours":[0,24],"ot":[0,24],"dayFrac":[0,1]},"leave":{"days":[0,366]}};
 const HTML_OK = ["templates", "settings"]; // these hold formatted text written by staff
@@ -218,6 +218,7 @@ const ENUMS = {
   invoices: { status: ["draft", "sent", "paid"], kind: ["claim", "items", "hours"] },
   payslips: { status: ["unpaid", "paid"], payType: ["hourly", "daily", "monthly"] },
   costs: { status: ["unpaid", "paid"] },
+  bills: { status: ["new", "failed", "done", "skipped"], src: ["upload", "email"] },
   cusers: { role: ["site", "commercial"] },
   flights: { billTo: ["company", "client", "worker"] },
   bank: { status: ["review", "matched", "done"] },
@@ -225,7 +226,7 @@ const ENUMS = {
 };
 // Money and count fields (at any depth) must be numbers, or empty.
 const NUMK = {
-  assets: ["cost", "life", "residual"], cars: ["mileage", "monthly"], costs: ["amount", "vatRate"], diary: ["headcount", "temp"], flights: ["cost"],
+  assets: ["cost", "life", "residual"], bills: ["net", "vat", "total"], cars: ["mileage", "monthly"], costs: ["amount", "vatRate"], diary: ["headcount", "temp"], flights: ["cost"],
   hours: ["dayFrac", "hours", "ot"], houses: ["beds", "rent"], journal: ["cr", "dr"], pos: ["value"], stays: ["deduction"], tools: ["value"], rates: ["bill", "billOt", "pay", "payOt"],
   invoices: ["certified", "pct", "prev", "price", "qty", "retention", "value", "vatRate", "total", "net", "paidAmt", "amount"],
   payslips: ["days", "deduction", "hours", "ltSalary", "ot", "otPay", "regPay", "wDays", "wage", "wdTotal", "net", "gross", "bonus"],

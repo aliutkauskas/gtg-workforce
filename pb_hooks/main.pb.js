@@ -525,6 +525,32 @@ routerAdd("POST", "/api/gtg/ob/disconnect", (e) => {
   return e.json(200, X.status());
 }, $apis.requireAuth("users"));
 
+// ----- Bills to sort: supplier invoices read with the Claude API (the key stays on the server) -----
+routerAdd("GET", "/api/gtg/ai", (e) => {
+  const X = require(`${__hooks}/gtg_bills.js`);
+  if (X.READERS.indexOf(e.auth.getString("role")) < 0) throw new ForbiddenError("Admin or accountant only");
+  return e.json(200, X.status());
+}, $apis.requireAuth("users"));
+routerAdd("POST", "/api/gtg/ai/config", (e) => {
+  if (e.auth.getString("role") !== "superadmin") throw new ForbiddenError("Super admin only");
+  return e.json(200, require(`${__hooks}/gtg_bills.js`).config(e.auth, e.requestInfo().body || {}));
+}, $apis.requireAuth("users"));
+routerAdd("POST", "/api/gtg/bills/read", (e) => {
+  const X = require(`${__hooks}/gtg_bills.js`);
+  if (X.READERS.indexOf(e.auth.getString("role")) < 0) throw new ForbiddenError("Admin or accountant only");
+  if (e.auth.getBool("disabled")) throw new UnauthorizedError("This login is switched off.");
+  return e.json(200, X.read(e.auth, e.requestInfo().body || {}));
+}, $apis.requireAuth("users"));
+// A file being attached in a form (flight ticket, worker document, bill): the fields found on it, nothing stored.
+routerAdd("POST", "/api/gtg/read", (e) => {
+  const L = require(`${__hooks}/gtg_lib.js`); L.me(e.auth); // refuses a switched-off login
+  return e.json(200, require(`${__hooks}/gtg_bills.js`).extract(e.auth, e.requestInfo().body || {}));
+}, $apis.requireAuth("users"));
+routerAdd("GET", "/api/gtg/read", (e) => {
+  const L = require(`${__hooks}/gtg_lib.js`); if (L.STAFF.indexOf(e.auth.getString("role")) < 0) throw new ForbiddenError("Staff only");
+  return e.json(200, { on: !!require(`${__hooks}/gtg_bills.js`).status().configured });
+}, $apis.requireAuth("users"));
+
 // ---------- sign-in: stop password guessing without locking people out ----------
 // The per-address limit is kept high so a whole crew can sign in from one site Wi-Fi.
 // Guessing is stopped per account and address: 8 wrong passwords for one email from one address within 10 minutes
