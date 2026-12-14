@@ -178,7 +178,7 @@ function broadcast(col, key, del) {
   for (let id in clients) {
     const c = clients[id]; if (!c.hasSubscription("gtg")) continue;
     let ok = true;
-    if (!del) {
+    if (!del && col !== "jobs") { // job changes go to everyone, so a worker taken off a crew reloads too
       try { const a = c.get("auth"); if (!a) ok = false; else { const k = a.id; if (!(k in U)) U[k] = me(a); ok = !!d && !!view(U[k], col, Object.assign({}, d)) } } catch (_) { ok = true }
     }
     if (ok) c.send(msg);
