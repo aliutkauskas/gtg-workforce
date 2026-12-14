@@ -36,6 +36,13 @@ routerAdd("PUT", "/api/gtg/doc/{col}/{key}", (e) => {
   const old = ex ? Object.assign(ex.data, { id: key }) : null;
   if (!L.canWrite(u, col, old, nw)) throw new ForbiddenError("You can't change this.");
   if (u.role === "manager") L.hrMerge(col, old, nw); // HR never saw client finances, so keep them as they were
+  if (col === "snags" && u.role === "worker") { // the closing photo must be a real upload made by this worker
+    (nw.fixPhotos || []).forEach((x) => {
+      const m = String((x && x.url) || "").match(/^\/_blob\/([a-z0-9]{15})$/); let f = null;
+      try { f = m ? $app.findRecordById("files", m[1]) : null } catch (_) { }
+      if (!f || f.getString("owner") !== e.auth.id) throw new ForbiddenError("Add a photo of the finished work to close this snag.");
+    });
+  }
   const vErr = L.validate(u, col, nw); if (vErr) throw new BadRequestError(vErr);
   if (col === "requests") {
     // E-signature fields are written by the server only.
@@ -518,23 +525,34 @@ routerAdd("POST", "/api/gtg/ob/disconnect", (e) => {
   return e.json(200, X.status());
 }, $apis.requireAuth("users"));
 
-// ---------- sign-in: lock one account after repeated wrong passwords ----------
+// ---------- sign-in: stop password guessing without locking people out ----------
 // The per-address limit is kept high so a whole crew can sign in from one site Wi-Fi.
-// Guessing is stopped per account instead: 8 wrong passwords within 10 minutes lock that email for 10 minutes.
+// Guessing is stopped per account and address: 8 wrong passwords for one email from one address within 10 minutes
+// lock that pair for 10 minutes. So somebody who only knows an email cannot keep its owner locked out.
+// Guessing one email from many addresses is capped too: after 30 wrong passwords in 10 minutes the email is locked
+// for every address that has not signed in to it before (kept in memory since the last restart).
 onRecordAuthWithPasswordRequest((e) => {
   const id = String(e.identity || "").trim().toLowerCase().slice(0, 200);
-  const KEY = "gtg-signin-fails", now = Date.now(), WIN = 600000, MAX = 8;
+  let ip = ""; try { ip = String(e.realIP() || "") } catch (_) { }
+  const KEY = "gtg-signin-fails", now = Date.now(), WIN = 600000, MAX = 8, MAXALL = 30;
+  const pk = "p|" + id + "|" + ip, ek = "e|" + id, gk = "g|" + id;
   const load = () => { try { return JSON.parse($app.store().get(KEY) || "{}") || {} } catch (_) { return {} } };
-  const save = (m) => { const ks = Object.keys(m); ks.forEach(k => { if ((m[k].until || 0) < now && now - (m[k].first || 0) > WIN) delete m[k] }); if (Object.keys(m).length > 3000) m = {}; $app.store().set(KEY, JSON.stringify(m)) };
+  const save = (m) => {
+    Object.keys(m).forEach(k => { if (k[0] !== "g" && (m[k].until || 0) < now && now - (m[k].first || 0) > WIN) delete m[k] });
+    if (Object.keys(m).length > 6000) m = {};
+    $app.store().set(KEY, JSON.stringify(m));
+  };
+  const bump = (m, k, max) => { const st = m[k] && now - m[k].first <= WIN ? m[k] : { n: 0, first: now }; st.n++; if (st.n >= max) st.until = now + WIN; m[k] = st };
   let m = load();
-  if (id && m[id] && m[id].until > now) throw new ApiError(429, "Too many wrong passwords. Try again in 10 minutes.", {});
+  const known = !!ip && ((m[gk] || {}).ips || []).indexOf(ip) >= 0;
+  if (id && ((m[pk] && m[pk].until > now) || (!known && m[ek] && m[ek].until > now))) throw new ApiError(429, "Too many wrong passwords. Try again in 10 minutes.", {});
   try { e.next() } catch (err) {
-    if (id) {
-      m = load(); const st = m[id] && now - m[id].first <= WIN ? m[id] : { n: 0, first: now };
-      st.n++; if (st.n >= MAX) st.until = now + WIN;
-      m[id] = st; save(m);
-    }
+    if (id) { m = load(); bump(m, pk, MAX); bump(m, ek, MAXALL); save(m) }
     throw err;
   }
-  if (id) { m = load(); if (m[id]) { delete m[id]; save(m) } }
+  if (id) {
+    m = load(); delete m[pk];
+    if (ip) { const g = m[gk] || { ips: [] }; g.ips = [ip].concat(g.ips.filter(x => x !== ip)).slice(0, 8); m[gk] = g }
+    save(m);
+  }
 }, "users");
