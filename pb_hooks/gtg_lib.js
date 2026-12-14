@@ -2,7 +2,7 @@
 // Every document lives in the "docs" collection as {col, key, data}.
 const STAFF = ["superadmin", "admin", "manager", "accountant"];
 const BUDGET = ["contractValue", "targetMargin", "bWages", "bCars", "bHousing", "bFlights", "bOther", "sections", "retDue1", "retDue2", "retPaid"];
-const COLS = ["settings","clients","projects","workers","hours","cars","houses","stays","flights","docs","invoices","costs","payslips","rates","templates","requests","cusers","tools","diary","clocks","tasks","pdocs","leave","variations","pos","terms","sdn","bank","audit","dsr","pack","journal","assets","quotes","snags"];
+const COLS = ["settings","clients","projects","workers","hours","cars","houses","stays","flights","docs","invoices","costs","payslips","rates","templates","requests","cusers","tools","diary","clocks","tasks","pdocs","leave","variations","pos","terms","sdn","bank","audit","dsr","pack","journal","assets","quotes","snags","issues","jobs"];
 
 function parse(rec) { try { return JSON.parse(rec.getString("data") || "{}") } catch (_) { return {} } }
 function getDoc(col, key) {
@@ -49,6 +49,8 @@ function view(u, col, d) {
       case "rates": return own ? omit(d, ["bill", "billOt"]) : null;
       case "templates": return d;
       case "tasks": case "snags": return d.projectId === u.pid ? d : null;
+      case "issues": return own ? d : null;
+      case "jobs": return d.projectId === u.pid && (d.crew || []).indexOf(u.workerId) >= 0 ? d : null;
       default: return null;
     }
   }
@@ -95,6 +97,7 @@ function canWrite(u, col, old, nw) {
     if (col === "terms") return own && (!old || (old.status === "requested" && old.by === "worker")) && (!nw || (nw.by === "worker" && ["requested", "cancelled"].indexOf(nw.status) >= 0));
     if (col === "requests") return own && !!old && !!nw && ["submitted", "signed"].indexOf(nw.status) >= 0 && old.status !== "approved";
     if (col === "snags") { const FX = ["status", "fixNote", "fixPhotos", "fixedBy", "fixedOn"]; return !!old && !!nw && old.projectId === u.pid && nw.projectId === u.pid && old.status === "open" && nw.status === "fixed" && canon(omit(old, FX)) === canon(omit(nw, FX)) }
+    if (col === "issues") return !old && !!nw && nw.workerId === u.workerId && nw.projectId === u.pid && nw.status === "open" && !nw.reply && !nw.doneBy && !nw.doneOn;
     if (col === "tasks") return !!old && !!nw && old.projectId === u.pid && nw.projectId === u.pid && canon(omit(old, ["done", "log"])) === canon(omit(nw, ["done", "log"]));
     return false;
   }

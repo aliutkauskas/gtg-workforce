@@ -70,6 +70,17 @@ routerAdd("PUT", "/api/gtg/doc/{col}/{key}", (e) => {
     else { const ch = L.changedPersonal(old, nw); if (ch.length) L.audit(u, "change", key, "Changed " + ch.join(", ")) }
     if (forced.length) L.audit(u, "change", key, "Assigned to " + ((L.getDoc("projects", nw.projectId) || { data: {} }).data.name || nw.projectId) + " despite missing: " + forced.join(", "));
   }
+  if (col === "issues" && !old && u.role === "worker") {
+    // A worker reported a problem from site: email the office (admins and managers). Never blocks the save.
+    try {
+      const M = require(`${__hooks}/gtg_mail.js`), p = L.getDoc("projects", nw.projectId), t = nw.taskId ? L.getDoc("tasks", nw.taskId) : null;
+      const esc = (x) => String(x == null ? "" : x).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      const pn = p ? p.data.name || "" : "", tn = t ? (t.data.from || t.data.name || "") : "";
+      const url = String($app.settings().meta.appURL || "").replace(/\/+$/, "") + "/#progress";
+      const to = $app.findRecordsByFilter("users", "role = 'superadmin' || role = 'admin' || role = 'manager'", "", 30, 0).map((r) => r.email()).filter((x) => /@/.test(x));
+      to.forEach((a) => { try { M.send(a, "Problem on site: " + String(nw.title || "").slice(0, 100) + (pn ? " · " + pn : ""), M.shell("Problem reported on " + esc(pn), [esc(nw.raisedBy || u.name) + " reported: <b>" + esc(nw.title) + "</b>" + (tn ? " (" + esc(tn) + ")" : ""), nw.note ? esc(nw.note) : "", (nw.photos || []).length ? (nw.photos.length + " photo" + (nw.photos.length > 1 ? "s" : "") + " in the app.") : ""].filter(Boolean), "Open in the app", url)) } catch (_) {} });
+    } catch (_) {}
+  }
   return e.json(200, { ok: true });
 }, $apis.requireAuth("users"));
 
