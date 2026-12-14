@@ -51,8 +51,18 @@ function lastWeek(local) {
   const mon = addD(day, -((day.getUTCDay() + 6) % 7));
   return { from: ymd(addD(mon, -7)), to: ymd(addD(mon, -1)) };
 }
+function lastMonth(local) {
+  const y = local.getUTCFullYear(), m = local.getUTCMonth(); // m is this month, 0-based
+  const from = new Date(Date.UTC(y, m - 1, 1)), to = new Date(Date.UTC(y, m, 0));
+  return { from: ymd(from), to: ymd(to), label: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][from.getUTCMonth()] + " " + from.getUTCFullYear() };
+}
 function runReminders(trigger) {
   const local = vilnius(new Date()), wk = lastWeek(local), today = ymd(local);
+  // People on an employment contract hand in one timesheet a month: they are reminded about last month,
+  // on the first 10 days of the new one. Subcontractors keep the weekly reminder.
+  const mo = lastMonth(local), moOpen = local.getUTCDate() <= 10, doneM = {};
+  L.listCol("hours").forEach(h => { if (h.date >= mo.from && h.date <= mo.to && (h.status === "pending" || h.status === "approved")) doneM[h.workerId] = 1 });
+  L.listCol("leave").filter(l => l.status === "approved" && l.from <= mo.from && l.to >= mo.to).forEach(l => doneM[l.workerId] = 1);
   const hours = L.listCol("hours").filter(h => h.date >= wk.from && h.date <= wk.to && (h.status === "pending" || h.status === "approved"));
   const done = {}; hours.forEach(h => done[h.workerId] = 1);
   // Nobody is reminded for a week they were on approved leave (Mon–Fri covered).
@@ -62,9 +72,20 @@ function runReminders(trigger) {
   const url = appUrl();
   $app.findAllRecords("users").forEach(u => {
     if (u.getString("role") !== "worker" || u.getBool("disabled")) return;
-    const wid = u.getString("workerId"); if (!wid || done[wid]) return;
-    const w = L.getDoc("workers", wid); if (!w || w.data.status === "left" || (w.data.start && w.data.start > wk.to)) return;
+    const wid = u.getString("workerId"); if (!wid) return;
+    const w = L.getDoc("workers", wid); if (!w || w.data.status === "left") return;
     const nm = ((w.data.first || "") + " " + (w.data.last || "")).trim() || u.getString("name");
+    if (w.data.kind !== "subcontractor") {
+      if (!moOpen || doneM[wid] || (w.data.start && w.data.start > mo.to)) return;
+      try {
+        send(u.email(), "Reminder: submit your timesheet for " + mo.label, shell("Your timesheet is missing",
+          ["Hello " + esc(w.data.first || nm) + ",", "We haven't received your timesheet for <b>" + esc(mo.label) + "</b>. Please submit it today so your pay is on time.", "You'll get this reminder every morning until the 10th or until the month is submitted."],
+          "Submit my timesheet", url + "/#hours"));
+        out.sent.push(nm);
+      } catch (e) { out.failed.push(nm + ": " + (e && e.message || e)) }
+      return;
+    }
+    if (done[wid] || (w.data.start && w.data.start > wk.to)) return;
     try {
       send(u.email(), "Reminder: submit your timesheet for " + wk.from + " – " + wk.to, shell("Your timesheet is missing",
         ["Hello " + esc(w.data.first || nm) + ",", "We haven't received your hours for the week <b>" + esc(wk.from) + " – " + esc(wk.to) + "</b>. Please submit them today so your pay and the client invoice are on time.", "You'll get this reminder every morning until the week is submitted."],
