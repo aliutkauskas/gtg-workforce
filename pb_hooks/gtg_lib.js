@@ -97,6 +97,7 @@ function canWrite(u, col, old, nw) {
   }
   const both = [old, nw].filter(Boolean);
   if (u.role === "worker") {
+    if (!workerFieldsOk(col, old, nw)) return false; // approval, rate and other staff fields can't be set by a worker
     const own = both.every(d => d.workerId === u.workerId);
     if (col === "hours") return own && (!old || old.status !== "approved") && (!nw || (nw.status === "pending" && (nw.projectId === u.pid || (!!old && old.projectId === nw.projectId))));
     if (col === "docs") {
@@ -141,30 +142,124 @@ function canWrite(u, col, old, nw) {
 // no HTML or script in text, and no oversized fields.
 const DATES = {"jobs":["end","created"],"issues":["raisedOn"],"quotes":["date","validUntil","start","end","wonOn","sentOn","lostOn"],"snags":["raisedOn","due","fixedOn","closedOn"],"assets":["inUse"],"terms":["lastDay","created"],"variations":["date","approvedOn","sentOn"],"pos":["date","due"],"leave":["from","to","created","decidedAt"],"tasks":["start","end"],"pdocs":["date"],"tools":["serviceDue","issuedOn"],"diary":["date"],"requests":["due","created","submitted","expires","signedAt","cStart","cEnd"],"rates":["updated"],"clients":["contractStart","contractEnd"],"projects":["start","end","retDue1","retDue2"],"workers":["start","a1Expiry","dob","passportExpiry","valttiExpiry","permitExpiry","sodra1At"],"cars":["insurance","inspection"],"stays":["checkIn","checkOut"],"flights":["date","ticketAt"],"docs":["expires","uploaded"],"hours":["date"],"invoices":["issued","due","certOn"],"payslips":["paidOn","issued"],"costs":["date","due"]};
 const MONTHS = {"invoices":["period"],"payslips":["period"]};
-const NUMS = {"hours":{"hours":[0,24],"ot":[0,24],"dayFrac":[0,1]},"leave":{"days":[0,400]}};
+const NUMS = {"hours":{"hours":[0,24],"ot":[0,24],"dayFrac":[0,1]},"leave":{"days":[0,366]}};
 const HTML_OK = ["templates", "settings"]; // these hold formatted text written by staff
+// Any field whose name says it is a date (at any depth) must hold a real date, or be empty.
+const DKEY = /^(date|due|start|end|issued|expires|dob|created|updated|submitted|uploaded|disposed|inUse|lastDay|checkIn|checkOut|validUntil|serviceDue|insurance|inspection|erased|period)$|[a-z](Date|On|At|Expiry|Due|Start|End)$/;
+const DKEY_COL = { leave: ["from", "to"], tasks: ["d"], tools: ["d"], clocks: ["in", "out"] };
+const DKEY_SKIP = ["needsExpiry", "toDate"];
+function isDateKey(col, k) {
+  if (col === "settings" || col === "templates" || col === "_sys") return false;
+  if (DKEY_SKIP.indexOf(k) >= 0) return false;
+  if (col === "hours" && (k === "start" || k === "end")) return false;
+  if (k === "period") return false; // months, checked by MONTHS
+  return DKEY.test(k) || (DKEY_COL[col] || []).indexOf(k) >= 0;
+}
+const RT = /^([01]?\d|2[0-3]):[0-5]\d$/;
+// A real calendar date (no 2026-02-31), years 1900-2199, with an optional time.
+function okDate(v) {
+  if (typeof v !== "string" || !RD.test(v)) return false;
+  const y = +v.slice(0, 4), m = +v.slice(5, 7), d = +v.slice(8, 10);
+  if (y < 1900 || y > 2199 || m < 1 || m > 12 || d < 1) return false;
+  return d <= new Date(Date.UTC(y, m, 0)).getUTCDate();
+}
 const RD = /^\d{4}-\d{2}-\d{2}(T[0-9:.]+(Z|[+-]\d{2}:?\d{2})?)?$/, RM = /^\d{4}-\d{2}$/, TAG = /<\s*[a-z!\/?]|javascript:|\bon[a-z]+\s*=/i;
+// Allowed values for option fields (empty is always fine). Unknown values are refused.
+const ENUMS = {
+  hours: { status: ["pending", "approved", "rejected"] },
+  leave: { status: ["requested", "approved", "rejected", "cancelled", "tobook", "ready", "away", "back"], type: ["rotation", "holiday", "sick", "unpaid", "other"], travel: ["both", "out", "back", "none"] },
+  docs: { status: ["pending", "approved", "rejected"] },
+  requests: { status: ["open", "pending", "submitted", "signed", "approved", "rejected", "cancelled", "sent"], kind: ["upload", "sign"] },
+  templates: { kind: ["upload", "sign"] },
+  terms: { status: ["requested", "approved", "rejected", "cancelled"], by: ["worker", "company"] },
+  dsr: { status: ["open", "done", "cancelled"], kind: ["access", "correct", "delete", "object"] },
+  issues: { status: ["open", "done"] },
+  snags: { status: ["open", "fixed", "closed"] },
+  tools: { status: ["store", "issued", "repair", "lost"] },
+  variations: { status: ["draft", "quoted", "approved", "rejected"] },
+  pos: { status: ["ordered", "delivered", "invoiced", "cancelled"] },
+  quotes: { status: ["draft", "sent", "expired", "won", "lost"], type: ["recruitment", "subcontracting"] },
+  pdocs: { status: ["draft", "issued", "approved", "superseded"] },
+  projects: { status: ["active", "planned", "finished"], type: ["recruitment", "subcontracting"], country: ["LT", "FI", "AT", "other"] },
+  clients: { type: ["recruitment", "subcontracting"] },
+  workers: { status: ["active", "inactive"], kind: ["employee", "subcontractor"], payType: ["hourly", "daily", "monthly"], taxProfile: ["a1", "fin", "sub", "lt"] },
+  invoices: { status: ["draft", "sent", "paid"], kind: ["claim", "items", "hours"] },
+  payslips: { status: ["unpaid", "paid"], payType: ["hourly", "daily", "monthly"] },
+  costs: { status: ["unpaid", "paid"] },
+  cusers: { role: ["site", "commercial"] },
+  flights: { billTo: ["company", "client", "worker"] },
+  bank: { status: ["review", "matched", "done"] },
+  sdn: { status: ["prepared", "submitted"] }
+};
+// Money and count fields (at any depth) must be numbers, or empty.
+const NUMK = {
+  assets: ["cost", "life", "residual"], cars: ["mileage", "monthly"], costs: ["amount", "vatRate"], diary: ["headcount", "temp"], flights: ["cost"],
+  hours: ["dayFrac", "hours", "ot"], houses: ["beds", "rent"], journal: ["cr", "dr"], pos: ["value"], stays: ["deduction"], tools: ["value"], rates: ["bill", "billOt", "pay", "payOt"],
+  invoices: ["certified", "pct", "prev", "price", "qty", "retention", "value", "vatRate", "total", "net", "paidAmt", "amount"],
+  payslips: ["days", "deduction", "hours", "ltSalary", "ot", "otPay", "regPay", "wDays", "wage", "wdTotal", "net", "gross", "bonus"],
+  projects: ["bCars", "bFlights", "bHousing", "bOther", "bWages", "budget", "contractValue", "defectsMonths", "otRate", "rate", "targetMargin", "value"],
+  quotes: ["hours", "labourRate", "materials", "oCars", "oFlights", "oHousing", "oOther", "payDays", "retention", "value"],
+  variations: ["cost", "hours", "rate", "value"], workers: ["dayRate", "finTaxRate", "salary", "wage"], leave: ["days"], clocks: ["lat", "lng", "acc"]
+};
+const RNUM = /^-?\d+(\.\d+)?$/;
+// Fields that must not be empty when a record is saved ("a|b" = at least one of them).
+const REQ = {
+  workers: ["first|last"], clients: ["name"], projects: ["name"], invoices: ["clientId"], costs: ["supplier"], cars: ["plate"], houses: ["name|address"],
+  tools: ["name"], assets: ["name"], jobs: ["projectId", "stage"], issues: ["projectId", "title"], snags: ["projectId", "title"], variations: ["projectId", "title"],
+  pdocs: ["projectId", "title"], cusers: ["name", "clientId"], hours: ["workerId", "projectId", "date"], leave: ["workerId", "from", "to"],
+  payslips: ["workerId", "period"], rates: ["workerId", "projectId"], stays: ["workerId", "houseId"], flights: ["workerId"]
+};
+// What a worker may set on their own records. Every other field must stay as it was (or be absent on a new record).
+const WORKER_FIELDS = {
+  hours: ["workerId", "projectId", "date", "start", "end", "hours", "ot", "dayFrac", "note", "status", "wnote", "dnote", "sectionId"],
+  leave: ["workerId", "projectId", "from", "to", "fromCity", "toCity", "travel", "type", "note", "status", "created"],
+  clocks: ["workerId", "projectId", "in", "inLoc", "out", "outLoc"],
+  dsr: ["workerId", "kind", "note", "status", "created"],
+  terms: ["workerId", "by", "ground", "lastDay", "reason", "created", "status"],
+  pack: ["workerId", "v", "at"],
+  requests: ["status", "fileUrl", "fileId", "fileName", "fileType", "fileSize", "expires", "submitted", "rejectNote", "signedName", "signedAt", "signature"],
+  issues: ["projectId", "workerId", "taskId", "title", "note", "photos", "status", "raisedBy", "raisedRole", "raisedOn", "at"]
+};
+const isBlank = v => v === undefined || v === null || String(v).trim() === "";
+function workerFieldsOk(col, old, nw) {
+  const W = WORKER_FIELDS[col]; if (!W || !nw) return true;
+  const o = old || {};
+  const keys = Object.keys(nw).concat(Object.keys(o));
+  for (const k of keys) { if (k === "id" || W.indexOf(k) >= 0) continue; if (isBlank(o[k]) && isBlank(nw[k]) && typeof nw[k] !== "object") continue; if (canon(o[k]) !== canon(nw[k])) return false }
+  return true;
+}
 function validate(u, col, d) {
   const raw = JSON.stringify(d);
   if (raw.length > 3000000) return "This record is too large.";
-  for (const k of (DATES[col] || [])) { const v = d[k]; if (v !== undefined && v !== null && v !== "" && !(typeof v === "string" && RD.test(v))) return "“" + k + "” must be a date." }
-  for (const k of (MONTHS[col] || [])) { const v = d[k]; if (v !== undefined && v !== null && v !== "" && !(typeof v === "string" && RM.test(v))) return "“" + k + "” must be a month." }
+  for (const k of (DATES[col] || [])) { const v = d[k]; if (v !== undefined && v !== "" && !okDate(v)) return "“" + k + "” must be a date." }
+  for (const k of (MONTHS[col] || [])) { const v = d[k]; if (v !== undefined && v !== "" && !(typeof v === "string" && RM.test(v) && +v.slice(5) >= 1 && +v.slice(5) <= 12)) return "“" + k + "” must be a month." }
   const N = NUMS[col] || {};
   for (const k in N) { const v = d[k]; if (v === undefined || v === null || v === "") continue; const n = Number(v); if (!isFinite(n) || n < N[k][0] || n > N[k][1]) return "“" + k + "” must be a number from " + N[k][0] + " to " + N[k][1] + "." }
+  const EN = ENUMS[col] || {};
+  for (const k in EN) { const v = d[k]; if (v === undefined || v === "") continue; if (typeof v !== "string" || EN[k].indexOf(v) < 0) return "“" + k + "” has a value that is not allowed." }
+  for (const k of (REQ[col] || [])) { if (k.split("|").every(x => isBlank(d[x]))) return "“" + k.split("|").join(" or ") + "” is required." }
+  if (col === "leave" && okDate(d.from) && okDate(d.to)) { const span = (Date.parse(d.to.slice(0, 10)) - Date.parse(d.from.slice(0, 10))) / 864e5; if (span < 0) return "The return date is before the leaving date."; if (span > 366) return "Time off can be at most a year long." }
+  if (col === "leave" && d.days !== undefined && d.days !== "" && (!isFinite(Number(d.days)) || Number(d.days) < 0 || Number(d.days) > 366)) return "“days” must be a number from 0 to 366.";
+  if (u.role === "worker" && col === "hours" && okDate(d.date) && Date.parse(d.date.slice(0, 10)) > Date.now() + 31 * 864e5) return "Hours can't be logged more than a month ahead.";
   const staff = STAFF.indexOf(u.role) >= 0, maxStr = staff ? 200000 : 20000;
   let bad = "";
-  const walk = (v, path) => {
+  const walk = (v, path, depth) => {
     if (bad) return;
+    if (depth > 12) { bad = "This record is nested too deeply."; return }
+    if (isDateKey(col, path) && !(v === "" || okDate(v))) { bad = "“" + path + "” must be a date."; return }
+    if (col === "hours" && (path === "start" || path === "end") && !(v === "" || v === undefined || (typeof v === "string" && RT.test(v)))) { bad = "“" + path + "” must be a time like 07:30."; return }
+    if ((NUMK[col] || []).indexOf(path) >= 0 && !(v === "" || v === undefined || v === null || ((typeof v === "number" || (typeof v === "string" && RNUM.test(v.trim()))) && Math.abs(Number(v)) <= 1e10))) { bad = "“" + path + "” must be a number."; return }
     if (typeof v === "string") {
       const big = /^data:image\/(png|jpe?g|webp);base64,/.test(v); // drawn signatures and small photos
       if (!big && v.length > maxStr) bad = "“" + path + "” is too long.";
       else if (!big && HTML_OK.indexOf(col) < 0 && TAG.test(v)) bad = "“" + path + "” can't contain HTML or script.";
       return;
     }
-    if (Array.isArray(v)) { v.forEach((x, i) => walk(x, path)); return }
-    if (v && typeof v === "object") Object.keys(v).forEach(k => walk(v[k], k));
+    if (typeof v === "number" && !isFinite(v)) { bad = "“" + path + "” must be a number."; return }
+    if (Array.isArray(v)) { if (v.length > 20000) { bad = "“" + path + "” has too many entries."; return } v.forEach((x, i) => walk(x, path, depth + 1)); return }
+    if (v && typeof v === "object") Object.keys(v).forEach(k => walk(v[k], k, depth + 1));
   };
-  walk(d, "text");
+  walk(d, "text", 0);
   return bad;
 }
 
