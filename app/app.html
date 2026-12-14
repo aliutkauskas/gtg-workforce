@@ -612,7 +612,7 @@ let db=null,mode='loading';
 // Simplified Lithuanian payroll estimate (beta): check rates with the accountant
 const TAX={mma:1153,npd:747,coef:0.49,gpm:0.20,vsd:0.1252,psd:0.0698,emp:0.0177};
 const $=s=>document.querySelector(s);
-const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const unE=v=>String(v??'').replace(/&(amp|lt|gt|quot|#39);/g,m=>({'&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'"','&#39;':"'"}[m]));
 const pad=n=>String(n).padStart(2,'0');
 const today=(()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())})();
 const thisMonth=today.slice(0,7);
@@ -620,10 +620,10 @@ const prevMonth=(m=>{let[y,mo]=m.split('-').map(Number);mo--;if(!mo){mo=12;y--}r
 const dnum=s=>{const[y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)/864e5};
 const days=(a,b)=>dnum(b)-dnum(a);
 const addDays=(s,n)=>{const t=new Date((dnum(s)+n)*864e5);return t.getUTCFullYear()+'-'+pad(t.getUTCMonth()+1)+'-'+pad(t.getUTCDate())};
-const EURF=new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR'});const pl=(n,one,many)=>n+' '+(n===1?one:many);const eur=n=>{const v=Math.round((+n||0)*100)/100;return EURF.format(v===0?0:v).replace(/^-/,'−')};
+const EURF=new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR'});const pl=(n,one,many)=>e(n)+' '+(n===1?one:many);const eur=n=>{const v=Math.round((+n||0)*100)/100;return EURF.format(v===0?0:v).replace(/^-/,'−')};
 const num=n=>new Intl.NumberFormat('en-IE',{maximumFractionDigits:1}).format(n||0);
-const fd=s=>{if(!s)return '—';const[y,m,d]=s.split('-');return d+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m-1]+' '+y};
-const fm=s=>{if(!s)return '';const[y,m]=s.split('-');return ['January','February','March','April','May','June','July','August','September','October','November','December'][m-1]+' '+y};
+const fd=s=>{if(!s)return '—';const x=String(s).match(/^(\d{4})-(\d{2})-(\d{2})/);if(!x)return e(String(s).slice(0,40));return x[3]+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+x[2]-1]+' '+x[1]};
+const fm=s=>{if(!s)return '';const x=String(s).match(/^(\d{4})-(\d{2})/);if(!x)return e(String(s).slice(0,40));return ['January','February','March','April','May','June','July','August','September','October','November','December'][+x[2]-1]+' '+x[1]};
 const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const by=(col,id)=>D[col].find(x=>x.id===id);
 const wn=w=>w?w.first+' '+w.last:'—';
@@ -703,7 +703,7 @@ const DEFP=Object.fromEntries([...PAGES,...ACTS].map(x=>[x[0],x[3]]));
 const matrix=()=>{const m=by('settings','permissions')?.matrix;if(!m||typeof m!=='object')return DEFP;const x={...m};if(!m._v2){x.budget=x.budget||DEFP.budget;x['budget.edit']=x['budget.edit']||DEFP['budget.edit'];if(Array.isArray(x.flights)&&!x.flights.includes('worker'))x.flights=[...x.flights,'worker']}return x};
 const perm=k=>S.role==='superadmin'||!(isSite()&&FINK.includes(k))&&(Array.isArray(matrix()[k]??DEFP[k])&&(matrix()[k]??DEFP[k]).includes(S.role));
 const LBLR={hours:{client:'Approve timesheets',worker:'My timesheets'},workers:{client:'Workers on site'},payslips:{worker:'My payslips'},docs:{worker:'My documents'},invoices:{client:'Invoices'},flights:{worker:'My flights'},leave:{worker:'My time off'}};
-const navFor0=()=>PAGES.filter(([k,,ap])=>S.role==='superadmin'?(ap.some(r=>CO.includes(r))||k==='perms'):ap.includes(S.role)&&perm(k)&&(k!=='mywork'||myProj())).filter(([k])=>(k!=='logins'&&k!=='email')||(!!window.GTG_SERVER&&(k!=='email'||S.role==='superadmin'))).map(([k,l])=>[k,LBLR[k]?.[S.role]||l]);
+const navFor0=()=>PAGES.filter(([k,,ap])=>S.role==='superadmin'?(ap.some(r=>CO.includes(r))||k==='perms'):ap.includes(S.role)&&perm(k)&&(k!=='mywork'||myProj())&&(k!=='hours'||S.role!=='client'||cliHrs())).filter(([k])=>(k!=='logins'&&k!=='email')||(!!window.GTG_SERVER&&(k!=='email'||S.role==='superadmin'))).map(([k,l])=>[k,LBLR[k]?.[S.role]||l]);
 const NGRP={ops:['Logistics',['cars','housing','flights','leave','tools']],money:['Money',['quotes','budget','invoices','payslips','costs','bank','ledger','close']]};
 const gOf=k=>Object.keys(NGRP).find(g=>NGRP[g][1].includes(k));
 const navFor=()=>{const L=navFor0();const out=[],done={};L.forEach(([k,l])=>{const g=S.role==='worker'?null:gOf(k);if(g&&L.filter(x=>NGRP[g][1].includes(x[0])).length>1){if(!done[g]){done[g]=1;out.push([g,NGRP[g][0]])}}else out.push([k,l])});return out};
@@ -936,7 +936,7 @@ P.dash=()=>{
  const who1=(window.GTG_ME&&GTG_ME.name)?String(GTG_ME.name).trim().split(/\s+/)[0]:(({superadmin:'Alan',admin:'Rasa',manager:'Laura',accountant:'Vaida'})[S.role]||'');
  return hero(`${hello()}, ${e(who1)}`,(D.clients.length||D.workers.length?`Here is ${fm(thisMonth)} across ${pl(D.clients.length,'client','clients')} and ${pl(D.projects.filter(p=>p.status==='active').length,'active project','active projects')}.`:'Welcome. Follow the steps below to set up the platform for real work.'),[['Timesheets to approve',pw.length+' weeks',num(sum(pw,g=>g.hrs))+' h to check'],['Hours this month',num(sum(mh,h=>h.hours))+' h',num(sum(mh,h=>h.ot))+' h overtime'],['Active workers',act.length,`on ${new Set(act.map(w=>w.projectId)).size} sites`],['Unpaid by clients',eur(sum(unpaid,i=>invNet(i)*(1+i.vatRate/100))),unpaid.length+' invoices incl. VAT']],(pw.length?`<button class="pri" data-a="go" data-p="hours">${ic('check')}Review timesheets</button>`:''))+startCard()+liveOps()+
  `<div class="grid k4">${kpi('Beds in use',used+' / '+beds,D.houses.length+' properties',0,'bed')}${kpi('Cars assigned',D.cars.filter(c=>c.workerId).length+' / '+D.cars.length,'fleet vehicles',0,'car')}${kpi('Documents to check',D.docs.filter(d=>d.status==='pending').length,exDocs.length+' expire within 30 days',0,'file')}${kpi('Upcoming flights',D.flights.filter(f=>f.date>=today).length,fl[0]?'next '+fd(fl[0].date):'none booked',0,'plane')}</div>
- ${cashCard()}${D.clocks.some(c=>(c.in||'').slice(0,10)===today)?onSiteCard():''}<div class="grid c2 sec"><div class="card"><div class="ch"><h2>Needs attention</h2>${att.some(a=>a[3]==='r')?`<span class="pill r">${att.filter(a=>a[3]==='r').length} urgent</span>`:'<span class="pill g">Nothing urgent</span>'}</div><div class="list">${att.length?att.slice(0,F.attAll?99:9).map(a=>`<div><div class="li"><span class="ib ${a[3]}">${ic(a[3]==='b'?'info':'alert')}</span><div><div class="t">${a[1]}</div><small>${e(a[2])}</small></div></div><span class="pill ${a[3]}">${a[3]==='r'?'Urgent':a[3]==='a'?'Soon':'Info'}</span></div>`).join('')+(att.length>9?`<button class="sm attmore" data-a="attAll" aria-expanded="${!!F.attAll}">${F.attAll?'Show fewer':`Show all ${att.length}`}</button>`:''):'<div class="note">All clear.</div>'}</div></div>
+ ${cashCard()}${D.clocks.some(c=>(c.in||'').slice(0,10)===today)?onSiteCard():''}<div class="grid c2 sec"><div class="card"><div class="ch"><h2>Needs attention</h2>${att.some(a=>a[3]==='r')?`<span class="pill r">${att.filter(a=>a[3]==='r').length} urgent</span>`:'<span class="pill g">Nothing urgent</span>'}</div><div class="list">${att.length?att.slice(0,F.attAll?99:9).map(a=>`<div><div class="li"><span class="ib ${a[3]}">${ic(a[3]==='b'?'info':'alert')}</span><div><div class="t">${e(unE(a[1]))}</div><small>${e(a[2])}</small></div></div><span class="pill ${a[3]}">${a[3]==='r'?'Urgent':a[3]==='a'?'Soon':'Info'}</span></div>`).join('')+(att.length>9?`<button class="sm attmore" data-a="attAll" aria-expanded="${!!F.attAll}">${F.attAll?'Show fewer':`Show all ${att.length}`}</button>`:''):'<div class="note">All clear.</div>'}</div></div>
  <div class="card"><div class="ch"><h2>Hours this month by project</h2><button class="sm" data-a="go" data-p="projects">All projects</button></div>${byP.map(([p,h])=>`<div class="hb"><span>${e(p.name)}<small class="note">${e(cname(p.clientId))}</small></span><div class="track"><i style="width:${h/mx*100}%"></i></div><b class="num">${num(h)} h</b></div>`).join('')}
  <h2 style="margin-top:22px">Upcoming flights</h2><div class="list">${fl.map(f=>`<div><div class="li"><span class="ib b">${ic('plane')}</span><div><div class="t">${e(wname(f.workerId))}</div><small>${e(f.from)} → ${e(f.to)} · ${e(f.airline)}</small></div></div><b>${fd(f.date)}</b></div>`).join('')||'<div class="note">None booked.</div>'}</div></div></div>`;
 };
@@ -995,10 +995,10 @@ P.fin=()=>{
 };
 P.cdash=()=>{
  const c=by('clients',S.id);const ps=D.projects.filter(p=>okP(p.id));const ws=visWorkers();const u=CU();
- const pend=D.hours.filter(h=>h.status==='pending'&&cOfP(h.projectId)===S.id);const pw=pendWeeks();
+ const pend=D.hours.filter(h=>h.status==='pending'&&cOfP(h.projectId)===S.id&&cliHrsP(h.projectId));const pw=pendWeeks();
  const inv=D.invoices.filter(i=>i.clientId===S.id&&i.status!=='draft');const open=inv.filter(i=>['sent','overdue'].includes(invSt(i)));
- return hero(`${hello()}, ${e(((u?u.name:c?.contact)||'').split(' ')[0])}`,`${e(c?.name||'')} · ${u?.role==='site'?'Site manager · '+e(ps.map(p=>p.site||p.name).join(', ')):'your projects, people on site and hours to approve'}`,[['Timesheets waiting for you',pw.length+' weeks',num(sum(pw,g=>g.hrs))+' h'],['Workers on site',ws.length,ps.filter(p=>p.status==='active').length+' active projects'],...(perm('invoices')?[['Open invoices',eur(sum(open,i=>invNet(i)*(1+i.vatRate/100))),open.length+' incl. VAT']]:[]),['Approved this month',num(sum(D.hours.filter(h=>h.status==='approved'&&h.date.startsWith(thisMonth)&&okP(h.projectId)),h=>h.hours))+' h','']],`<button class="pri" data-a="go" data-p="hours">${ic('check')}Approve timesheets</button>`)+hoTodo()+cvTodo()+liveOps(ps)+
- `<div class="grid c2">${ps.map(p=>{const pw=D.workers.filter(w=>w.projectId===p.id);return `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><div><h2>${e(p.name)}</h2><p class="note" style="margin:4px 0 12px">${e(p.site)} · ${fd(p.start)} to ${fd(p.end)}</p></div><div class="pills">${tpill(ptype(p))}${pill(p.status)}</div></div>${pw.map(w=>`<span class="chip">${av(w)}${e(wn(w))} · ${e(w.position)}${perm('see.billrates')?` · <b>${eur(rateOf(w.id,p.id).bill)}/h</b>`:''}</span>`).join('')||'<p class="note">No workers assigned yet.</p>'}</div>`}).join('')}</div>`;
+ return hero(`${hello()}, ${e(((u?u.name:c?.contact)||'').split(' ')[0])}`,`${e(c?.name||'')} · ${u?.role==='site'?'Site manager · '+e(ps.map(p=>p.site||p.name).join(', ')):(cliHrs()?'your projects, people on site and hours to approve':'your projects and people on site')}`,[...(cliHrs()?[['Timesheets waiting for you',pw.length+' weeks',num(sum(pw,g=>g.hrs))+' h']]:[]),['Workers on site',ws.length,ps.filter(p=>p.status==='active').length+' active projects'],...(perm('invoices')?[['Open invoices',eur(sum(open,i=>invNet(i)*(1+i.vatRate/100))),open.length+' incl. VAT']]:[]),...(cliHrs()?[['Approved this month',num(sum(D.hours.filter(h=>h.status==='approved'&&h.date.startsWith(thisMonth)&&cliHrsP(h.projectId)),h=>h.hours))+' h','']]:[])],cliHrs()?`<button class="pri" data-a="go" data-p="hours">${ic('check')}Approve timesheets</button>`:ps.some(subP)&&perm('progress')?`<button class="pri" data-a="go" data-p="progress">${ic('chart')}See progress</button>`:'')+hoTodo()+cvTodo()+liveOps(ps)+
+ `<div class="grid c2">${ps.map(p=>{const pw=D.workers.filter(w=>w.projectId===p.id);return `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><div><h2>${e(p.name)}</h2><p class="note" style="margin:4px 0 12px">${e(p.site)} · ${fd(p.start)} to ${fd(p.end)}</p></div><div class="pills">${tpill(ptype(p))}${pill(p.status)}</div></div>${pw.map(w=>`<span class="chip">${av(w)}${e(wn(w))} · ${e(w.position)}${perm('see.billrates')&&+rateOf(w.id,p.id).bill?` · <b>${eur(rateOf(w.id,p.id).bill)}/h</b>`:''}</span>`).join('')||'<p class="note">No workers assigned yet.</p>'}</div>`}).join('')}</div>`;
 };
 P.wdash=()=>{
  const w=by('workers',S.id);if(!w)return head('Worker not found','');
@@ -1024,7 +1024,8 @@ const DOW=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const wkLabel=s=>{const a=fd(s),b=fd(addDays(s,6));return a.slice(0,6)+' – '+b};
 const wkStatus=es=>es.some(h=>h.status==='rejected')?'rejected':es.some(h=>h.status==='pending')?'pending':'approved';
 function weekGroups(src){const g={};src.forEach(h=>{const k=h.workerId+'|'+wkStart(h.date);(g[k]=g[k]||[]).push(h)});return Object.entries(g).map(([k,es])=>{const[w,s]=k.split('|');es.sort((a,b)=>a.date<b.date?-1:1);return {k,w,s,es,st:wkStatus(es),hrs:sum(es,h=>h.hours),ot:sum(es,h=>h.ot),pids:[...new Set(es.map(h=>h.projectId))]}})}
-const scopedHours=()=>S.role==='client'?D.hours.filter(h=>okP(h.projectId)):S.role==='worker'?D.hours.filter(h=>h.workerId===S.id):D.hours;
+const subP=p=>!!p&&(ptype(p)==='subcontracting'||D.tasks.some(t=>t.projectId===p.id)||D.jobs.some(j=>j.projectId===p.id));const cliHrsP=pid=>okP(pid)&&!subP(by('projects',pid));const cliHrs=()=>D.projects.some(p=>cliHrsP(p.id));
+const scopedHours=()=>S.role==='client'?D.hours.filter(h=>cliHrsP(h.projectId)):S.role==='worker'?D.hours.filter(h=>h.workerId===S.id):D.hours;
 const pendWeeks=()=>weekGroups(scopedHours()).filter(g=>g.st==='pending');
 P.hours=()=>{
  const r=S.role;let G=weekGroups(scopedHours()).filter(g=>g.es.some(h=>h.date.startsWith(F.month))||g.s.startsWith(F.month)||addDays(g.s,6).startsWith(F.month));
@@ -2088,12 +2089,12 @@ function liveOps(only){
  const cin=D.clocks.filter(c=>!c.out&&(c.in||'').slice(0,10)===today&&inP(c.projectId));
  const act=D.workers.filter(w=>w.status==='active'&&(!cl||PS.some(p=>p.id===w.projectId)));
  const rows=PS.map(p=>{const crew=act.filter(w=>w.projectId===p.id).length;const now=cin.filter(c=>c.projectId===p.id).length;const h=sum(wh.filter(x=>x.projectId===p.id),x=>x.hours);
-  const pend=D.hours.filter(x=>x.projectId===p.id&&x.status==='pending').length;const rej=D.hours.filter(x=>x.projectId===p.id&&x.status==='rejected').length;
+  const noH=cl&&subP(p);const pend=noH?0:D.hours.filter(x=>x.projectId===p.id&&x.status==='pending').length;const rej=noH?0:D.hours.filter(x=>x.projectId===p.id&&x.status==='rejected').length;
   let g=null;try{g=progOf(p.id)}catch(_){}const hasP=g&&g.T&&g.T.length;const behind=hasP&&g.var<-10;
   const st=behind?['r',`Behind plan by ${Math.round(-g.var)} points`]:pend||rej?['a',pend?`${pend} timesheet days to approve`:`${rej} timesheet days sent back`]:crew?['g','Running normally']:['o','No crew assigned'];
   const sp=h>0?Math.max(1.1,4.2-h/120):0;
   return `<div class="lo-row"><div class="lo-w">${sp?`<span class="pulse" style="animation-duration:${sp.toFixed(2)}s"></span><span class="pulse" style="animation-duration:${sp.toFixed(2)}s;animation-delay:-${(sp/2).toFixed(2)}s"></span>`:''}</div><span class="lo-cb ${st[0]==='g'?'':'lo-'+st[0]}" title="${e(st[1])}"></span>
-  <button class="lo-site lo-x" data-a="go" data-p="${(p.type||by('clients',p.clientId)?.type)==='subcontracting'?'progress':cl?'workers':'projects'}"><span style="min-width:0"><span class="t">${e(p.name)}</span><small>${e(cname(p.clientId))}${p.site?' · '+e(p.site):''}</small></span>
+  <button class="lo-site lo-x" data-a="go" data-p="${subP(p)?'progress':cl?'workers':'projects'}"><span style="min-width:0"><span class="t">${e(p.name)}</span><small>${e(cname(p.clientId))}${p.site?' · '+e(p.site):''}</small></span>
   <span class="lo-m"><div><b>${crew}</b><span>crew</span></div><div><b>${now}</b><span>clocked in</span></div><div><b>${num(h)} h</b><span>this week</span></div></span>
   ${hasP?`<span class="lo-prog" title="Work done ${Math.round(g.act)}%"><i style="width:${Math.min(100,g.act)}%"></i></span>`:''}<span class="lo-st lo-${st[0]}"><i></i>${e(st[1])}${hasP?` · ${Math.round(g.act)}% done`:''}</span></button></div>`}).join('');
  const tot=sum(wh,x=>x.hours);
@@ -2264,7 +2265,7 @@ function hoursLines(clientId,period,pid){const ids=pid?[pid]:D.projects.filter(p
  const lines=[];Object.entries(g).forEach(([k,v])=>{const[p_,wid]=k.split('|');const p=by('projects',p_);const rt=rateOf(wid,p_);if(v.reg)lines.push({desc:`${wname(wid)} · ${p.name} · regular hours`,qty:v.reg,unit:'h',price:rt.bill,projectId:p_});if(v.ot)lines.push({desc:`${wname(wid)} · ${p.name} · overtime`,qty:v.ot,unit:'h',price:rt.billOt,projectId:p_})});
  D.flights.filter(f=>f.billTo==='client'&&f.cost&&(f.date||'').startsWith(period)&&ids.includes(f.projectId||by('workers',f.workerId)?.projectId)).forEach(f=>lines.push({desc:`Flight rebill · ${wname(f.workerId)} · ${f.from.split(' ')[0]}–${f.to.split(' ')[0]}`,qty:1,unit:'pc',price:f.cost}));
  return lines}
-const logoSrc=forFile=>{const u=String(BR().logoUrl||'');return u.startsWith('data:')||(!forFile&&u.startsWith('/_blob/'))?u:LOGO_MARK};
+const logoSrc=forFile=>{const u=String(BR().logoUrl||'');return /^data:image\/[a-z+]+;base64,[A-Za-z0-9+\/=]+$/.test(u)||(!forFile&&/^\/_blob\/[a-z0-9]+$/.test(u))?u:LOGO_MARK};
 function invDoc(i,forFile){const c=by('clients',i.clientId)||{};const co=COMP();const p=i.projectId&&by('projects',i.projectId);const x=invCalc(i);const k=invKind(i);
  const nm=co.name||BR().name&&BR().name+' Engineering'||'GTGlobal Engineering';const ln=(...a)=>a.filter(Boolean).map(e).join('<br>');
  const termD=i.issued&&i.due?days(i.issued,i.due):0;

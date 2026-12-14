@@ -17,6 +17,7 @@ routerAdd("GET", "/api/gtg/all", (e) => {
 routerAdd("GET", "/api/gtg/doc/{col}/{key}", (e) => {
   const L = require(`${__hooks}/gtg_lib.js`);
   const col = e.request.pathValue("col"), key = e.request.pathValue("key");
+  if (L.COLS.indexOf(col) < 0) throw new NotFoundError("Not found");
   const d = L.getDoc(col, key); if (!d) throw new NotFoundError("Not found");
   const v = L.view(L.me(e.auth), col, Object.assign(d.data, { id: key }));
   if (!v) throw new NotFoundError("Not found");
@@ -27,11 +28,14 @@ routerAdd("PUT", "/api/gtg/doc/{col}/{key}", (e) => {
   const L = require(`${__hooks}/gtg_lib.js`);
   const col = e.request.pathValue("col"), key = e.request.pathValue("key");
   if (L.COLS.indexOf(col) < 0) throw new BadRequestError("Unknown collection");
+  if (!/^[A-Za-z0-9_.:-]{1,120}$/.test(key)) throw new BadRequestError("Bad record key");
   const body = e.requestInfo().body || {};
+  if (!body || typeof body !== "object" || Array.isArray(body)) throw new BadRequestError("Send the record as an object");
   const nw = Object.assign({}, body, { id: key });
   const u = L.me(e.auth), ex = L.getDoc(col, key);
   const old = ex ? Object.assign(ex.data, { id: key }) : null;
   if (!L.canWrite(u, col, old, nw)) throw new ForbiddenError("You can't change this.");
+  const vErr = L.validate(u, col, nw); if (vErr) throw new BadRequestError(vErr);
   if (col === "requests") {
     // E-signature fields are written by the server only.
     ["esign", "signedVia", "signedFileUrl"].forEach((k) => { if (old && old[k] !== undefined) nw[k] = old[k]; else delete nw[k] });
@@ -87,6 +91,7 @@ routerAdd("PUT", "/api/gtg/doc/{col}/{key}", (e) => {
 routerAdd("DELETE", "/api/gtg/doc/{col}/{key}", (e) => {
   const L = require(`${__hooks}/gtg_lib.js`);
   const col = e.request.pathValue("col"), key = e.request.pathValue("key");
+  if (L.COLS.indexOf(col) < 0) throw new BadRequestError("Unknown collection");
   const ex = L.getDoc(col, key); if (!ex) return e.json(200, { ok: true });
   if (!L.canWrite(L.me(e.auth), col, Object.assign(ex.data, { id: key }), null)) throw new ForbiddenError("You can't delete this.");
   if (col === "variations" && ex.data.clientSign) throw new ForbiddenError("The client has signed or answered this variation, so it is kept as a record.");
@@ -135,14 +140,46 @@ routerAdd("POST", "/api/gtg/password", (e) => {
   return e.json(200, { ok: true });
 }, $apis.requireAuth("users"));
 
-// Image and file links (/_blob/<id>) work in <img> tags: the sign-in cookie is checked, then the file is served.
+// Image and file links (/_blob/<id>) work in <img> tags: the HttpOnly sign-in cookie is checked, then the file is
+// sent only if this person uploaded it, is staff, or can see a record that links to it.
 routerAdd("GET", "/_blob/{id}", (e) => {
-  const m = (e.request.header.get("Cookie") || "").match(/(?:^|;\s*)gtg_t=([^;]+)/);
+  const L = require(`${__hooks}/gtg_lib.js`);
+  const m = (e.request.header.get("Cookie") || "").match(/(?:^|;\s*)gtg_s=([^;]+)/);
   if (!m) throw new UnauthorizedError("Sign in first");
   let a; try { a = $app.findAuthRecordByToken(decodeURIComponent(m[1]), "auth") } catch (_) { throw new UnauthorizedError("Sign in again") }
   if (a.getBool("disabled")) throw new UnauthorizedError("Account disabled");
-  let f; try { f = $app.findRecordById("files", e.request.pathValue("id")) } catch (_) { throw new NotFoundError("File not found") }
-  return e.redirect(302, "/api/files/files/" + f.id + "/" + f.getString("file") + "?token=" + a.newFileToken());
+  const id = e.request.pathValue("id"); if (!/^[a-z0-9]{15}$/.test(id)) throw new NotFoundError("File not found");
+  let f; try { f = $app.findRecordById("files", id) } catch (_) { throw new NotFoundError("File not found") }
+  const u = L.me(a);
+  let ok = L.STAFF.indexOf(u.role) >= 0 || f.getString("owner") === a.id;
+  if (!ok) {
+    const R = $app.findRecordsByFilter("docs", "data ~ {:x}", "", 50, 0, { x: "/_blob/" + id });
+    ok = R.some(r => !!L.view(u, r.getString("col"), Object.assign(L.parse(r), { id: r.getString("key") })));
+  }
+  if (!ok) throw new NotFoundError("File not found");
+  const name = f.getString("file"), h = e.response.header();
+  h.set("Content-Security-Policy", "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox");
+  h.set("X-Content-Type-Options", "nosniff"); h.set("Cache-Control", "private, max-age=3600");
+  if (!/\.(jpe?g|png|webp|gif|pdf)$/i.test(name)) h.set("Content-Disposition", "attachment; filename=\"" + name.replace(/["\\]/g, "") + "\"");
+  const fs = $app.newFilesystem();
+  try { fs.serve(e.response, e.request, f.baseFilesPath() + "/" + name, name) } finally { fs.close() }
+});
+
+// Uploads are always stamped with who sent them.
+onRecordCreateRequest((e) => { e.record.set("owner", e.auth ? e.auth.id : ""); e.next() }, "files");
+
+// The file cookie: set by the server as HttpOnly, so page scripts can't read it. Bearer tokens (not cookies) are
+// what the API accepts, so there is nothing for a cross-site request to ride on.
+routerAdd("POST", "/api/gtg/session", (e) => {
+  const tok = String(e.request.header.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+  const sec = String(e.request.header.get("X-Forwarded-Proto") || "") === "https" || !!e.request.tls;
+  e.response.header().add("Set-Cookie", "gtg_s=" + encodeURIComponent(tok) + "; Path=/_blob; HttpOnly; SameSite=Strict; Max-Age=1209600" + (sec ? "; Secure" : ""));
+  e.response.header().add("Set-Cookie", "gtg_t=; Path=/; Max-Age=0");
+  return e.json(200, { ok: true });
+}, $apis.requireAuth("users"));
+routerAdd("DELETE", "/api/gtg/session", (e) => {
+  e.response.header().add("Set-Cookie", "gtg_s=; Path=/_blob; HttpOnly; SameSite=Strict; Max-Age=0");
+  return e.json(200, { ok: true });
 });
 
 // Logins admin (super admin and admin).
@@ -169,6 +206,7 @@ routerAdd("POST", "/api/gtg/users", (e) => {
   if (b.role === "client") { const cu = L.getDoc("cusers", String(b.cuserId || "")); if (!cu) throw new BadRequestError("Choose the client user"); clientId = cu.data.clientId || "" }
   if (b.role === "worker" && !L.getDoc("workers", String(b.workerId || ""))) throw new BadRequestError("Choose the worker");
   r.set("cuserId", b.role === "client" ? String(b.cuserId || "") : ""); r.set("clientId", clientId);
+  if (!!b.disabled && !isNew && !r.getBool("disabled")) r.refreshTokenKey(); // signs the person out everywhere
   r.set("disabled", !!b.disabled);
   if (b.password) { if (String(b.password).length < 10) throw new BadRequestError("Passwords need at least 10 characters"); r.setPassword(String(b.password)) }
   $app.save(r);

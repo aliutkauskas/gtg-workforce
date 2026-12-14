@@ -3,7 +3,8 @@
 (function () {
   const TK = 'gtg_token';
   const tok = () => localStorage.getItem(TK) || '';
-  const cookie = t => { document.cookie = 'gtg_t=' + (t ? encodeURIComponent(t) : '') + ';path=/;SameSite=Strict' + (location.protocol === 'https:' ? ';Secure' : '') + (t ? '' : ';max-age=0') };
+  // The file cookie is set by the server (HttpOnly). Page scripts never write the token into a cookie.
+  const cookie = t => { document.cookie = 'gtg_t=;path=/;max-age=0'; return fetch('/api/gtg/session', { method: t ? 'POST' : 'DELETE', headers: t ? { Authorization: t } : {} }).catch(() => {}) };
   async function api(path, opt) {
     opt = opt || {}; const h = Object.assign({}, opt.headers || {}); if (tok()) h.Authorization = tok();
     if (opt.json !== undefined) { h['Content-Type'] = 'application/json'; opt.body = JSON.stringify(opt.json) }
@@ -13,7 +14,7 @@
     if (!r.ok) throw Object.assign(new Error(j.message || ('Error ' + r.status)), { code: r.status === 403 ? 'permission-denied' : String(r.status) });
     return j;
   }
-  function signOut() { try { indexedDB.deleteDatabase('gtg') } catch (_) { } localStorage.removeItem(TK); localStorage.removeItem('gtg-session'); localStorage.removeItem('gtg_me'); cookie(''); location.hash = ''; location.reload() }
+  function signOut() { try { indexedDB.deleteDatabase('gtg') } catch (_) { } localStorage.removeItem(TK); localStorage.removeItem('gtg-session'); localStorage.removeItem('gtg_me'); location.hash = ''; cookie('').finally(() => location.reload()) }
   if (!tok()) localStorage.removeItem('gtg-session');
   try { window.GTG_ME = JSON.parse(localStorage.getItem('gtg_me') || 'null') } catch (_) { window.GTG_ME = null }
   window.GTG_SERVER = { api: api };

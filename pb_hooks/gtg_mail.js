@@ -27,7 +27,10 @@ function sendWith(to, cc, subject, html, fileName, fileHtml) {
 function toBytes(str) { const b = []; const u = unescape(encodeURIComponent(str)); for (let i = 0; i < u.length; i++) b.push(u.charCodeAt(i)); return b }
 function welcome(rec) {
   const name = rec.getString("name") || "there", url = appUrl();
-  const link = url + "/#reset=" + rec.newPasswordResetToken();
+  // Welcome links last 3 days; forgotten-password links (PocketBase's own) last 1 hour. Either stops working once used.
+  const col = rec.collection();
+  const tok = $security.createJWT({ id: rec.id, type: "passwordReset", collectionId: col.id, email: rec.email() }, rec.tokenKey() + col.passwordResetToken.secret, 259200);
+  const link = url + "/#reset=" + tok;
   send(rec.email(), "Your GTG Workforce login", shell("Welcome to GTG Workforce",
     ["Hello " + esc(name) + ",", "A login has been created for you. Your username is <b>" + esc(rec.email()) + "</b>.", "Choose your password with the button below. The link works for 3 days. After that, use “Forgot password?” on the sign-in page.", "Sign in any time at <a href=\"" + esc(url) + "\">" + esc(url.replace(/^https?:\/\//, "")) + "</a>. On a phone, add it to your home screen."],
     "Choose my password", link));

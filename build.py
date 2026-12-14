@@ -12,6 +12,16 @@ head = ('<link rel="manifest" href="/manifest.json"><meta name="theme-color" con
         '<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes">'
         '<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="GTG">')
 html = html.replace('</head>', head + '</head>', 1)
+# Content-Security-Policy: only this page's own scripts may run (each inline script is allowed by its hash), nothing loads from other sites
+# except the Google font files, and the page can only talk to its own server.
+import re, hashlib, base64
+hs = ["'sha256-" + base64.b64encode(hashlib.sha256(m.encode()).digest()).decode() + "'" for m in re.findall(r'<script>(.*?)</script>', html, re.S)]
+csp = ("default-src 'self'; script-src 'self' " + ' '.join(hs) + "; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+       "font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; media-src 'self' blob:; "
+       "worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'")
+j = html.index('<head>') + len('<head>')
+html = html[:j] + '<meta http-equiv="Content-Security-Policy" content="' + csp + '">' + html[j:]
+assert html.count('<script') == len(hs), 'every script must be inline and hashed'
 (root / 'pb_public').mkdir(exist_ok=True)
 import shutil
 (root / 'pb_public' / 'icons').mkdir(exist_ok=True)

@@ -9,7 +9,7 @@
 	}
 	# The database admin panel is closed to the internet. Open it over SSH, or add your office IP to ADMIN_IPS in .env.
 	@admin {
-		path /_ /_/*
+		path /_ /_/* /api/collections/_superusers /api/collections/_superusers/*
 		not remote_ip {$ADMIN_IPS}
 	}
 	respond @admin "Not found" 404
