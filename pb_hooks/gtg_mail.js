@@ -15,17 +15,87 @@ function send(to, subject, html) {
   const msg = new MailerMessage({ from: { address: s.meta.senderAddress, name: s.meta.senderName }, to: [{ address: to }], subject: subject, html: html });
   $app.newMailClient().send(msg);
 }
-// True when a page to be attached holds anything that could run or load a program in the reader's browser.
-// Walked tag by tag with indexOf, so a huge crafted page costs linear time.
+// True when a page to be attached is anything other than a plain document made by the app.
+// A strict reader, not a pattern search: every "<" must open a tag from a fixed list, written the plain way, with
+// attributes from a fixed list. Pictures must be embedded in the file, links are https, mailto or in-page, the only
+// outside stylesheet is the app's own font, styles load nothing. What the reader cannot fully parse is refused.
+// One pass with indexOf jumps, so a huge crafted page costs linear time. Self-contained (the tests lift it out).
 function activeHtml(x) {
-  x = String(x || ""); let pos = 0;
+  x = String(x || ""); const n = x.length;
+  const TAGS = " html head meta title link style body article header footer section main div span p br hr b strong i em u small sub sup h1 h2 h3 h4 h5 h6 dl dt dd ul ol li table thead tbody tfoot tr th td caption colgroup col img a ";
+  const GLOBAL = " class id lang dir title style ";
+  const CELL = " colspan rowspan align valign width height scope ";
+  const OWN = { td: CELL, th: CELL, table: " width align ", col: " span width ", colgroup: " span ", img: " src alt width height ", a: " href ", meta: " charset name content ", link: " rel href ", ol: " start " };
+  const ws = c => c === 32 || c === 9 || c === 10 || c === 13;
+  const nameCh = c => (c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57) || c === 45;
+  const plainCh = c => nameCh(c) || c === 37 || c === 46 || c === 95;
+  // Styles may not load anything or hide text from this reader: no url(), @import, image functions, escapes or markup.
+  const cssBad = s => /url\s*\(|@import|@font-face|@namespace|image-set|image\s*\(|cross-fade|element\s*\(|expression\s*\(|behaviou?r\s*:|-moz-binding|[\\<]/i.test(s);
+  if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u2028\u2029]/.test(x)) return true;
+  let pos = 0, seen = 0;
+  while (pos < n && (ws(x.charCodeAt(pos)) || x.charCodeAt(pos) === 0xFEFF)) pos++;
+  if (x.substr(pos, 15).toLowerCase() !== "<!doctype html>") return true;
+  pos += 15;
   for (;;) {
-    const i = x.indexOf("<", pos); if (i < 0) return false;
-    const g = x.indexOf(">", i + 1); const tag = x.slice(i, g < 0 ? i + 4000 : Math.min(g + 1, i + 200000)).toLowerCase();
-    if (/^<\/?\s*(script|iframe|frame|object|embed|applet|form|base|meta\s[^>]*http-equiv|link(?![^>]*rel=["']?stylesheet))/.test(tag)) return true;
-    if (/[\s"'\/]on[a-z]{3,}\s*=/.test(tag) || /(javascript|vbscript)\s*:/.test(tag.replace(/[\u0000-\u0020]+/g, "")) || /srcdoc\s*=/.test(tag)) return true;
-    if (g < 0) return false; pos = g + 1;
+    const i = x.indexOf("<", pos);
+    if (seen < 2) { // only white space before <html> and <head>, so the safety line the server adds lands in the head
+      const upto = i < 0 ? n : i; for (let k = pos; k < upto; k++) if (!ws(x.charCodeAt(k))) return true;
+    }
+    if (i < 0) return seen < 2;
+    let j = i + 1, close = false;
+    if (x.charCodeAt(j) === 47) { close = true; j++ }
+    const s = j; while (j < n && j - s < 12 && nameCh(x.charCodeAt(j))) j++;
+    const tag = x.slice(s, j).toLowerCase();
+    if (!tag || TAGS.indexOf(" " + tag + " ") < 0) return true;
+    if (seen < 2 && (close || tag !== (seen ? "head" : "html"))) return true;
+    if (seen < 2) seen++;
+    if (close) { while (j < n && ws(x.charCodeAt(j))) j++; if (x.charCodeAt(j) !== 62) return true; pos = j + 1; continue }
+    const own = OWN[tag] || "", A = {}; let count = 0;
+    for (;;) {
+      const c0 = j; while (j < n && ws(x.charCodeAt(j))) j++;
+      const c = x.charCodeAt(j);
+      if (c === 62) { j++; break }
+      if (c === 47) { if (x.charCodeAt(j + 1) !== 62) return true; j += 2; break }
+      if (j === c0 || ++count > 12) return true; // attributes are separated by white space
+      const a0 = j; while (j < n && j - a0 < 12 && nameCh(x.charCodeAt(j))) j++;
+      const an = x.slice(a0, j).toLowerCase();
+      if (!an || (GLOBAL.indexOf(" " + an + " ") < 0 && own.indexOf(" " + an + " ") < 0) || A.hasOwnProperty(an)) return true;
+      let v = "";
+      if (x.charCodeAt(j) === 61) {
+        j++; const q = x.charCodeAt(j);
+        if (q === 34 || q === 39) { const e = x.indexOf(q === 34 ? '"' : "'", j + 1); if (e < 0) return true; v = x.slice(j + 1, e); j = e + 1 }
+        else { const v0 = j; while (j < n && j - v0 < 200 && plainCh(x.charCodeAt(j))) j++; v = x.slice(v0, j); if (!v) return true }
+      }
+      if (v.length > (tag === "img" && an === "src" ? 2500000 : 4000)) return true;
+      if (an === "src") { if (!/^data:image\/(png|jpeg|jpg|gif|webp|bmp|avif|svg\+xml);base64,[A-Za-z0-9+\/]+=*$/.test(v)) return true }
+      else if (an === "href") {
+        if (tag === "link") { if (!/^https:\/\/fonts\.googleapis\.com\/css2\?[A-Za-z0-9:;@,&=+_.%-]+$/.test(v)) return true }
+        else if (!/^(https:\/\/[A-Za-z0-9.-]+(\/[^\s"'<>\\`]*)?|mailto:[^\s"'<>\\`?&]+|#[A-Za-z0-9_-]*)$/.test(v)) return true;
+      }
+      else if (/[<>`]/.test(v) || (an === "style" && (cssBad(v) || v.indexOf("&") >= 0))) return true;
+      A[an] = v;
+    }
+    if (tag === "meta") { // the character set and the phone viewport, nothing else
+      const cs = A.hasOwnProperty("charset") && count === 1 && /^utf-?8$/i.test(A.charset);
+      const vp = count === 2 && String(A.name).toLowerCase() === "viewport" && /^[A-Za-z0-9=,.\- ]*$/.test(String(A.content == null ? "<" : A.content));
+      if (!cs && !vp) return true;
+    }
+    if (tag === "link" && !(count === 2 && String(A.rel).toLowerCase() === "stylesheet" && A.hasOwnProperty("href"))) return true;
+    if (tag === "style" || tag === "title") { // read to the closing tag as plain text, as a browser does
+      const end = "</" + tag + ">", e = x.indexOf(end, j); if (e < 0) return true;
+      const body = x.slice(j, e); if (tag === "style" ? cssBad(body) : body.indexOf("<") >= 0) return true;
+      j = e + end.length;
+    }
+    pos = j;
   }
+}
+// The attached file gets a line that tells the reader's browser to run nothing and load nothing but the app's font,
+// so even a page that slipped past the reader above could do no harm. Call only after activeHtml() said no.
+function sealDoc(x) {
+  x = String(x || ""); const m = /^[\s\uFEFF]*<!doctype html>\s*<html[^>]*>\s*<head[^>]*>/i.exec(x.slice(0, 20000));
+  if (!m) throw new BadRequestError("This document can't be emailed.");
+  const csp = "default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; base-uri 'none'; form-action 'none'";
+  return m[0] + '<meta http-equiv="Content-Security-Policy" content="' + csp + '">' + x.slice(m[0].length);
 }
 // At most 300 addresses a day per login for emailed documents (a payroll run is a few dozen).
 function mailQuota(uid, n) {
@@ -199,4 +269,4 @@ function cronTick() {
   const c2 = sysGet(); if (c2.data.enabled === false || c2.data.lastRun === ymd(local)) return;
   runReminders("schedule");
 }
-module.exports = { runTax, taxOpen, sendWith, isTest, runExpiry, expiryItems, send, shell, welcome, runReminders, cronTick, sysGet, sysSave, appUrl, activeHtml, mailQuota };
+module.exports = { runTax, taxOpen, sendWith, isTest, runExpiry, expiryItems, send, shell, welcome, runReminders, cronTick, sysGet, sysSave, appUrl, activeHtml, sealDoc, mailQuota };

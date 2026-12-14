@@ -312,13 +312,15 @@ routerAdd("POST", "/api/gtg/mail/doc", (e) => {
   const to = list(b.to), cc = list(b.cc);
   if (!to.length || to.length + cc.length > 6 || to.concat(cc).some(a => !ok(a))) throw new BadRequestError("Check the email addresses.");
   const file = String(b.fileHtml || ""); if (file.length > 3000000) throw new BadRequestError("The document is too large to email.");
-  // The attached page is a plain document made by the app. Anything that could run in the reader's browser is refused,
-  // and one login can send a few hundred a day at most, so a stolen login can't be used to mail out traps.
+  // The attached page must be a plain document made by the app: a strict reader refuses anything else, the file gets a
+  // line that stops the reader's browser running or loading anything, and one login can send a few hundred a day at
+  // most, so a stolen login can't be used to mail out traps.
   if (M.activeHtml(file)) throw new BadRequestError("This document can't be emailed.");
+  const sealed = M.sealDoc(file);
   M.mailQuota(e.auth.id, to.length + cc.length);
   const name = String(b.fileName || "document.html").replace(/[^\w.\-]+/g, "_").slice(0, 80);
   const paras = String(b.text || "").split(/\n{2,}/).map(p => p.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])).replace(/\n/g, "<br>"));
-  try { M.sendWith(to, cc, String(b.subject || "Document").replace(/[\u0000-\u001f\u007f]+/g, " ").slice(0, 200), M.shell(String(b.title || b.subject || "Document"), paras.concat(["The document is attached. Open it in your browser to view or print it."])), name, file) }
+  try { M.sendWith(to, cc, String(b.subject || "Document").replace(/[\u0000-\u001f\u007f]+/g, " ").slice(0, 200), M.shell(String(b.title || b.subject || "Document"), paras.concat(["The document is attached. Open it in your browser to view or print it."])), name, sealed) }
   catch (x) { throw new BadRequestError("Sending failed: " + (x && x.message || x)) }
   return e.json(200, { ok: true, to: to, cc: cc, by: e.auth.getString("name") || e.auth.email() });
 }, $apis.requireAuth("users"));
