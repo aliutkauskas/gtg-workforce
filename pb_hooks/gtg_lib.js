@@ -79,7 +79,7 @@ function view(u, col, d) {
       case "workers": return d.id === u.workerId ? d : null;
       case "hours": case "flights": case "docs": case "payslips": case "requests": case "clocks": case "stays": case "cars": case "tools": case "leave": case "terms": case "dsr": case "pack": return own ? d : null;
       case "houses": return u.houses.indexOf(d.id) >= 0 ? omit(d, ["rent", "landlord"]) : null;
-      case "rates": return own ? omit(d, ["bill", "billOt"]) : null;
+      case "rates": return own ? omit(d, ["bill", "billOt", "payOt"]) : null; // old overtime rates are never sent out (no overtime, 14 Dec)
       case "templates": return d;
       case "tasks": return d.projectId === u.pid && u.T[d.id] ? d : null;
       case "snags": return d.projectId === u.pid && d.assignee === u.workerId ? d : null;
@@ -92,12 +92,12 @@ function view(u, col, d) {
     switch (col) {
       case "settings": return /^(close-|bank|ye-)/.test(d.id) ? null : d;
       case "clients": return d.id === u.clientId ? d : null;
-      case "projects": return inP(u, d.id) ? omit(d, u.site ? BUDGET.concat(["rate", "otRate"]) : BUDGET) : null;
+      case "projects": return inP(u, d.id) ? omit(d, u.site ? BUDGET.concat(["rate", "otRate"]) : BUDGET.concat(["otRate"])) : null;
       case "workers": return inP(u, d.projectId) ? pick(d, ["id", "first", "last", "position", "nat", "projectId", "status", "start", "kind"]) : null;
       case "hours": return inP(u, d.projectId) && u.SUB.indexOf(d.projectId) < 0 ? d : null;
       case "diary": case "tasks": case "snags": return inP(u, d.projectId) ? d : null;
       case "pdocs": return inP(u, d.projectId) && d.share ? d : null;
-      case "rates": return !u.site && inP(u, d.projectId) ? omit(d, ["pay", "payOt"]) : null;
+      case "rates": return !u.site && inP(u, d.projectId) ? omit(d, ["pay", "payOt", "billOt"]) : null;
       case "invoices": return !u.site && d.clientId === u.clientId && d.status !== "draft" ? omit(d, ["history"]) : null;
       case "variations": return !u.site && inP(u, d.projectId) && d.sentOn ? omit(d, ["cost", "note", "sentBy"]) : null;
       case "cusers": return d.id === u.cuserId ? d : null;
@@ -111,7 +111,13 @@ function view(u, col, d) {
 function canWrite(u, col, old, nw) {
   if (col === "audit") return false; // the access log is written by the server only
   if (STAFF.indexOf(u.role) >= 0) {
-    if (col === "settings" && (old || nw || {}).id === "permissions") return u.role === "superadmin";
+    if (col === "settings") {
+      // Company-wide settings. The page hides these buttons from other roles; the server refuses them too.
+      const sid = String((old || nw || {}).id || "");
+      if (/^(permissions|esign|brand|features)$/.test(sid)) return u.role === "superadmin";
+      if (sid === "privacy") return u.role === "superadmin" || u.role === "admin";
+      if (sid === "company") return u.role !== "manager"; // the bank account printed on invoices
+    }
     if (col === "bank" || (col === "settings" && /^(bank|ye-)/.test((old || nw || {}).id || ""))) return u.role !== "manager";
     if (col === "assets") return u.role !== "manager";
     if (u.role === "manager") {
@@ -346,9 +352,11 @@ function broadcast(col, key, del) {
   const U = {};
   for (let id in clients) {
     const c = clients[id]; if (!c.hasSubscription("gtg")) continue;
+    let a = null; try { a = c.get("auth") } catch (_) { }
+    if (!a || a.collection().name !== "users" || a.getBool("disabled")) continue; // nothing at all for a connection that is not signed in
     let ok = true;
-    if (!del && col !== "jobs") { // job changes go to everyone, so a worker taken off a crew reloads too
-      try { const a = c.get("auth"); if (!a) ok = false; else { const k = a.id; if (!(k in U)) U[k] = me(a); ok = !!d && !!view(U[k], col, Object.assign({}, d)) } } catch (_) { ok = false }
+    if (!del && col !== "jobs") { // job changes and deletions (record ids only) go to every signed-in page, so a worker taken off a crew reloads too
+      try { const k = a.id; if (!(k in U)) U[k] = me(a); ok = !!d && !!view(U[k], col, Object.assign({}, d)) } catch (_) { ok = false }
     }
     if (ok) c.send(msg);
   }

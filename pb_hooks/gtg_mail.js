@@ -15,6 +15,27 @@ function send(to, subject, html) {
   const msg = new MailerMessage({ from: { address: s.meta.senderAddress, name: s.meta.senderName }, to: [{ address: to }], subject: subject, html: html });
   $app.newMailClient().send(msg);
 }
+// True when a page to be attached holds anything that could run or load a program in the reader's browser.
+// Walked tag by tag with indexOf, so a huge crafted page costs linear time.
+function activeHtml(x) {
+  x = String(x || ""); let pos = 0;
+  for (;;) {
+    const i = x.indexOf("<", pos); if (i < 0) return false;
+    const g = x.indexOf(">", i + 1); const tag = x.slice(i, g < 0 ? i + 4000 : Math.min(g + 1, i + 200000)).toLowerCase();
+    if (/^<\/?\s*(script|iframe|frame|object|embed|applet|form|base|meta\s[^>]*http-equiv|link(?![^>]*rel=["']?stylesheet))/.test(tag)) return true;
+    if (/[\s"'\/]on[a-z]{3,}\s*=/.test(tag) || /(javascript|vbscript)\s*:/.test(tag.replace(/[\u0000-\u0020]+/g, "")) || /srcdoc\s*=/.test(tag)) return true;
+    if (g < 0) return false; pos = g + 1;
+  }
+}
+// At most 300 addresses a day per login for emailed documents (a payroll run is a few dozen).
+function mailQuota(uid, n) {
+  const day = new Date().toISOString().slice(0, 10); let m = {};
+  try { m = JSON.parse($app.store().get("gtg-mail-quota") || "{}") || {} } catch (_) { }
+  if (m.day !== day) m = { day: day, n: {} };
+  const used = +m.n[uid] || 0;
+  if (used + n > 300) throw new BadRequestError("This login has emailed a lot of documents today. Try again tomorrow, or ask the super admin.");
+  m.n[uid] = used + n; $app.store().set("gtg-mail-quota", JSON.stringify(m));
+}
 // Send with one attached file (an invoice or payslip as a standalone HTML page).
 function sendWith(to, cc, subject, html, fileName, fileHtml) {
   if (isTest()) throw new Error("This is the test copy, so email is switched off.");
@@ -178,4 +199,4 @@ function cronTick() {
   const c2 = sysGet(); if (c2.data.enabled === false || c2.data.lastRun === ymd(local)) return;
   runReminders("schedule");
 }
-module.exports = { runTax, taxOpen, sendWith, isTest, runExpiry, expiryItems, send, shell, welcome, runReminders, cronTick, sysGet, sysSave, appUrl };
+module.exports = { runTax, taxOpen, sendWith, isTest, runExpiry, expiryItems, send, shell, welcome, runReminders, cronTick, sysGet, sysSave, appUrl, activeHtml, mailQuota };

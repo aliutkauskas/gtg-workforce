@@ -54,6 +54,8 @@ configs:
           X-Content-Type-Options "nosniff"
           Referrer-Policy "strict-origin-when-cross-origin"
           X-Frame-Options "DENY"
+          Cross-Origin-Opener-Policy "same-origin-allow-popups"
+          Permissions-Policy "geolocation=(self), camera=(self), microphone=(), payment=(), usb=()"
           -Server
         }
         @admin {

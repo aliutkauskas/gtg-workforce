@@ -203,6 +203,7 @@ routerAdd("POST", "/api/gtg/users", (e) => {
   const b = e.requestInfo().body || {};
   const ROLES = ["superadmin", "admin", "manager", "accountant", "client", "worker"];
   if (ROLES.indexOf(b.role) < 0) throw new BadRequestError("Choose a role");
+  if (/[<>\u0000-\u001f]/.test(String(b.name || "")) || String(b.name || "").length > 120) throw new BadRequestError("Check the name.");
   let r = null; if (b.id) r = $app.findRecordById("users", b.id);
   if (me !== "superadmin" && (b.role === "superadmin" || (r && r.getString("role") === "superadmin"))) throw new ForbiddenError("Only the super admin can manage super admin logins");
   if (r && r.id === e.auth.id && (b.role !== me || b.disabled)) throw new BadRequestError("You can't change your own role or disable yourself");
@@ -311,9 +312,13 @@ routerAdd("POST", "/api/gtg/mail/doc", (e) => {
   const to = list(b.to), cc = list(b.cc);
   if (!to.length || to.length + cc.length > 6 || to.concat(cc).some(a => !ok(a))) throw new BadRequestError("Check the email addresses.");
   const file = String(b.fileHtml || ""); if (file.length > 3000000) throw new BadRequestError("The document is too large to email.");
+  // The attached page is a plain document made by the app. Anything that could run in the reader's browser is refused,
+  // and one login can send a few hundred a day at most, so a stolen login can't be used to mail out traps.
+  if (M.activeHtml(file)) throw new BadRequestError("This document can't be emailed.");
+  M.mailQuota(e.auth.id, to.length + cc.length);
   const name = String(b.fileName || "document.html").replace(/[^\w.\-]+/g, "_").slice(0, 80);
   const paras = String(b.text || "").split(/\n{2,}/).map(p => p.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])).replace(/\n/g, "<br>"));
-  try { M.sendWith(to, cc, String(b.subject || "Document").slice(0, 200), M.shell(String(b.title || b.subject || "Document"), paras.concat(["The document is attached. Open it in your browser to view or print it."])), name, file) }
+  try { M.sendWith(to, cc, String(b.subject || "Document").replace(/[\u0000-\u001f\u007f]+/g, " ").slice(0, 200), M.shell(String(b.title || b.subject || "Document"), paras.concat(["The document is attached. Open it in your browser to view or print it."])), name, file) }
   catch (x) { throw new BadRequestError("Sending failed: " + (x && x.message || x)) }
   return e.json(200, { ok: true, to: to, cc: cc, by: e.auth.getString("name") || e.auth.email() });
 }, $apis.requireAuth("users"));
