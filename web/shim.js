@@ -19,7 +19,7 @@
   window.GTG_SERVER = { api: api };
   // Test copy: a clear ribbon on every page.
   api('/api/gtg/env').then(r => { if (!r || r.env !== 'test') return; window.GTG_ENV = 'test';
-    const st = document.createElement('style'); st.textContent = '.gtg-test-rib{position:fixed;z-index:2147483000;top:0;left:50%;transform:translateX(-50%);background:#f59e0b;color:#111;font:800 12px/1 Inter,Arial,sans-serif;letter-spacing:.04em;padding:6px 14px 7px;border-radius:0 0 10px 10px;box-shadow:0 2px 8px rgba(0,0,0,.25);pointer-events:none}html.gtg-test body{box-shadow:inset 0 0 0 3px #f59e0b}';
+    const st = document.createElement('style'); st.textContent = '.gtg-test-rib{position:fixed;z-index:2147483000;top:0;left:50%;transform:translateX(-50%);background:#f59e0b;color:#111;font:800 12px/1 Inter,Arial,sans-serif;letter-spacing:.04em;padding:6px 14px 7px;border-radius:0 0 10px 10px;box-shadow:0 2px 8px rgba(0,0,0,.25);pointer-events:none}@media(max-width:900px){.gtg-test-rib{top:auto;bottom:calc(78px + env(safe-area-inset-bottom));left:8px;transform:none;border-radius:8px;font-size:10px;padding:4px 8px;opacity:.92}}html.gtg-test body{box-shadow:inset 0 0 0 3px #f59e0b}';
     document.head.appendChild(st); document.documentElement.classList.add('gtg-test');
     const go = () => { const d = document.createElement('div'); d.className = 'gtg-test-rib'; d.textContent = 'TEST COPY · emails off'; d.setAttribute('role', 'status'); document.body.appendChild(d); document.title = '[TEST] ' + document.title };
     document.body ? go() : addEventListener('DOMContentLoaded', go) }).catch(() => {});
@@ -110,7 +110,7 @@
     es.addEventListener('PB_CONNECT', async ev => {
       try { const id = JSON.parse(ev.data).clientId; await api('/api/realtime', { method: 'POST', json: { clientId: id, subscriptions: ['gtg'] } }); if (loaded) loadAll() } catch (_) {}
     });
-    es.addEventListener('gtg', ev => { try { const m = JSON.parse(ev.data); refreshDoc(m.col, m.key, m.del) } catch (_) {} });
+    es.addEventListener('gtg', ev => { try { const m = JSON.parse(ev.data); if (m.col === 'jobs') loadAll().catch(() => {}); else refreshDoc(m.col, m.key, m.del) } catch (_) {} });
   }
   const db = {
     collection(c) {

@@ -19,6 +19,8 @@ function me(auth) {
   if (u.role === "worker") {
     const w = getDoc("workers", u.workerId); u.pid = w ? w.data.projectId : "";
     u.houses = listCol("stays").filter(s => s.workerId === u.workerId).map(s => s.houseId);
+    // Crew tasks: point id -> the stages this worker may tick on it.
+    u.T = {}; listCol("jobs").forEach(j => { if (j.projectId !== u.pid || (j.crew || []).indexOf(u.workerId) < 0) return; (j.taskIds || []).forEach(t => { (u.T[t] = u.T[t] || []).push(j.stage) }) });
   }
   if (u.role === "client") {
     const c = getDoc("cusers", u.cuserId); u.cu = c ? Object.assign(c.data, { id: u.cuserId }) : null;
@@ -48,7 +50,8 @@ function view(u, col, d) {
       case "houses": return u.houses.indexOf(d.id) >= 0 ? omit(d, ["rent", "landlord"]) : null;
       case "rates": return own ? omit(d, ["bill", "billOt"]) : null;
       case "templates": return d;
-      case "tasks": case "snags": return d.projectId === u.pid ? d : null;
+      case "tasks": return d.projectId === u.pid && u.T[d.id] ? d : null;
+      case "snags": return d.projectId === u.pid && d.assignee === u.workerId ? d : null;
       case "issues": return own ? d : null;
       case "jobs": return d.projectId === u.pid && (d.crew || []).indexOf(u.workerId) >= 0 ? d : null;
       default: return null;
@@ -96,9 +99,19 @@ function canWrite(u, col, old, nw) {
     if (col === "leave") return own && (!old || old.status === "requested") && (!nw || ["requested", "cancelled"].indexOf(nw.status) >= 0);
     if (col === "terms") return own && (!old || (old.status === "requested" && old.by === "worker")) && (!nw || (nw.by === "worker" && ["requested", "cancelled"].indexOf(nw.status) >= 0));
     if (col === "requests") return own && !!old && !!nw && ["submitted", "signed"].indexOf(nw.status) >= 0 && old.status !== "approved";
-    if (col === "snags") { const FX = ["status", "fixNote", "fixPhotos", "fixedBy", "fixedOn"]; return !!old && !!nw && old.projectId === u.pid && nw.projectId === u.pid && old.status === "open" && nw.status === "fixed" && canon(omit(old, FX)) === canon(omit(nw, FX)) }
-    if (col === "issues") return !old && !!nw && nw.workerId === u.workerId && nw.projectId === u.pid && nw.status === "open" && !nw.reply && !nw.doneBy && !nw.doneOn;
-    if (col === "tasks") return !!old && !!nw && old.projectId === u.pid && nw.projectId === u.pid && canon(omit(old, ["done", "log"])) === canon(omit(nw, ["done", "log"]));
+    if (col === "snags") { const FX = ["status", "fixNote", "fixPhotos", "fixedBy", "fixedOn"]; return !!old && !!nw && old.projectId === u.pid && nw.projectId === u.pid && old.assignee === u.workerId && old.status === "open" && nw.status === "fixed" && canon(omit(old, FX)) === canon(omit(nw, FX)) }
+    if (col === "issues") return !old && !!nw && nw.workerId === u.workerId && nw.projectId === u.pid && nw.status === "open" && !nw.reply && !nw.doneBy && !nw.doneOn && (!nw.taskId || !!u.T[nw.taskId]);
+    if (col === "tasks") {
+      // Crew only: add ticks for their task's stage (earlier stages may be filled in with it). No changes to ticks already there.
+      const ok = old && nw && u.T[old.id];
+      if (!ok || old.projectId !== u.pid || nw.projectId !== u.pid || canon(omit(old, ["done", "log"])) !== canon(omit(nw, ["done", "log"]))) return false;
+      const od = old.done || {}, nd = nw.done || {};
+      if (Object.keys(od).some(k => !nd[k] || canon(od[k]) !== canon(nd[k]))) return false;
+      const add = Object.keys(nd).filter(k => !od[k]);
+      if (!add.every(k => u.T[old.id].indexOf(k) >= 0 || (nd[k] && u.T[old.id].indexOf(nd[k].auto) >= 0 && add.indexOf(nd[k].auto) >= 0))) return false;
+      const ol = (old.log || []).map(canon), nl = nw.log || [];
+      return nl.length <= 40 && nl.every(l => ol.indexOf(canon(l)) >= 0 || (l && add.indexOf(l.s) >= 0 && !l.undo));
+    }
     return false;
   }
   if (u.role === "client") {
@@ -156,10 +169,20 @@ function assignMiss(old, nw) {
   return reqMiss(nw, Object.assign(p.data, { id: nw.projectId }), "assign");
 }
 
+// Tell signed-in pages about a change, but only those whose role may see the record (deletes go to everyone: only the key is sent).
 function broadcast(col, key, del) {
   const msg = new SubscriptionMessage({ name: "gtg", data: JSON.stringify({ col: col, key: key, del: !!del }) });
   const clients = $app.subscriptionsBroker().clients();
-  for (let id in clients) { if (clients[id].hasSubscription("gtg")) clients[id].send(msg) }
+  let d = null; if (!del) { const r = getDoc(col, key); d = r ? Object.assign(r.data, { id: key }) : null }
+  const U = {};
+  for (let id in clients) {
+    const c = clients[id]; if (!c.hasSubscription("gtg")) continue;
+    let ok = true;
+    if (!del) {
+      try { const a = c.get("auth"); if (!a) ok = false; else { const k = a.id; if (!(k in U)) U[k] = me(a); ok = !!d && !!view(U[k], col, Object.assign({}, d)) } } catch (_) { ok = true }
+    }
+    if (ok) c.send(msg);
+  }
 }
 
 module.exports = { STAFF, COLS, PERSONAL, parse, getDoc, listCol, me, view, canWrite, broadcast, omit, audit, changedPersonal, reqMiss, assignMiss };
