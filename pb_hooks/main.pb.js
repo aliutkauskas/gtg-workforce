@@ -103,9 +103,13 @@ routerAdd("DELETE", "/api/gtg/doc/{col}/{key}", (e) => {
   const ex = L.getDoc(col, key); if (!ex) return e.json(200, { ok: true });
   if (!L.canWrite(L.me(e.auth), col, Object.assign(ex.data, { id: key }), null)) throw new ForbiddenError("You can't delete this.");
   if (col === "variations" && ex.data.clientSign) throw new ForbiddenError("The client has signed or answered this variation, so it is kept as a record.");
+  if (col === "payslips") { // a wrong payslip can be deleted (Alan, 15 Dec), but not in a month that is closed
+    const cm = L.getDoc("settings", "close-" + String(ex.data.period || "")); if (cm && cm.data.closedAt) throw new ForbiddenError("This month is closed, so its payslips stay as they are.");
+  }
   $app.delete(ex.rec);
   L.broadcast(col, key, true);
   if (col === "workers") L.audit(L.me(e.auth), "delete", key, "Deleted worker record");
+  if (col === "payslips") L.audit(L.me(e.auth), "delete", ex.data.workerId, "Deleted the " + String(ex.data.period || "") + (ex.data.docNo ? " invoice " + ex.data.docNo : " payslip") + (ex.data.status === "paid" ? " (it was marked as paid)" : ""));
   return e.json(200, { ok: true });
 }, $apis.requireAuth("users"));
 
