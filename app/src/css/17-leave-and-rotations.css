@@ -1,0 +1,182 @@
+/*
+ * 17-leave-and-rotations.css
+ * Rotation and holiday timeline, leave balances.
+ */
+/* rotations and holidays */
+.tl {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+}
+.tlh,
+.tlr {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+}
+.tlh > div {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  font-size: 11.5px;
+  color: var(--mute);
+}
+.tlh > div span {
+  border-left: 1px solid var(--line);
+  padding-left: 6px;
+}
+.tln {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tlt {
+  position: relative;
+  height: 30px;
+  border-radius: 9px;
+  background: repeating-linear-gradient(90deg, var(--soft) 0 calc(12.5% - 1px), var(--line) calc(12.5% - 1px) 12.5%);
+}
+.tlnow {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  background: #ef4444;
+  border-radius: 2px;
+  z-index: 1;
+}
+.tlb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  border: 0;
+  border-radius: 7px;
+  min-height: 0;
+  padding: 0 8px;
+  font:
+    600 11.5px Inter,
+    sans-serif;
+  color: #fff;
+  box-shadow: none;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  display: block;
+  text-align: left;
+  justify-content: flex-start;
+}
+.tlb.rot {
+  background: linear-gradient(90deg, #1d4ed8, #22a3ee);
+}
+.tlb.hol {
+  background: #0e9f6e;
+}
+.tlb.req {
+  background: repeating-linear-gradient(135deg, var(--ab) 0 6px, transparent 6px 12px);
+  color: var(--a);
+  border: 1.5px dashed var(--a);
+}
+.tlk {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--mute);
+  margin-top: 6px;
+  padding-left: 162px;
+}
+.tlk span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tlk .tlb {
+  position: static;
+  width: 18px;
+  height: 10px;
+  padding: 0;
+  display: inline-block;
+}
+.lvc h3 {
+  margin: 0;
+}
+.lvs {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+  padding: 0;
+  margin: 14px 0 4px;
+}
+.lvs li {
+  font-size: 11px;
+  color: var(--mute);
+  padding-top: 8px;
+  border-top: 4px solid var(--nb);
+  border-radius: 2px;
+}
+.lvs li.on {
+  border-color: var(--acc);
+  color: var(--ink);
+  font-weight: 600;
+}
+.lvfs {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+.lvf {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--soft);
+  font-size: 13px;
+}
+.lvf > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lvf .i {
+  width: 16px;
+  height: 16px;
+  color: var(--acc);
+}
+.empty-c {
+  text-align: center;
+  padding: 34px 20px;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.empty-c .ib {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: var(--acc2);
+  color: var(--acc);
+  display: grid;
+  place-items: center;
+}
+@media (max-width: 700px) {
+  .tlh,
+  .tlr {
+    grid-template-columns: 86px minmax(0, 1fr);
+    gap: 8px;
+  }
+  .tlh > div span:nth-child(even) {
+    visibility: hidden;
+  }
+  .tlk {
+    padding-left: 0;
+  }
+  .tln {
+    font-size: 12px;
+  }
+}

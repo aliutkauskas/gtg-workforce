@@ -1,0 +1,173 @@
+/*
+ * 09-brand-clock-diary.css
+ * Project type pills, logo and brand card, clock in and out, site diary, checklists.
+ */
+.pill.trec {
+  background: var(--bb);
+  color: var(--b);
+}
+.pill.tsub {
+  background: light-dark(#efe9ff, #241a40);
+  color: light-dark(#5b3cc4, #b7a4ff);
+}
+.pills {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: flex-start;
+}
+.pill.trec::before,
+.pill.tsub::before {
+  display: none;
+}
+fieldset.checks {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 14px;
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+fieldset.checks legend {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 0 4px;
+}
+.head h1 .pill {
+  font-size: 13px;
+  vertical-align: middle;
+  font-family: Inter, sans-serif;
+  font-weight: 600;
+}
+.blogo {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #fff;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.blogo img {
+  max-width: 34px;
+  max-height: 34px;
+  object-fit: contain;
+}
+.brandcard {
+  margin-top: 0;
+}
+.bprev {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 14px;
+  background: var(--side);
+  border-radius: 14px;
+  padding: 16px 16px 0;
+}
+.bprev .brand {
+  padding-bottom: 16px;
+}
+.sw {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  margin-left: auto;
+  margin-bottom: 16px;
+  border: 2px solid #fff3;
+}
+.lfull {
+  width: 150px;
+  height: auto;
+  align-self: flex-start;
+}
+.blogo.mark {
+  background: transparent;
+}
+.blogo.mark img {
+  max-width: 38px;
+  max-height: 38px;
+}
+.gtabs {
+  margin-bottom: 18px;
+}
+.gtabs svg {
+  width: 16px;
+  height: 16px;
+}
+@media (min-width: 901px) {
+  .login .l {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+  }
+}
+.clockc {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  border: 2px dashed var(--line);
+}
+.clockc.on {
+  border: 2px solid var(--g);
+  background: var(--gb);
+}
+button.big {
+  min-height: 56px;
+  padding: 12px 26px;
+  font-size: 17px;
+  border-radius: 16px;
+}
+.diary {
+  display: grid;
+  gap: 14px;
+}
+.dentry h3 {
+  font-size: 16px;
+}
+.dd {
+  margin-top: 12px;
+}
+.photos {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.photos img {
+  width: 140px;
+  height: 100px;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+}
+.banner.info {
+  background: var(--bb);
+  color: var(--b);
+}
+.vt {
+  width: 100%;
+  border-collapse: collapse;
+}
+.vt td {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.vt tr.tot td {
+  border-bottom: 0;
+  padding-top: 12px;
+}
+.checklist .ib.g {
+  background: var(--gb);
+  color: var(--g);
+}
+.checklist .ib.a {
+  background: var(--ab);
+  color: var(--a);
+}

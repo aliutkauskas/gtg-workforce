@@ -56,10 +56,13 @@ Then open http://localhost:8090/_/. The first time, create a panel account on th
 
 ## Development
 
-- `app/app.html` and `app/seed.js` are the app source, the same app as the beta artifact.
-- `app/index.html` is the built page.
-- `web/shim.js` connects the app to this server.
-- `python3 build.py` builds `pb_public/index.html`.
+`docs/CODE-MAP.md` says where everything is and how to add a page, a button, a field or a translation. In short:
+
+- `app/src/` is the source of the page, split by section (`js/timesheets/`, `js/money/`, `css/` ...). `app/seed.js` is the sample data and `app/i18n/lt.json` the Lithuanian texts.
+- `python3 build.py` joins them into `app/index.html` (the beta, one file) and `pb_public/index.html` (what the server serves). Do not edit those two by hand.
+- `python3 build.py --check` says whether the saved pages match the sources. CI runs it on every push.
+- `web/shim.js` connects the page to this server. `pb_hooks/` is the server code.
+- `node tools/same-program.cjs before.html after.html` proves that moving or re-formatting code changed nothing.
 
 ## Tests
 

@@ -1,0 +1,523 @@
+/*
+ * 18-timesheet-notes-and-tasks.css
+ * Day notes on timesheets, the task picker, tasks and site problems.
+ */
+/* timesheet comments */
+.dayrow.emp {
+  grid-template-columns: 70px minmax(0, 1fr) 60px 36px;
+}
+.dayhead,
+.dayrow:not(.emp) {
+  grid-template-columns: 70px minmax(0, 1fr) minmax(0, 1fr) 90px 92px 36px;
+}
+.dayrow.tap {
+  grid-template-columns: 70px minmax(0, 1fr) 36px;
+}
+.dtap {
+  cursor: pointer;
+  display: block;
+}
+.dtap input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.dtap span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  color: var(--mute);
+  font-weight: 600;
+  background: transparent;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+.dtap span::before {
+  content: '';
+  width: 20px;
+  height: 20px;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+  box-sizing: border-box;
+}
+.dtap.on span {
+  border: 1px solid var(--acc);
+  border-style: solid;
+  background: var(--acc);
+  color: #fff;
+}
+.dtap.on span::before {
+  border-color: #fff;
+  background: #fff
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232563eb' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")
+    center/14px no-repeat;
+}
+.dtap input:focus-visible + span {
+  outline: 3px solid color-mix(in srgb, var(--acc) 45%, transparent);
+  outline-offset: 2px;
+}
+.dtap input:disabled + span {
+  opacity: 0.55;
+  cursor: default;
+}
+.pnl {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--acc) 14%, transparent);
+  color: var(--acc);
+  font-size: 11px;
+  font-weight: 700;
+  vertical-align: 1px;
+}
+.cwho {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 6px;
+  color: var(--mute);
+  font-size: 12px;
+  font-weight: 600;
+  vertical-align: 1px;
+}
+.cwho .i {
+  width: 13px;
+  height: 13px;
+}
+.cgn .cwho,
+.cgn .pnl {
+  margin-left: 0;
+  margin-right: 6px;
+}
+.cgn b + .pnl,
+.cgn b + .cwho {
+  margin-left: 6px;
+}
+.jpk h2 {
+  margin: 0;
+}
+.jpg {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 2px 8px;
+  scrollbar-width: thin;
+}
+.jpg button {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 7px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  min-height: 46px;
+  box-shadow: none;
+}
+.jpg button small {
+  color: var(--mute);
+  font-size: 11px;
+  font-weight: 600;
+}
+.jpg button.has {
+  border-color: color-mix(in srgb, var(--acc) 45%, var(--line));
+}
+.jpg button.on {
+  background: var(--acc);
+  border-color: var(--acc);
+  color: #fff;
+}
+.jpg button.on small {
+  color: #dbeafe;
+}
+.jpt {
+  margin: 2px 0 8px;
+}
+.jpt .segv {
+  flex-wrap: wrap;
+}
+.jpt small {
+  opacity: 0.7;
+  font-size: 11px;
+}
+.jpl {
+  max-height: min(52vh, 460px);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 4px 12px;
+}
+.jpa {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0 6px;
+  position: sticky;
+  top: 0;
+  background: var(--card);
+  z-index: 1;
+}
+.modal .jpr,
+.jpr {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  font-size: 15px;
+  font-weight: 500;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  cursor: pointer;
+  min-height: 48px;
+}
+.jpr input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.jbx {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: 7px;
+  border: 2px solid var(--line);
+  display: grid;
+  place-items: center;
+}
+.jpr.on .jbx {
+  background: var(--acc)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")
+    center/14px no-repeat;
+  border-color: var(--acc);
+}
+.jpr input:focus-visible + .jbx {
+  outline: 3px solid color-mix(in srgb, var(--acc) 45%, transparent);
+  outline-offset: 2px;
+}
+.jpn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  min-width: 0;
+}
+.jpn b {
+  overflow-wrap: anywhere;
+}
+.jpn small {
+  flex-basis: 100%;
+  color: #b45309;
+  font-size: 12px;
+}
+.phd > summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 12px 4px;
+  border-bottom: 1px solid var(--line);
+}
+.phd > summary::-webkit-details-marker {
+  display: none;
+}
+.phd > summary h2::before {
+  content: '▸ ';
+  color: var(--mute);
+}
+.phd[open] > summary h2::before {
+  content: '▾ ';
+}
+.phd[open] > summary {
+  margin-bottom: 10px;
+}
+.jpre {
+  display: block;
+  font-size: 11.5px;
+  color: var(--mut, #64748b);
+  font-weight: 500;
+}
+.jpf {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+.jpf #jp-n {
+  margin-right: auto;
+  color: var(--acc);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.jpf button {
+  white-space: nowrap;
+}
+@media (min-width: 700px) {
+  .jpg {
+    flex-wrap: wrap;
+    overflow: visible;
+    max-height: none;
+  }
+}
+@media (max-width: 600px) {
+  .jpf {
+    flex-wrap: wrap;
+  }
+  .jpf #jp-n {
+    flex-basis: 100%;
+    margin: 0 0 4px;
+  }
+}
+.jobs {
+  align-items: start;
+}
+.job {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.job.fin {
+  opacity: 0.8;
+}
+.jh {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.jh h3 {
+  margin: 6px 0 2px;
+  font-size: 17px;
+}
+.jh small .i {
+  width: 13px;
+  height: 13px;
+  vertical-align: -2px;
+}
+.jp {
+  text-align: right;
+  flex: none;
+}
+.jp b {
+  font:
+    800 24px Manrope,
+    sans-serif;
+  color: var(--acc);
+}
+.jp b small {
+  font-size: 14px;
+  color: var(--mute);
+}
+.jp > small {
+  display: block;
+  color: var(--mute);
+  font-size: 12px;
+}
+.jnote {
+  margin: 0;
+  color: var(--mute);
+  font-size: 14px;
+}
+.jl {
+  display: flex;
+  flex-direction: column;
+}
+.jr {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  min-height: 44px;
+}
+.jr .jn {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.jr.d .jn b {
+  color: var(--mute);
+  font-weight: 600;
+}
+.jok {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #15803d;
+  font-weight: 700;
+  font-size: 13px;
+}
+.jok .i {
+  width: 15px;
+  height: 15px;
+}
+.jr .ic {
+  color: var(--mute);
+}
+.jd summary {
+  cursor: pointer;
+  color: var(--acc);
+  font-weight: 600;
+  font-size: 14px;
+}
+.jhint {
+  margin: 0 0 12px;
+}
+.mwtop {
+  flex-wrap: wrap;
+}
+.mwrep {
+  margin-left: auto;
+}
+.isl {
+  margin-top: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--mute);
+}
+.isl .i {
+  width: 15px;
+  height: 15px;
+}
+.iss .snno {
+  background: color-mix(in srgb, #f59e0b 18%, transparent);
+  color: #b45309;
+}
+.iss .snno .i {
+  width: 16px;
+  height: 16px;
+}
+.dnb {
+  min-height: 34px;
+  width: 34px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--mute);
+  border-radius: 10px;
+}
+.dnb:hover,
+.dnb.on {
+  color: var(--acc);
+  background: var(--acc2);
+}
+.dnb .i {
+  width: 17px;
+  height: 17px;
+}
+.dnrow {
+  padding: 0 0 8px 78px;
+}
+.dnrow input {
+  min-height: 38px;
+  font-size: 14px;
+  box-shadow: none;
+}
+.modal label.wnote {
+  margin-top: 14px;
+}
+.cmt {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  margin-top: 6px;
+  padding: 6px 9px;
+  border-radius: 10px;
+  background: var(--bb);
+  color: var(--b);
+  font-size: 12.5px;
+  line-height: 1.35;
+  max-width: 280px;
+}
+.cmt .i {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  margin-top: 2px;
+}
+.cmt i {
+  font-style: normal;
+  opacity: 0.8;
+}
+.cmtb {
+  display: flex;
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--bb);
+  color: var(--ink);
+}
+.cmtb .i {
+  color: var(--b);
+  flex: none;
+  margin-top: 2px;
+}
+.cmtb p {
+  margin: 2px 0 0;
+}
+small.dn {
+  display: flex;
+  gap: 5px;
+  align-items: flex-start;
+  color: var(--b);
+}
+small.dn .i {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  margin-top: 2px;
+}
+@media (max-width: 600px) {
+  .dayrow > :first-child small {
+    white-space: nowrap;
+    font-size: 11px;
+  }
+  .dayrow.emp {
+    grid-template-columns: 44px minmax(0, 1fr) 34px;
+    gap: 6px;
+  }
+  .dayrow.emp .seg {
+    flex-wrap: nowrap;
+    gap: 3px;
+  }
+  .dayrow.emp .seg label {
+    flex: 1;
+    min-width: 0;
+  }
+  .dayrow.emp .seg span {
+    min-width: 0;
+    width: 100%;
+    padding: 0 2px;
+  }
+  .dnrow {
+    padding-left: 0;
+  }
+  .dayhead,
+  .dayrow:not(.emp) {
+    grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1fr) 56px 34px;
+  }
+  .dayrow:not(.emp) output {
+    display: none;
+  }
+  .dayhead span:nth-child(5) {
+    display: none;
+  }
+  .cmt {
+    max-width: none;
+  }
+}

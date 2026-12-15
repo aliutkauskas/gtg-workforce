@@ -1,0 +1,251 @@
+/*
+ * 14-invoice-and-payslip-editors.css
+ * Invoice view, invoice editor, payslip editor.
+ */
+.modal.m-inv {
+  width: min(920px, 100%);
+  background: var(--soft);
+  padding: 14px;
+}
+.ivwrap {
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 10px 34px #0b1d3324;
+  border: 1px solid #0b1d3312;
+}
+.ivbar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+.ivbar .sp,
+.ie-foot .sp {
+  flex: 1 1 0;
+}
+.hist {
+  font-size: 12.5px;
+  color: var(--mute);
+  max-width: 100%;
+}
+.ivbar .hist {
+  order: 9;
+  flex-basis: 100%;
+}
+.hist summary {
+  cursor: pointer;
+  padding: 6px 2px;
+}
+.hist ol {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+}
+.hist i {
+  color: var(--ink);
+}
+.modal.m-ie {
+  width: min(1000px, 100%);
+}
+.ie-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+.ie-top .note {
+  margin: 4px 0 0;
+  max-width: 60ch;
+}
+.modal form#ief,
+.modal form#pef,
+.modal form#sef {
+  display: block;
+  margin-top: 18px;
+}
+.ie-h {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
+  gap: 12px;
+}
+.ie-l {
+  margin-top: 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.ie-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 84px 78px 120px 116px 36px;
+  gap: 8px;
+  padding: 8px 10px;
+  align-items: center;
+  border-top: 1px solid var(--line);
+}
+.ie-row.claim {
+  grid-template-columns: minmax(0, 1fr) 150px 110px 136px 36px;
+}
+.ie-row.hd {
+  border-top: 0;
+  background: var(--soft);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mute);
+  padding: 9px 10px;
+}
+.ie-row.hd .am {
+  text-align: right;
+}
+.ie-row input {
+  min-height: 40px;
+  padding: 7px 10px;
+  font-size: 14px;
+  box-shadow: none;
+  border-radius: 10px;
+}
+.ie-row output {
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+}
+button.ic {
+  min-height: 36px;
+  width: 36px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--mute);
+  background: none;
+  border: 0;
+  box-shadow: none;
+  border-radius: 10px;
+}
+button.ic:hover {
+  color: var(--r);
+  background: var(--rb);
+}
+.ie-add {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.modal label.ie-n {
+  margin-top: 16px;
+}
+.ie-sum {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  justify-content: flex-end;
+  align-items: baseline;
+  margin-top: 16px;
+  padding: 14px 16px;
+  background: var(--soft);
+  border-radius: 14px;
+  font-size: 13px;
+  color: var(--mute);
+}
+.ie-sum b {
+  color: var(--ink);
+  margin-left: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.ie-sum .big {
+  color: var(--ink);
+  font-weight: 600;
+}
+.ie-sum .big b {
+  font:
+    800 20px Manrope,
+    Inter,
+    sans-serif;
+}
+.ie-foot {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+.ie-foot input {
+  flex: 1 1 260px;
+  width: auto;
+}
+.modal label .link.sm2 {
+  font-size: 12px;
+  color: var(--acc);
+  margin-top: 2px;
+}
+.pe-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-top: 16px;
+}
+.pe-l {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 12px 10px;
+}
+.pe-l .note {
+  margin: 4px 0;
+}
+.pe-lh {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+}
+.pe-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px 36px;
+  gap: 6px;
+  margin-top: 6px;
+}
+.pe-row input {
+  min-height: 40px;
+  font-size: 14px;
+  padding: 7px 10px;
+  box-shadow: none;
+  border-radius: 10px;
+}
+@media (max-width: 700px) {
+  .ie-h {
+    grid-template-columns: 1fr 1fr;
+  }
+  .ie-h label:nth-child(-n + 2) {
+    grid-column: 1/-1;
+  }
+  .ie-row,
+  .ie-row.claim {
+    grid-template-columns: 1fr 1fr 1fr 36px;
+    padding: 10px;
+  }
+  .ie-row .d {
+    grid-column: 1/-1;
+  }
+  .ie-row.hd {
+    display: none;
+  }
+  .ie-row:not(.claim) output {
+    grid-column: 1/4;
+    grid-row: 3;
+  }
+  .pe-two {
+    grid-template-columns: 1fr;
+  }
+  .modal.m-inv {
+    padding: 8px;
+  }
+  .ie-sum {
+    justify-content: flex-start;
+  }
+}

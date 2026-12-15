@@ -1,0 +1,58 @@
+/*
+ * 16-polish.css
+ * Small corrections on top of the files above.
+ */
+/* polish pass */
+.nw {
+  white-space: nowrap;
+}
+.tabs button {
+  white-space: nowrap;
+  flex: none;
+}
+@media (max-width: 900px) {
+  .shell {
+    align-content: start;
+  }
+  .head .bar {
+    width: 100%;
+  }
+  .bar > input,
+  .bar > select {
+    flex: 1 1 150px;
+    width: auto;
+  }
+  .bar > input[type='search'] {
+    flex: 1 1 200px;
+  }
+}
+@media (max-width: 600px) {
+  .stack td:first-child {
+    padding-inline-start: 14px;
+    font-size: 14.5px;
+    padding-bottom: 6px;
+  }
+  .stack td:first-child::before {
+    display: none;
+  }
+  .stack td:has(> .acts) {
+    padding-inline-start: 14px;
+    padding-top: 8px;
+  }
+  .stack td:has(> .acts)::before {
+    display: none;
+  }
+  .stack td::before {
+    width: 6.5em;
+    margin-inline-start: -7em;
+  }
+  .stack td {
+    padding-inline-start: calc(7em + 14px);
+  }
+  .head h1 {
+    font-size: 28px;
+  }
+  .head {
+    margin-bottom: 16px;
+  }
+}

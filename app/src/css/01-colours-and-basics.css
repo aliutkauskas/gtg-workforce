@@ -1,0 +1,173 @@
+/*
+ * 01-colours-and-basics.css
+ * Colours for light and dark, text sizes, inputs and buttons.
+ */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f4f3ef, #0b0d13);
+  --card: light-dark(#ffffff, #141720);
+  --ink: light-dark(#11131a, #eef0f5);
+  --mute: light-dark(#6a6f7c, #8f96a5);
+  --line: light-dark(#e8e6e0, #232733);
+  --soft: light-dark(#f8f7f4, #191c26);
+  --side: #0b1d33;
+  --sideInk: #aab0c0;
+  --acc: #2563eb;
+  --acc2: light-dark(#e8f0fe, #0f1d3a);
+  --accInk: #fff;
+  --sh: light-dark(0 1px 2px #1113180a, 0 1px 2px #0006);
+  --sh2: light-dark(0 10px 30px -12px #11131a26, 0 10px 30px -12px #000c);
+  --g: light-dark(#0b7a44, #46d18a);
+  --gb: light-dark(#e2f5ea, #0f2e1f);
+  --a: light-dark(#a25800, #f4b450);
+  --ab: light-dark(#fff1d9, #33260f);
+  --r: light-dark(#c0261b, #ff7f73);
+  --rb: light-dark(#fde7e4, #3a1614);
+  --b: light-dark(#2457c5, #86b1ff);
+  --bb: light-dark(#e7eeff, #152340);
+  --n: light-dark(#5b616d, #a5acb9);
+  --nb: light-dark(#eeede9, #222632);
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    15px/1.5 Inter,
+    system-ui,
+    sans-serif;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+h1,
+h2,
+h3,
+.kpi b,
+.hero b {
+  font-family: Manrope, Inter, sans-serif;
+  letter-spacing: -0.02em;
+}
+h1,
+h2,
+h3 {
+  margin: 0;
+  line-height: 1.1;
+}
+h1 {
+  font-size: clamp(28px, 3.2vw, 38px);
+  font-weight: 800;
+}
+h2 {
+  font-size: 17px;
+  font-weight: 700;
+}
+h3 {
+  font-size: 15px;
+  font-weight: 700;
+}
+svg.i {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+input,
+select,
+textarea {
+  font-size: 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 9px 12px;
+  min-height: 44px;
+  width: 100%;
+  box-shadow: var(--sh);
+}
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--acc);
+  outline: 3px solid color-mix(in srgb, var(--acc) 22%, transparent);
+  outline-offset: 0;
+}
+button,
+a.btn {
+  cursor: pointer;
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 12px;
+  padding: 8px 15px;
+  min-height: 42px;
+  font-weight: 600;
+  font-size: 14px;
+  box-shadow: var(--sh);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  justify-content: center;
+  transition:
+    transform 0.08s,
+    background 0.15s,
+    border-color 0.15s;
+}
+button:hover,
+a.btn:hover {
+  border-color: color-mix(in srgb, var(--ink) 25%, var(--line));
+}
+button:active {
+  transform: translateY(1px);
+}
+button.pri,
+a.btn.pri {
+  background: var(--acc);
+  border-color: var(--acc);
+  color: var(--accInk);
+  box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--acc) 70%, transparent);
+}
+button.pri:hover {
+  filter: brightness(0.94);
+}
+button.ok {
+  background: var(--g);
+  border-color: var(--g);
+  color: light-dark(#fff, #06140c);
+}
+button.no {
+  color: var(--r);
+}
+button.sm,
+a.btn.sm {
+  min-height: 34px;
+  padding: 4px 11px;
+  font-size: 13px;
+  border-radius: 10px;
+}
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--acc) 45%, transparent);
+  outline-offset: 2px;
+}
+a {
+  color: var(--acc);
+}

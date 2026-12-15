@@ -1,0 +1,10 @@
+{
+  "printWidth": 130,
+  "singleQuote": true,
+  "semi": true,
+  "trailingComma": "none",
+  "quoteProps": "preserve",
+  "arrowParens": "avoid",
+  "bracketSameLine": true,
+  "endOfLine": "lf"
+}

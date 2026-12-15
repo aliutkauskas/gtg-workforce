@@ -1,0 +1,225 @@
+/*
+ * 13-phone-navigation.css
+ * Phone layout: top strip, bottom bar, the More sheet.
+ */
+.mtop,
+.mtab {
+  display: none;
+}
+@media (max-width: 900px) {
+  .shell > nav.side {
+    display: none;
+  }
+  .mtop {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    padding: 10px 14px;
+    padding-top: max(10px, env(safe-area-inset-top));
+    background: #0b1d33f2;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: #fff;
+    border-bottom: 1px solid #ffffff14;
+  }
+  .mtop img {
+    width: 28px;
+    height: 28px;
+  }
+  .mtop b {
+    font:
+      800 17px Manrope,
+      Inter,
+      sans-serif;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mtop .mav {
+    width: 38px;
+    height: 38px;
+    min-height: 0;
+    padding: 0;
+    border-radius: 50%;
+    border: 0;
+    color: #fff;
+    font:
+      700 13px Inter,
+      sans-serif;
+    display: grid;
+    place-items: center;
+    box-shadow: none;
+  }
+  .mtab {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    background: var(--card);
+    border-top: 1px solid var(--line);
+    padding: 6px 4px;
+    padding-bottom: max(6px, env(safe-area-inset-bottom));
+    box-shadow: 0 -8px 24px #0000001a;
+  }
+  .mtab button {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 56px;
+    padding: 4px 2px;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    border-radius: 14px;
+    color: var(--mute);
+    font:
+      600 11.5px Inter,
+      sans-serif;
+  }
+  .mtab button .i {
+    width: 23px;
+    height: 23px;
+  }
+  .mtab button span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mtab button.on {
+    color: var(--acc);
+  }
+  .mtab button.on::before {
+    content: '';
+    position: absolute;
+    top: 2px;
+    width: 34px;
+    height: 3px;
+    border-radius: 3px;
+    background: var(--acc);
+  }
+  .mtab button:hover {
+    transform: none;
+  }
+  .mb {
+    position: absolute;
+    top: 4px;
+    left: calc(50% + 6px);
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    background: #ef4444;
+    color: #fff;
+    font:
+      700 10.5px/18px Inter,
+      sans-serif;
+    font-style: normal;
+  }
+  main {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+  .sheetov {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .modal.sheet {
+    width: 100%;
+    max-width: none;
+    border-radius: 22px 22px 0 0;
+    padding: 10px 16px calc(18px + env(safe-area-inset-bottom));
+    animation: sheetup 0.2s ease-out;
+    max-height: 88vh;
+    overflow: auto;
+  }
+  .grab {
+    display: block;
+    width: 40px;
+    height: 5px;
+    border-radius: 3px;
+    background: var(--line);
+    margin: 4px auto 14px;
+  }
+  .mgrid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .mgrid button {
+    flex-direction: column;
+    gap: 6px;
+    min-height: 84px;
+    border-radius: 16px;
+    font:
+      600 13px Inter,
+      sans-serif;
+    text-align: center;
+    justify-content: center;
+    padding: 10px 6px;
+  }
+  .mgrid button .i {
+    width: 24px;
+    height: 24px;
+    color: var(--acc);
+  }
+  .mgrid button.on {
+    border-color: var(--acc);
+    background: var(--acc2);
+  }
+  .macct {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin: 18px 2px 10px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+  }
+  .macct small {
+    display: block;
+    color: var(--mute);
+  }
+  .mact {
+    display: grid;
+    gap: 8px;
+  }
+  .mact button {
+    min-height: 50px;
+    justify-content: flex-start;
+    gap: 10px;
+    border-radius: 14px;
+  }
+}
+@keyframes sheetup {
+  from {
+    transform: translateY(40px);
+    opacity: 0.4;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@media (max-width: 600px) {
+  .hero .figs {
+    grid-template-columns: 1fr 1fr !important;
+    gap: 8px;
+  }
+  .hero .figs > div {
+    padding: 12px;
+  }
+  .hero .figs b {
+    font-size: 20px;
+  }
+}

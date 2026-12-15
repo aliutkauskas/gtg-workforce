@@ -1,0 +1,103 @@
+/*
+ * core/render.js
+ * Drawing the page: render() rebuilds the open page after every change.
+ */
+// ---------- render ----------
+let raf = 0;
+const schedule = () => {
+  WSH = null;
+  if (!raf)
+    raf = requestAnimationFrame(() => {
+      raf = 0;
+      render();
+    });
+};
+function render() {
+  WSH = null;
+  const app = $('#app');
+  const ae = document.activeElement;
+  const fid = ae && ae.id,
+    sel = ae && ae.selectionStart;
+  LANG = curLang();
+  document.documentElement.lang = LANG;
+  applyBrand();
+  if (!S) {
+    app.innerHTML = login();
+    i18nWalk(app);
+    return;
+  }
+  if (/^#bank\?/.test(location.hash)) obLanding();
+  const pg = page();
+  const nav = navFor();
+  const who =
+    S.role === 'client'
+      ? CU()
+        ? CU().name
+        : cname(S.id)
+      : S.role === 'worker'
+        ? wname(S.id)
+        : (window.GTG_ME && GTG_ME.name) ||
+          { superadmin: 'Alan', admin: 'Rasa Vaitkienė', manager: 'Laura Stankevičienė', accountant: 'Vaida Jankauskienė' }[
+            S.role
+          ];
+  const cnt = {
+    leave: perm('leave.manage') && S.role !== 'worker' ? lvTodo().length : 0,
+    hours: !perm('hours.approve') ? 0 : pendWeeks().length,
+    docs:
+      S.role === 'worker'
+        ? D.requests.filter(q => q.workerId === S.id && ['open', 'rejected'].includes(q.status)).length
+        : perm('docs.review')
+          ? D.docs.filter(d => d.status === 'pending').length + D.requests.filter(q => q.status === 'submitted').length
+          : 0
+  };
+  cnt.ops = cnt.leave;
+  cnt.costs = billsOn() ? billsOpen().length : 0;
+  rdLoad();
+  cnt.money = cnt.costs;
+  cnt.sodra =
+    S.role !== 'worker' && S.role !== 'client'
+      ? D.terms.filter(t => t.status === 'requested').length + sdList().filter(x => x.state !== 'submitted').length
+      : 0;
+  const banner =
+    mode === 'preview'
+      ? `<div class="banner">Preview mode: the saved database isn't reachable here, so you're seeing sample data and changes won't be kept.</div>`
+      : mode === 'slow'
+        ? `<div class="banner">Still connecting to the saved data…</div>`
+        : '';
+  app.innerHTML = `<div class="shell"><nav class="side">${brandHTML()}${(() => {
+    let g = '';
+    return nav
+      .map(([k, l]) => {
+        const gg = PGRP[k] || '';
+        const h = gg && gg !== g ? `<div class="grp">${gg}</div>` : '';
+        g = gg || g;
+        return (
+          h +
+          `<button class="${k === pg ? 'on' : ''}" data-a="go" data-p="${k}"${k === pg ? ' aria-current="page"' : ''}>${ic(PIC[k])}${l}${cnt[k] ? `<span class="cnt">${cnt[k]}</span>` : ''}</button>`
+        );
+      })
+      .join('');
+  })()}<div class="me"><span class="av" style="background:${S.role === 'superadmin' ? 'linear-gradient(135deg,#22d3ee,#1d4ed8)' : hue(S.role + S.id)}">${e(
+    who
+      .split(' ')
+      .map(x => x[0])
+      .join('')
+      .slice(0, 2)
+  )}</span><div class="mi"><b title="${e(CU() ? CU().name : who)}">${e(CU() ? CU().name : who)}</b><small>${CU() ? (CU().role === 'site' ? 'Site manager' : 'Commercial') + ' · ' + e(cname(S.id)) : e(myRole())}</small></div><div class="mb">${window.GTG_AUTH ? `<button data-a="pwChange">${ic('key')}<span>Password</span></button>` : ''}<button data-a="logout">${ic('out')}<span>Sign out</span></button></div></div>${langSel('side')}</nav><header class="mtop">${brandMini()}<b>${e(navFor().find(x => x[0] === pg)?.[1] || '')}</b><button class="mav" data-a="mMore" aria-label="Account and more pages" style="background:${S.role === 'superadmin' ? 'linear-gradient(135deg,#22d3ee,#1d4ed8)' : hue(S.role + S.id)}">${e(
+    String(whoName())
+      .split(' ')
+      .map(x => x[0])
+      .join('')
+      .slice(0, 2)
+  )}</button></header><main><div class="top"><span>${fd(today)} · ${e(navFor().find(x => x[0] === pg)?.[1] || '')}</span><span class="rc"><span class="dot"></span>${mode === 'live' ? 'Saved to database' : 'Sample data'} · ${ROLE[S.role]}</span></div>${banner}${mode === 'loading' ? '<p class="note">Loading data…</p>' : P[pg] ? P[pg]() : head('No pages', 'This role has no pages switched on. Ask the super admin to change the permissions.')}</main>${mTabs(nav, pg, cnt)}</div>`;
+  if (fid) {
+    const el = document.getElementById(fid);
+    if (el) {
+      el.focus();
+      try {
+        if (sel != null) el.setSelectionRange(sel, sel);
+      } catch {}
+    }
+  }
+  privCheck();
+}

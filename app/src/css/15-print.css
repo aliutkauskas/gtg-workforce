@@ -1,0 +1,38 @@
+/*
+ * 15-print.css
+ * What is printed: only the open document.
+ */
+@media print {
+  #app,
+  .toast {
+    display: none !important;
+  }
+  .ov {
+    position: static !important;
+    background: none !important;
+    padding: 0 !important;
+    display: block !important;
+    backdrop-filter: none !important;
+    overflow: visible !important;
+  }
+  .modal.m-inv {
+    width: auto !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    background: #fff !important;
+    border: 0 !important;
+    animation: none !important;
+  }
+  .ivwrap {
+    box-shadow: none;
+    border: 0;
+    border-radius: 0;
+  }
+  .noprint {
+    display: none !important;
+  }
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+}

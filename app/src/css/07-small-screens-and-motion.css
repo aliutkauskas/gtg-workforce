@@ -1,0 +1,122 @@
+/*
+ * 07-small-screens-and-motion.css
+ * First rules for phones and tablets, and animation on or off.
+ */
+@media (max-width: 900px) {
+  .shell {
+    grid-template-columns: 1fr;
+  }
+  nav.side {
+    position: sticky;
+    height: auto;
+    flex-direction: row;
+    overflow-x: auto;
+    padding: 8px;
+    z-index: 20;
+    gap: 2px;
+    align-items: center;
+  }
+  .brand {
+    padding: 0 6px 0 2px;
+  }
+  .brand div,
+  .grp {
+    display: none;
+  }
+  nav.side button {
+    white-space: nowrap;
+    padding: 8px 10px;
+  }
+  .me {
+    margin: 0;
+    border: 0;
+    padding: 0 0 0 6px;
+    flex-wrap: nowrap;
+  }
+  .me .mi {
+    display: none;
+  }
+  .me .mb {
+    width: auto;
+  }
+  .me .mb span {
+    display: none;
+  }
+  nav.side .me button {
+    flex: none;
+    padding: 8px;
+  }
+  .login {
+    grid-template-columns: 1fr;
+  }
+  .top {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  table {
+    font-size: 13px;
+  }
+  .stack thead {
+    display: none;
+  }
+  .stack tr {
+    display: grid;
+    padding-block: 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .stack td {
+    display: flow-root;
+    border: 0;
+    padding: 3px 14px;
+    padding-inline-start: calc(8em + 14px);
+    text-align: start;
+  }
+  .stack td::before {
+    content: attr(data-l);
+    float: inline-start;
+    width: 7.5em;
+    margin-inline-start: -8em;
+    white-space: normal;
+    color: var(--mute);
+    font-size: 12px;
+  }
+  .stack td:empty {
+    display: none;
+  }
+  .stack .acts {
+    justify-content: flex-start;
+  }
+  .hb {
+    grid-template-columns: minmax(0, 1fr) 70px;
+  }
+  .hb .track {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .drawer {
+    animation: sl 0.2s ease-out;
+  }
+  .modal {
+    animation: pop 0.16s ease-out;
+  }
+  @keyframes sl {
+    from {
+      transform: translateX(30px);
+      opacity: 0;
+    }
+  }
+  @keyframes pop {
+    from {
+      transform: scale(0.97);
+      opacity: 0;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}

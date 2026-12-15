@@ -1,0 +1,115 @@
+/*
+ * 05-sign-in-first-version.css
+ * Styles of the first sign-in page (.login). The page no longer uses them; kept until a clean-up removes them.
+ */
+.login {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+}
+.login .l {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(90% 60% at 100% 0%, #2563eb55, transparent 60%),
+    radial-gradient(70% 50% at 0% 100%, #22d3ee30, transparent 70%), #0b1d33;
+  color: #fff;
+  padding: clamp(24px, 5vw, 64px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 34px;
+}
+.login .l h1 {
+  font-size: clamp(36px, 4.6vw, 58px);
+  line-height: 1.02;
+  max-width: 11ch;
+  font-weight: 800;
+}
+.login .l h1 em {
+  font-style: normal;
+  color: #67e8f9;
+}
+.login .l p {
+  color: #aab0c0;
+  max-width: 46ch;
+  font-size: 16px;
+}
+.mock {
+  display: grid;
+  gap: 10px;
+  max-width: 440px;
+}
+.mock div {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  background: #ffffff0a;
+  border: 1px solid #ffffff14;
+  border-radius: 16px;
+  padding: 12px 14px;
+  font-size: 14px;
+  backdrop-filter: blur(4px);
+}
+.mock div small {
+  display: block;
+  color: #8d94a6;
+  font-size: 12px;
+}
+.mock .pill {
+  margin-left: auto;
+}
+.mock .ib {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #2563eb26;
+  color: #38bdf8;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.login .rgt {
+  padding: clamp(24px, 5vw, 64px);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  justify-content: center;
+  max-width: 760px;
+}
+.login .rgt h3 {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--mute);
+  font-weight: 600;
+}
+.acc {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 10px;
+}
+.acc button {
+  text-align: left;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  min-height: 66px;
+}
+.acc button:hover {
+  border-color: var(--acc);
+  transform: translateY(-1px);
+}
+.acc small {
+  display: block;
+  color: var(--mute);
+  font-weight: 500;
+  font-size: 12.5px;
+}
+.acc button.star {
+  border-color: var(--acc);
+  background:
+    linear-gradient(var(--card), var(--card)) padding-box,
+    linear-gradient(135deg, #38bdf8, #1d4ed8) border-box;
+  border: 1.5px solid transparent;
+}
