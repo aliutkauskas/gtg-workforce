@@ -261,7 +261,7 @@ function viewPayslip(p) {
   const pm = perm('payslips.manage');
   modal(
     `<div class="ivwrap">${payDoc(p, S.role !== 'worker')}</div>
- <div class="ivbar noprint">${pill(p.status)}${S.role !== 'worker' ? histBox(p.history) + atShortPill(p) : ''}<span class="sp"></span>${pm ? `<button data-a="payDel" data-id="${e(p.id)}">${ic('trash')}Delete</button><button data-a="payEdit" data-id="${e(p.id)}">${ic('edit')}Edit</button><button data-a="payMail" data-id="${e(p.id)}">${ic('mail')}Email</button>` : ''}${S.role !== 'worker' && isAT(by('projects', (by('workers', p.workerId) || {}).projectId)) ? `<button data-a="payDe" data-id="${e(p.id)}">Deutsch</button>` : ''}<button data-a="invPrint">${ic('print')}Print or PDF</button><button class="pri" data-a="close">Close</button></div>`,
+ <div class="ivbar noprint">${pill(p.status)}${S.role !== 'worker' ? histBox(p.history) + atShortPill(p) : ''}<span class="sp"></span>${pm ? `${payDelOk(p) ? `<button data-a="payDel" data-id="${e(p.id)}">${ic('trash')}Delete</button>` : ''}<button data-a="payEdit" data-id="${e(p.id)}">${ic('edit')}Edit</button><button data-a="payMail" data-id="${e(p.id)}">${ic('mail')}Email</button>` : ''}${S.role !== 'worker' && isAT(by('projects', (by('workers', p.workerId) || {}).projectId)) ? `<button data-a="payDe" data-id="${e(p.id)}">Deutsch</button>` : ''}<button data-a="invPrint">${ic('print')}Print or PDF</button><button class="pri" data-a="close">Close</button></div>`,
     'inv'
   );
 }

@@ -36,6 +36,8 @@ routerAdd("PUT", "/api/gtg/doc/{col}/{key}", (e) => {
   const old = ex ? Object.assign(ex.data, { id: key }) : null;
   if (!L.canWrite(u, col, old, nw)) throw new ForbiddenError("You can't change this.");
   if (u.role === "manager") L.hrMerge(col, old, nw); // HR never saw client finances, so keep them as they were
+  // A paid payslip stays paid for our own manager, so "unmark, then delete" is not a way around the delete rule below.
+  if (col === "payslips" && u.role === "manager" && old && old.status === "paid" && nw.status !== "paid") throw new ForbiddenError("This payslip is marked as paid. Only the owner, an admin or the accountant can change that.");
   if (col === "snags" && u.role === "worker") { // the closing photo must be a real upload made by this worker
     (nw.fixPhotos || []).forEach((x) => {
       const m = String((x && x.url) || "").match(/^\/_blob\/([a-z0-9]{15})$/); let f = null;
@@ -104,6 +106,8 @@ routerAdd("DELETE", "/api/gtg/doc/{col}/{key}", (e) => {
   if (!L.canWrite(L.me(e.auth), col, Object.assign(ex.data, { id: key }), null)) throw new ForbiddenError("You can't delete this.");
   if (col === "variations" && ex.data.clientSign) throw new ForbiddenError("The client has signed or answered this variation, so it is kept as a record.");
   if (col === "payslips") { // a wrong payslip can be deleted (Alan, 15 Dec), but not in a month that is closed
+    // ... and once it is marked paid, not by our own manager: only the owner, an admin or the accountant (Alan, 15 Dec)
+    if (ex.data.status === "paid" && L.me(e.auth).role === "manager") throw new ForbiddenError("This payslip is marked as paid. Only the owner, an admin or the accountant can delete it.");
     const cm = L.getDoc("settings", "close-" + String(ex.data.period || "")); if (cm && cm.data.closedAt) throw new ForbiddenError("This month is closed, so its payslips stay as they are.");
   }
   $app.delete(ex.rec);

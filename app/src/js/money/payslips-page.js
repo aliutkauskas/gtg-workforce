@@ -2,6 +2,11 @@
  * money/payslips-page.js
  * The Payslips page.
  */
+// A payslip that is marked paid may be deleted by the owner, an admin or the accountant, not by our own manager (Alan, 15 Dec).
+// The server has the same rule (DELETE /api/gtg/doc/payslips/...).
+function payDelOk(p) {
+  return perm('payslips.manage') && !(p.status === 'paid' && S.role === 'manager');
+}
 P.payslips = () => {
   const r = S.role;
   let L = r === 'worker' ? D.payslips.filter(p => p.workerId === S.id) : D.payslips.filter(p => p.period === F.period);
@@ -13,7 +18,7 @@ P.payslips = () => {
   const rows = L.map(p => {
     const c = pay(p),
       iv = c.prof === 'sub';
-    return `<tr>${fin ? `<td>${wlink(p.workerId)}${iv ? `<small>Invoice ${e(docNoOf(p))}</small>` : ''}</td>` : `<td>${fm(p.period)}${iv ? `<small>Invoice ${e(docNoOf(p))}</small>` : ''}</td>`}<td class="num">${c.lt ? `${num(c.lt.days)} days` : iv ? `${num(pHrs(p))} h` : `${num(Math.round(((+p.hours || 0) / DAYH) * 100) / 100)} days`}</td><td class="num">${eur(c.gross)}</td><td class="num">${iv ? (c.gpm ? eur(c.gpm) + `<small>Income tax withheld ${Math.round(c.wh * 100)}%</small>` : c.vat ? eur(c.vat) + '<small>VAT</small>' : '—<small>Self-employed invoice</small>') : eur(c.tax) + `<small>${e(txp(c.prof).label)}</small>`}</td><td class="num">${c.ded ? eur(c.ded) : '—'}<small>${c.ded ? ((p.deds || []).length ? 'housing and other' : 'housing') : ''}</small></td><td class="num"><b>${eur(c.net)}</b></td><td>${pill(p.status)}${p.paidOn ? `<small class="nw">${fd(p.paidOn)}</small>` : ''}</td><td><div class="acts">${pm && p.status !== 'paid' ? `<button class="sm ok" data-a="payPaid" data-id="${e(p.id)}">Mark paid</button>` : ''}${pm ? `<button class="sm" data-a="payEdit" data-id="${e(p.id)}">Edit</button>` : ''}<button class="sm" data-a="viewPay" data-id="${e(p.id)}">View</button>${pm ? `<button class="sm btx" data-a="payDel" data-id="${e(p.id)}" title="Delete" aria-label="Delete">${ic('trash')}</button>` : ''}</div></td></tr>`;
+    return `<tr>${fin ? `<td>${wlink(p.workerId)}${iv ? `<small>Invoice ${e(docNoOf(p))}</small>` : ''}</td>` : `<td>${fm(p.period)}${iv ? `<small>Invoice ${e(docNoOf(p))}</small>` : ''}</td>`}<td class="num">${c.lt ? `${num(c.lt.days)} days` : iv ? `${num(pHrs(p))} h` : `${num(Math.round(((+p.hours || 0) / DAYH) * 100) / 100)} days`}</td><td class="num">${eur(c.gross)}</td><td class="num">${iv ? (c.gpm ? eur(c.gpm) + `<small>Income tax withheld ${Math.round(c.wh * 100)}%</small>` : c.vat ? eur(c.vat) + '<small>VAT</small>' : '—<small>Self-employed invoice</small>') : eur(c.tax) + `<small>${e(txp(c.prof).label)}</small>`}</td><td class="num">${c.ded ? eur(c.ded) : '—'}<small>${c.ded ? ((p.deds || []).length ? 'housing and other' : 'housing') : ''}</small></td><td class="num"><b>${eur(c.net)}</b></td><td>${pill(p.status)}${p.paidOn ? `<small class="nw">${fd(p.paidOn)}</small>` : ''}</td><td><div class="acts">${pm && p.status !== 'paid' ? `<button class="sm ok" data-a="payPaid" data-id="${e(p.id)}">Mark paid</button>` : ''}${pm ? `<button class="sm" data-a="payEdit" data-id="${e(p.id)}">Edit</button>` : ''}<button class="sm" data-a="viewPay" data-id="${e(p.id)}">View</button>${payDelOk(p) ? `<button class="sm btx" data-a="payDel" data-id="${e(p.id)}" title="Delete" aria-label="Delete">${ic('trash')}</button>` : ''}</div></td></tr>`;
   });
   const per = [...new Set([thisMonth, prevMonth, ...D.payslips.map(p => p.period)])].sort().reverse();
   const meSub = r === 'worker' && isSub(by('workers', S.id));
@@ -196,6 +201,10 @@ Object.assign(A, {
     if (!p || !perm('payslips.manage')) return;
     const w = by('workers', p.workerId) || {};
     const iv = isInvP(p);
+    if (!payDelOk(p)) {
+      toast('This one is marked as paid. Only the owner, an admin or the accountant can delete it.', 'bad');
+      return;
+    }
     if (closeDoc(p.period).closedAt) {
       toast(`${fm(p.period)} is closed, so its payslips and invoices stay as they are`);
       return;
