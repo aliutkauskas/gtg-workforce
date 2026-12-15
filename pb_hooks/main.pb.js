@@ -118,6 +118,7 @@ routerAdd("DELETE", "/api/gtg/doc/{col}/{key}", (e) => {
   $app.delete(ex.rec);
   L.broadcast(col, key, true);
   if (col === "workers") L.audit(L.me(e.auth), "delete", key, "Deleted worker record");
+  if (col === "settings" && key.indexOf("close-") === 0 && ex.data.closedAt) L.audit(L.me(e.auth), "change", "", "Reopened " + key.slice(6)); // removing the close record reopens the month, so it is logged like Reopen
   if (col === "payslips") L.audit(L.me(e.auth), "delete", ex.data.workerId, "Deleted the " + String(ex.data.period || "") + (ex.data.docNo ? " invoice " + ex.data.docNo : " payslip") + (ex.data.status === "paid" ? " (it was marked as paid)" : ""));
   return e.json(200, { ok: true });
 }, $apis.requireAuth("users"));
