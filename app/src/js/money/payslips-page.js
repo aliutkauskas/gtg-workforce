@@ -62,6 +62,10 @@ P.payslips = () => {
 Object.assign(A, {
   genPay: () =>
     form('Generate payslips', [{ k: 'period', t: 'month', l: 'Month', d: F.period, req: 1 }], {}, async o => {
+      if (closeDoc(o.period).closedAt) {
+        toast(`${fm(o.period)} is closed, so its payslips and invoices stay as they are`, 'bad');
+        return false;
+      }
       const ex = new Set(D.payslips.filter(p => p.period === o.period).map(p => p.workerId));
       const [y, m] = o.period.split('-');
       const first = o.period + '-01',

@@ -46,6 +46,7 @@ routerAdd("PUT", "/api/gtg/doc/{col}/{key}", (e) => {
     });
   }
   const vErr = L.validate(u, col, nw); if (vErr) throw new BadRequestError(vErr);
+  if (col === "payslips") { const fz = L.payslipFrozen(old, nw); if (fz) throw new ForbiddenError(fz) } // a closed month keeps its payslips
   if (col === "requests") {
     // E-signature fields are written by the server only.
     ["esign", "signedVia", "signedFileUrl"].forEach((k) => { if (old && old[k] !== undefined) nw[k] = old[k]; else delete nw[k] });
@@ -79,6 +80,10 @@ routerAdd("PUT", "/api/gtg/doc/{col}/{key}", (e) => {
   rec.set("col", col); rec.set("key", key); rec.set("data", L.omit(nw, ["id"]));
   $app.save(rec);
   L.broadcast(col, key, false);
+  if (col === "settings" && key.indexOf("close-") === 0) { // closing and reopening a month is kept in the log
+    const was = !!(old && old.closedAt), is = !!nw.closedAt;
+    if (was !== is) L.audit(u, "change", "", (is ? "Closed " : "Reopened ") + key.slice(6));
+  }
   if (col === "workers") {
     if (!old) L.audit(u, "add", key, "Added worker");
     else { const ch = L.changedPersonal(old, nw); if (ch.length) L.audit(u, "change", key, "Changed " + ch.join(", ")) }
@@ -108,7 +113,7 @@ routerAdd("DELETE", "/api/gtg/doc/{col}/{key}", (e) => {
   if (col === "payslips") { // a wrong payslip can be deleted (Alan, 15 Dec), but not in a month that is closed
     // ... and once it is marked paid, not by our own manager: only the owner, an admin or the accountant (Alan, 15 Dec)
     if (ex.data.status === "paid" && L.me(e.auth).role === "manager") throw new ForbiddenError("This payslip is marked as paid. Only the owner, an admin or the accountant can delete it.");
-    const cm = L.getDoc("settings", "close-" + String(ex.data.period || "")); if (cm && cm.data.closedAt) throw new ForbiddenError("This month is closed, so its payslips stay as they are.");
+    if (L.monthClosed(ex.data.period)) throw new ForbiddenError("This month is closed, so its payslips stay as they are.");
   }
   $app.delete(ex.rec);
   L.broadcast(col, key, true);

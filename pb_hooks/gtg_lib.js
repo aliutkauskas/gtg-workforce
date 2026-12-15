@@ -362,4 +362,26 @@ function broadcast(col, key, del) {
   }
 }
 
-module.exports = { validate, hrMerge, STAFF, COLS, PERSONAL, parse, getDoc, listCol, me, view, canWrite, broadcast, omit, audit, changedPersonal, reqMiss, assignMiss };
+// A closed month keeps its payslips as they are (Month-end > Close). Only what happens after closing may still change:
+// paid or not, the payment date, and the history (which also records emails). Nothing can be added to a closed month or moved
+// into or out of it. Owner, admin or accountant reopen the month to correct something.
+const PAYSLIP_AFTER_CLOSE = ["id", "status", "paidOn", "history", "emailedAt"];
+function monthClosed(m) { const c = getDoc("settings", "close-" + String(m || "")); return !!(c && c.data && c.data.closedAt) }
+// the same value whatever the order of the keys; nothing, null and a missing key count as the same
+function canon(v) {
+  if (v === undefined || v === null) return "null";
+  if (Array.isArray(v)) return "[" + v.map(canon).join(",") + "]";
+  if (typeof v === "object") return "{" + Object.keys(v).sort().filter(k => v[k] !== undefined && v[k] !== null).map(k => JSON.stringify(k) + ":" + canon(v[k])).join(",") + "}";
+  return JSON.stringify(v);
+}
+function payslipFrozen(old, nw) {
+  if (old && monthClosed(old.period)) {
+    const ks = {}; Object.keys(old).concat(Object.keys(nw)).forEach(k => { ks[k] = 1 });
+    if (Object.keys(ks).some(k => PAYSLIP_AFTER_CLOSE.indexOf(k) < 0 && canon(old[k]) !== canon(nw[k]))) return "This month is closed, so its payslips stay as they are.";
+    return "";
+  }
+  if (monthClosed(nw.period)) return "This month is closed, so its payslips stay as they are.";
+  return "";
+}
+
+module.exports = { monthClosed, payslipFrozen, validate, hrMerge, STAFF, COLS, PERSONAL, parse, getDoc, listCol, me, view, canWrite, broadcast, omit, audit, changedPersonal, reqMiss, assignMiss };

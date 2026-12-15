@@ -279,6 +279,10 @@ Object.assign(A, {
   payEdit: d => {
     const p = by('payslips', d.id);
     if (!p) return;
+    if (closeDoc(p.period).closedAt) {
+      toast(`${fm(p.period)} is closed, so its payslips and invoices stay as they are`, 'bad');
+      return;
+    }
     PE = JSON.parse(JSON.stringify(p));
     if (PE.regPay == null) {
       PE.regPay = r2(PE.hours * PE.wage);

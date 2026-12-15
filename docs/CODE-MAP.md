@@ -343,6 +343,9 @@ node tests/payroll.cjs      # payroll reference cases and a smoke test (needs Pl
 - **Pay is worked out in one place:** `pay()` in `payroll/tax-rules-and-pay.js`. Project cost per month in one place:
   `projMonth()` in `budgets/project-costs.js`.
 - **No overtime** anywhere: no rate, label, column or multiplier.
+- **A closed month keeps its payslips.** The server refuses any change to a payslip of a closed month except paid, payment
+  date and history (`payslipFrozen` in `pb_hooks/gtg_lib.js`). Owner, admin or accountant reopen the month on Month-end.
+- **A paid payslip** cannot be deleted or set back to unpaid by our own manager (`payDelOk` on the page, the same rule on the server).
 - **Secrets stay on the server** (email password, Claude API key, Dokobit token, bank key). The page never receives them.
 - **Sample data is fictional.** No real people, clients or projects in `app/seed.js`.
 

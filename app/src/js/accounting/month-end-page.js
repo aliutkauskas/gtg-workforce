@@ -139,7 +139,7 @@ P.close = () => {
       )}</select>`
     ) +
     `<div class="grid c2"><div class="card"><div class="ch"><h2>Checklist</h2><span class="pill ${ok === items.length ? 'g' : 'a'}">${ok} of ${items.length} done</span></div><div class="track" style="margin:12px 0 4px"><i style="width:${(ok / items.length) * 100}%"></i></div><div class="list checklist">${items.map(([k, l, s, done, go]) => `<div><div class="li"><span class="ib ${done ? 'g' : 'a'}">${ic(done ? 'check' : 'clock')}</span><div><div class="t">${l}</div><small>${e(s)}</small></div></div>${!done && go ? `<button class="sm" data-a="go" data-p="${go}">Open</button>` : ''}</div>`).join('')}</div>
- ${ok === items.length ? `<p class="note" style="margin-top:12px">${d.closedAt ? 'Closed ' + fd(d.closedAt) + ' by ' + e(d.closedBy || '') : ''}</p>${d.closedAt ? '' : `<button class="pri" data-a="closeMonth" data-m="${m}">Close ${fm(m)}</button>`}` : ''}</div>
+ ${d.closedAt ? `<p class="note" style="margin-top:12px">${'Closed ' + fd(d.closedAt) + ' by ' + e(d.closedBy || '')}. Its payslips stay as they are.</p>${S.role !== 'manager' ? `<button data-a="reopenMonth" data-m="${m}">Reopen ${fm(m)}</button>` : ''}` : ok === items.length ? `<p class="note" style="margin-top:12px"></p><button class="pri" data-a="closeMonth" data-m="${m}">Close ${fm(m)}</button>` : ''}</div>
  ${taxCard(m)}${pm ? payCheckCard(m) : ''}<div class="card"><h2>VAT summary · ${fm(m)}</h2><p class="note" style="margin:4px 0 12px">By invoice date. Reverse charge is added to both sides, so it nets to zero.</p>
  <table class="vt"><tbody><tr><td>Sales, ${v.n} invoices (net)</td><td class="num">${eur(v.sNet)}</td></tr><tr><td>Output VAT</td><td class="num">${eur(v.sVat)}</td></tr><tr><td>Purchases with VAT (net)</td><td class="num">${eur(v.pNet)}</td></tr><tr><td>Input VAT</td><td class="num">− ${eur(v.pVat)}</td></tr><tr><td>Reverse charge purchases (subcontractors)</td><td class="num">${eur(v.rcNet)}</td></tr><tr><td>Reverse charge VAT 21%: output and input</td><td class="num">+ ${eur(v.rcVat)} / − ${eur(v.rcVat)}</td></tr><tr class="tot"><td><b>VAT to pay</b></td><td class="num"><b>${eur(v.pay)}</b></td></tr></tbody></table>
  <p class="note" style="margin-top:10px">Estimate for the accountant to check before filing.</p></div></div>
@@ -199,6 +199,20 @@ Object.assign(A, {
     const c = closeDoc(d.m);
     put('settings', { ...c, id: 'close-' + d.m, closedAt: today, closedBy: whoName() });
     toast(fm(d.m) + ' closed');
+  },
+  // A closed month keeps its payslips as they are. Reopening lets them be corrected; the month is then closed again.
+  reopenMonth: d => {
+    const c = closeDoc(d.m);
+    if (!c.closedAt || S.role === 'manager') return;
+    confirmBox(
+      `Reopen ${fm(d.m)}? Its payslips can be changed again until you close the month again.`,
+      async () => {
+        await put('settings', { ...c, id: 'close-' + d.m, closedAt: '', closedBy: '', reopenedAt: today, reopenedBy: whoName() });
+        if (!window.GTG_SERVER) audit('change', '', 'Reopened ' + d.m);
+        toast(fm(d.m) + ' reopened');
+      },
+      'Reopen'
+    );
   },
   remSent: d => {
     const i = by('invoices', d.id);
