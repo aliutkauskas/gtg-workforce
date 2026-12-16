@@ -13,6 +13,7 @@ ui/labels-and-icons.js
 ui/language.js
 ui/page-building-blocks.js
 dashboard/dashboard.js
+dashboard/dash-charts.js
 dashboard/cash-plan.js
 payroll/finland-worker-list.js
 dashboard/overviews.js
@@ -73,6 +74,7 @@ money/invoices-email.js
 money/invoices-editor.js
 money/payslips-editor-and-document.js
 core/action-clicks.js
+ui/top-tools.js
 money/supplier-bills-reading-and-sorting.js
 people/worker-profile.js
 payroll/payslip-self-test.js

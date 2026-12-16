@@ -4,6 +4,7 @@
  */
 // ---------- render ----------
 let raf = 0;
+let lastPg = '';
 const schedule = () => {
   WSH = null;
   if (!raf)
@@ -68,7 +69,7 @@ function render() {
     let g = '';
     return nav
       .map(([k, l]) => {
-        const gg = PGRP[k] || '';
+        const gg = S.role === 'worker' || S.role === 'client' ? '' : PGRP[k] || '';
         const h = gg && gg !== g ? `<div class="grp">${gg}</div>` : '';
         g = gg || g;
         return (
@@ -83,13 +84,13 @@ function render() {
       .map(x => x[0])
       .join('')
       .slice(0, 2)
-  )}</span><div class="mi"><b title="${e(CU() ? CU().name : who)}">${e(CU() ? CU().name : who)}</b><small>${CU() ? (CU().role === 'site' ? 'Site manager' : 'Commercial') + ' · ' + e(cname(S.id)) : e(myRole())}</small></div><div class="mb">${window.GTG_AUTH ? `<button data-a="pwChange">${ic('key')}<span>Password</span></button>` : ''}<button data-a="logout">${ic('out')}<span>Sign out</span></button></div></div>${langSel('side')}</nav><header class="mtop">${brandMini()}<b>${e(navFor().find(x => x[0] === pg)?.[1] || '')}</b><button class="mav" data-a="mMore" aria-label="Account and more pages" style="background:${S.role === 'superadmin' ? 'linear-gradient(135deg,#22d3ee,#1d4ed8)' : hue(S.role + S.id)}">${e(
+  )}</span><div class="mi"><b title="${e(CU() ? CU().name : who)}">${e(CU() ? CU().name : who)}</b><small>${CU() ? (CU().role === 'site' ? 'Site manager' : 'Commercial') + ' · ' + e(cname(S.id)) : e(myRole())}</small></div><div class="mb">${window.GTG_AUTH ? `<button data-a="pwChange">${ic('key')}<span>Password</span></button>` : ''}<button data-a="logout">${ic('out')}<span>Sign out</span></button></div></div>${langSel('side')}</nav><header class="mtop">${brandMini()}<b>${e(navFor().find(x => x[0] === pg)?.[1] || '')}</b><button class="mqs" data-a="qsOpen" aria-label="Quick search">${ic('search')}</button><button class="mav" data-a="mMore" aria-label="Account and more pages" style="background:${S.role === 'superadmin' ? 'linear-gradient(135deg,#22d3ee,#1d4ed8)' : hue(S.role + S.id)}">${e(
     String(whoName())
       .split(' ')
       .map(x => x[0])
       .join('')
       .slice(0, 2)
-  )}</button></header><main><div class="top"><span>${fd(today)} · ${e(navFor().find(x => x[0] === pg)?.[1] || '')}</span><span class="rc"><span class="dot"></span>${mode === 'live' ? 'Saved to database' : 'Sample data'} · ${ROLE[S.role]}</span></div>${banner}${mode === 'loading' ? '<p class="note">Loading data…</p>' : P[pg] ? P[pg]() : head('No pages', 'This role has no pages switched on. Ask the super admin to change the permissions.')}</main>${mTabs(nav, pg, cnt)}</div>`;
+  )}</button></header><main class="${pg !== lastPg ? 'enter' : ''}"><div class="top"><span class="crumb">${fd(today)} · ${e(navFor().find(x => x[0] === pg)?.[1] || '')}<span class="rc" title="${ROLE[S.role]}"><span class="dot"></span>${mode === 'live' ? 'Saved' : 'Sample data'}</span></span><span class="tools">${topTools()}</span></div>${banner}${mode === 'loading' ? '<p class="note">Loading data…</p>' : P[pg] ? P[pg]() : head('No pages', 'This role has no pages switched on. Ask the super admin to change the permissions.')}</main>${mTabs(nav, pg, cnt)}</div>`;
   if (fid) {
     const el = document.getElementById(fid);
     if (el) {
@@ -100,4 +101,6 @@ function render() {
     }
   }
   privCheck();
+  lastPg = pg;
+  bellCount();
 }

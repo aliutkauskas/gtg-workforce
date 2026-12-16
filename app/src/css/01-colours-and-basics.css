@@ -4,12 +4,12 @@
  */
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#f4f3ef, #0b0d13);
+  --bg: light-dark(#f3f5f8, #0b0d13);
   --card: light-dark(#ffffff, #141720);
-  --ink: light-dark(#11131a, #eef0f5);
-  --mute: light-dark(#6a6f7c, #8f96a5);
-  --line: light-dark(#e8e6e0, #232733);
-  --soft: light-dark(#f8f7f4, #191c26);
+  --ink: light-dark(#0f172a, #eef0f5);
+  --mute: light-dark(#64748b, #8f96a5);
+  --line: light-dark(#e4e8ef, #232733);
+  --soft: light-dark(#f7f9fc, #191c26);
   --side: #0b1d33;
   --sideInk: #aab0c0;
   --acc: #2563eb;
@@ -25,8 +25,8 @@
   --rb: light-dark(#fde7e4, #3a1614);
   --b: light-dark(#2457c5, #86b1ff);
   --bb: light-dark(#e7eeff, #152340);
-  --n: light-dark(#5b616d, #a5acb9);
-  --nb: light-dark(#eeede9, #222632);
+  --n: light-dark(#556070, #a5acb9);
+  --nb: light-dark(#eef1f5, #222632);
 }
 :root[data-theme='light'] {
   color-scheme: light;
