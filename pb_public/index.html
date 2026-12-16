@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-FNku+QqrycER0GiPsnmc09d2kfrbTjA500jajJCJbco=' 'sha256-NlIPViALwvNXrUbl8O/kOrXWVcQzqr8tRsN7x5eIDMk=' 'sha256-5t1VF4D5kXwwGVxpcO9eRtb+Zh5dK6Q+ysdcGLxcvEA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-FNku+QqrycER0GiPsnmc09d2kfrbTjA500jajJCJbco=' 'sha256-NlIPViALwvNXrUbl8O/kOrXWVcQzqr8tRsN7x5eIDMk=' 'sha256-bPsEhONBvAaZvxnIjrxj9EveFRxYqM9s7f3HcLKpWdY='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GTG Workforce</title>
@@ -21836,6 +21836,14 @@ document.addEventListener('keydown', ev => {
     qsOpen();
   }
 });
+// A click anywhere else (another button, a form opening) closes the search panel first.
+document.addEventListener(
+  'click',
+  ev => {
+    if (QS && !ev.target.closest('.qsov')) qsClose();
+  },
+  true
+);
 document.addEventListener('click', ev => {
   const b = document.querySelector('.bellp');
   if (b && !b.contains(ev.target) && !ev.target.closest('[data-a="bellOpen"]')) b.remove();

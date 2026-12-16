@@ -225,6 +225,14 @@ document.addEventListener('keydown', ev => {
     qsOpen();
   }
 });
+// A click anywhere else (another button, a form opening) closes the search panel first.
+document.addEventListener(
+  'click',
+  ev => {
+    if (QS && !ev.target.closest('.qsov')) qsClose();
+  },
+  true
+);
 document.addEventListener('click', ev => {
   const b = document.querySelector('.bellp');
   if (b && !b.contains(ev.target) && !ev.target.closest('[data-a="bellOpen"]')) b.remove();
