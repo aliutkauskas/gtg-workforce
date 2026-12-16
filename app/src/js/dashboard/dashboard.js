@@ -87,15 +87,10 @@ function startCard() {
     )
     .join('')}</ol></div>`;
 }
-P.dash = () => {
-  const act = D.workers.filter(w => w.status === 'active');
-  const mh = D.hours.filter(h => h.date.startsWith(thisMonth));
-  const pend = mh.filter(h => h.status === 'pending');
-  const pw = pendWeeks();
-  const unpaid = D.invoices.filter(i => ['sent', 'overdue'].includes(invSt(i)));
+// Everything that needs someone's attention, oldest date first: [date, title, text, r|a|b].
+// Used by the dashboard list and the alerts bell in the top bar.
+function attList() {
   const exDocs = D.docs.filter(d => d.expires && days(today, d.expires) <= 30);
-  const beds = sum(D.houses, h => h.beds),
-    used = D.stays.filter(s => stayOn(s, today)).length;
   const att = [];
   exDocs.forEach(d =>
     att.push([
@@ -287,6 +282,18 @@ P.dash = () => {
       ]);
   }
   att.sort((a, b) => (a[0] < b[0] ? -1 : 1));
+  return att;
+}
+P.dash = () => {
+  const act = D.workers.filter(w => w.status === 'active');
+  const mh = D.hours.filter(h => h.date.startsWith(thisMonth));
+  const pend = mh.filter(h => h.status === 'pending');
+  const pw = pendWeeks();
+  const unpaid = D.invoices.filter(i => ['sent', 'overdue'].includes(invSt(i)));
+  const exDocs = D.docs.filter(d => d.expires && days(today, d.expires) <= 30);
+  const beds = sum(D.houses, h => h.beds),
+    used = D.stays.filter(s => stayOn(s, today)).length;
+  const att = attList();
   const byP = D.projects
     .filter(p => p.status === 'active')
     .map(p => {
@@ -325,6 +332,7 @@ P.dash = () => {
       pw.length ? `<button class="pri" data-a="go" data-p="hours">${ic('check')}Review timesheets</button>` : ''
     ) +
     startCard() +
+    dashViz() +
     liveOps() +
     `<div class="grid k4">${kpi('Beds in use', used + ' / ' + beds, pl(D.houses.length, 'property', 'properties'), 0, 'bed')}${kpi('Cars assigned', D.cars.filter(c => c.workerId).length + ' / ' + D.cars.length, 'fleet vehicles', 0, 'car')}${kpi('Documents to check', D.docs.filter(d => d.status === 'pending').length, exDocs.length + ' expire within 30 days', 0, 'file')}${kpi('Upcoming flights', D.flights.filter(f => f.date >= today).length, fl[0] ? 'next ' + fd(fl[0].date) : 'none booked', 0, 'plane')}</div>
  ${cashCard()}${D.clocks.some(c => (c.in || '').slice(0, 10) === today) ? onSiteCard() : ''}<div class="grid c2 sec"><div class="card"><div class="ch"><h2>Needs attention</h2>${att.some(a => a[3] === 'r') ? `<span class="pill r">${att.filter(a => a[3] === 'r').length} urgent</span>` : '<span class="pill g">Nothing urgent</span>'}</div><div class="list">${

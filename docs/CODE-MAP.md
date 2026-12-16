@@ -276,6 +276,8 @@ file of its page; if it must win over an earlier rule, put it in a later file.
 | `19-progress-grid.css` | Progress page, second version: headline figures, panels, the circuit grid. |
 | `20-later-additions.css` | Added later: section warnings, retention, tax reports, month timesheet calendar, ledger, e-sign, privacy text, table fine-tuning. |
 | `21-design-refresh.css` | Design refresh of 16 Dec 2026 (Figma file "GTG Workforce – design refresh"): side menu headings and active mark, page head sizes, table headers, quiet row buttons (soft green Approve, plain Reject/Edit/View), desktop box sizes. Loaded last, so it overrides the files above. Menu headings come from `PGRP` in ui/labels-and-icons.js (office roles only). |
+| `js/ui/top-tools.js` | Top bar tools (16 Dec 2026): quick search panel (Ctrl/⌘ K or /; people, projects, clients, pages, actions), alerts bell (uses `attList()` from dashboard/dashboard.js, count filled in just after drawing), light/dark switch (localStorage `gtg-theme`, sets `data-theme`). Panels live outside #app. |
+| `js/dashboard/dash-charts.js` | `dashViz()`: dashboard cards "Days worked, last 8 weeks" (approved/waiting bars) and "Crew on site" (avatars, ring = share of this month's days approved). |
 
 ## The server
 
