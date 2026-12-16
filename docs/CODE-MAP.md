@@ -210,6 +210,7 @@ Client invoices, payslips, supplier bills, rates, bank.
 | `invoices-page.js` | The Client invoices page. |
 | `payslips-editor-and-document.js` | The payslip editor, self-billing invoice numbers, and the printed payslip and self-employed invoice. |
 | `payslips-page.js` | The Payslips page. |
+| `pay-runs.js` | Paying workers: a pay run from the unpaid payslips of a month, approval by the owner or an admin, the Wamo bulk payment file, mark all paid. |
 | `rates-page.js` | The Rates page. |
 | `supplier-bills-page.js` | The Supplier bills page. |
 | `supplier-bills-reading-and-sorting.js` | Files read automatically (Claude API on the server): forms that fill themselves in, and the Bills to sort list. |
@@ -345,6 +346,7 @@ node tests/payroll.cjs      # payroll reference cases and a smoke test (needs Pl
 - **No overtime** anywhere: no rate, label, column or multiplier.
 - **A closed month keeps its payslips.** The server refuses any change to a payslip of a closed month except paid, payment
   date and history (`payslipFrozen` in `pb_hooks/gtg_lib.js`). Owner, admin or accountant reopen the month on Month-end.
+- **Pay runs** (`payruns`): only the owner or an admin approves, and the server writes who approved; once approved the list of payments can't change (only sent, paid or cancelled), the IBANs must match the worker profiles at approval, and a payslip in an approved run can't be deleted (`payRunFix` / `payRunCheck` in `pb_hooks/gtg_lib.js`). Our own manager sees no pay runs.
 - **A paid payslip** cannot be deleted or set back to unpaid by our own manager (`payDelOk` on the page, the same rule on the server).
 - **Secrets stay on the server** (email password, Claude API key, Dokobit token, bank key). The page never receives them.
 - **Sample data is fictional.** No real people, clients or projects in `app/seed.js`.
