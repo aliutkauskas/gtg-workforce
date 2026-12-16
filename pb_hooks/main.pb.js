@@ -47,6 +47,7 @@ routerAdd("PUT", "/api/gtg/doc/{col}/{key}", (e) => {
   }
   const vErr = L.validate(u, col, nw); if (vErr) throw new BadRequestError(vErr);
   if (col === "payslips") { const fz = L.payslipFrozen(old, nw); if (fz) throw new ForbiddenError(fz) } // a closed month keeps its payslips
+  if (col === "payruns") { L.payRunFix(u, old, nw); const pe = L.payRunCheck(u, old, nw); if (pe) throw new ForbiddenError(pe) } // paying workers: approval and a fixed list once approved
   if (col === "requests") {
     // E-signature fields are written by the server only.
     ["esign", "signedVia", "signedFileUrl"].forEach((k) => { if (old && old[k] !== undefined) nw[k] = old[k]; else delete nw[k] });
@@ -84,6 +85,10 @@ routerAdd("PUT", "/api/gtg/doc/{col}/{key}", (e) => {
     const was = !!(old && old.closedAt), is = !!nw.closedAt;
     if (was !== is) L.audit(u, "change", "", (is ? "Closed " : "Reopened ") + key.slice(6));
   }
+  if (col === "payruns" && (!old || old.status !== nw.status)) {
+    const eur = "€" + Number(nw.total || 0).toFixed(2);
+    L.audit(u, "change", "", "Pay run " + nw.period + ": " + ({ draft: "made", approved: "approved", sent: "bank file downloaded", paid: "marked paid", cancelled: "cancelled" }[nw.status] || nw.status) + " (" + nw.count + " payments, " + eur + ")");
+  }
   if (col === "workers") {
     if (!old) L.audit(u, "add", key, "Added worker");
     else { const ch = L.changedPersonal(old, nw); if (ch.length) L.audit(u, "change", key, "Changed " + ch.join(", ")) }
@@ -110,10 +115,12 @@ routerAdd("DELETE", "/api/gtg/doc/{col}/{key}", (e) => {
   const ex = L.getDoc(col, key); if (!ex) return e.json(200, { ok: true });
   if (!L.canWrite(L.me(e.auth), col, Object.assign(ex.data, { id: key }), null)) throw new ForbiddenError("You can't delete this.");
   if (col === "variations" && ex.data.clientSign) throw new ForbiddenError("The client has signed or answered this variation, so it is kept as a record.");
+  if (col === "payruns") { const pe = L.payRunCheck(L.me(e.auth), Object.assign(ex.data, { id: key }), null); if (pe) throw new ForbiddenError(pe) }
   if (col === "payslips") { // a wrong payslip can be deleted (Alan, 15 Dec), but not in a month that is closed
     // ... and once it is marked paid, not by our own manager: only the owner, an admin or the accountant (Alan, 15 Dec)
     if (ex.data.status === "paid" && L.me(e.auth).role === "manager") throw new ForbiddenError("This payslip is marked as paid. Only the owner, an admin or the accountant can delete it.");
     if (L.monthClosed(ex.data.period)) throw new ForbiddenError("This month is closed, so its payslips stay as they are.");
+    if (L.listCol("payruns").some(r => (r.status === "approved" || r.status === "sent") && (r.items || []).some(x => x.pid === key))) throw new ForbiddenError("This payslip is in an approved pay run. Cancel the pay run first.");
   }
   $app.delete(ex.rec);
   L.broadcast(col, key, true);

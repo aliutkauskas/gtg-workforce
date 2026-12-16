@@ -206,6 +206,19 @@ function bkMatch(l, used) {
       };
   } else {
     const a = -amt;
+    // A payment from a pay run (Wamo): same amount, and the receiver's IBAN, name or the run's reference.
+    for (const r of (D.payruns || []).filter(r => r.status === 'sent' || r.status === 'approved' || r.status === 'paid'))
+      for (const x of r.items || []) {
+        const p = by('payslips', x.pid);
+        if (
+          p &&
+          p.status !== 'paid' &&
+          free('payslips', p.id) &&
+          near(x.amount, a) &&
+          ((ib && ib === x.iban) || nameHit(who, x.name) || (x.ref && txt.includes(x.ref)))
+        )
+          return { mt: 'payslips', mid: p.id, lbl: payWord(p) + ' ' + fm(p.period) + ' · ' + wname(p.workerId) + ' · Wamo' };
+      }
     const ps = D.payslips.find(
       p =>
         p.status !== 'paid' &&

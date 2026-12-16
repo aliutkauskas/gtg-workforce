@@ -2,7 +2,7 @@
 // Every document lives in the "docs" collection as {col, key, data}.
 const STAFF = ["superadmin", "admin", "manager", "accountant"];
 const BUDGET = ["contractValue", "targetMargin", "bWages", "bCars", "bHousing", "bFlights", "bOther", "sections", "retDue1", "retDue2", "retPaid"];
-const COLS = ["settings","clients","projects","workers","hours","cars","houses","stays","flights","docs","invoices","costs","payslips","rates","templates","requests","cusers","tools","diary","clocks","tasks","pdocs","leave","variations","pos","terms","sdn","bank","audit","dsr","pack","journal","assets","quotes","snags","issues","jobs","bills"];
+const COLS = ["settings","clients","projects","workers","hours","cars","houses","stays","flights","docs","invoices","costs","payslips","rates","templates","requests","cusers","tools","diary","clocks","tasks","pdocs","leave","variations","pos","terms","sdn","bank","audit","dsr","pack","journal","assets","quotes","snags","issues","jobs","bills","payruns"];
 
 function parse(rec) { try { return JSON.parse(rec.getString("data") || "{}") } catch (_) { return {} } }
 function getDoc(col, key) {
@@ -45,7 +45,7 @@ const inP = (u, pid) => u.P.indexOf(pid) >= 0;
 // HR (the manager login) works with clients, projects and people, but never sees client finances (Alan, 14 Dec):
 // no rates we charge, invoices, quotes, contract values or budgets. Money they see: housing, travel and worker expenses.
 const HR_HIDE = { projects: ["rate", "otRate", "contractValue", "targetMargin", "bWages", "bCars", "bHousing", "bFlights", "bOther", "retDue1", "retDue2", "retPaid", "retention"], rates: ["bill", "billOt"] };
-const HR_NONE = ["invoices", "quotes", "variations", "pos", "bank", "journal", "assets", "bills"];
+const HR_NONE = ["invoices", "quotes", "variations", "pos", "bank", "journal", "assets", "bills", "payruns"];
 const HR_COSTS = ["Cars", "Flights", "Housing"];
 function hrCost(d) { return HR_COSTS.indexOf(d.category) >= 0 || !!d.workerId }
 function hrView(col, d) {
@@ -120,6 +120,7 @@ function canWrite(u, col, old, nw) {
     }
     if (col === "bank" || (col === "settings" && /^(bank|ye-)/.test((old || nw || {}).id || ""))) return u.role !== "manager";
     if (col === "assets") return u.role !== "manager";
+    if (col === "payruns") return u.role !== "manager"; // paying workers: owner, admin and accountant prepare; approving is checked in payRunCheck
     if (u.role === "manager") {
       if (HR_NONE.indexOf(col) >= 0) return false;
       if (col === "costs") return [old, nw].filter(Boolean).every(hrCost);
@@ -179,7 +180,7 @@ function canWrite(u, col, old, nw) {
 // Field checks for every write, whoever sends it: dates must be dates, numbers must be numbers in range,
 // no HTML or script in text, and no oversized fields.
 const DATES = {"bills":["at","read"],"jobs":["end","created"],"issues":["raisedOn"],"quotes":["date","validUntil","start","end","wonOn","sentOn","lostOn"],"snags":["raisedOn","due","fixedOn","closedOn"],"assets":["inUse"],"terms":["lastDay","created"],"variations":["date","approvedOn","sentOn"],"pos":["date","due"],"leave":["from","to","created","decidedAt"],"tasks":["start","end"],"pdocs":["date"],"tools":["serviceDue","issuedOn"],"diary":["date"],"requests":["due","created","submitted","expires","signedAt","cStart","cEnd"],"rates":["updated"],"clients":["contractStart","contractEnd"],"projects":["start","end","retDue1","retDue2"],"workers":["start","a1Expiry","dob","passportExpiry","valttiExpiry","permitExpiry","sodra1At"],"cars":["insurance","inspection"],"stays":["checkIn","checkOut"],"flights":["date","ticketAt"],"docs":["expires","uploaded"],"hours":["date"],"invoices":["issued","due","certOn"],"payslips":["paidOn","issued"],"costs":["date","due"]};
-const MONTHS = {"invoices":["period"],"payslips":["period"]};
+const MONTHS = {"invoices":["period"],"payslips":["period"],"payruns":["period"]};
 const NUMS = {"hours":{"hours":[0,24],"ot":[0,24],"dayFrac":[0,1]},"leave":{"days":[0,366]}};
 const HTML_OK = ["templates", "settings"]; // these hold formatted text written by staff
 // Any field whose name says it is a date (at any depth) must hold a real date, or be empty.
@@ -228,7 +229,8 @@ const ENUMS = {
   cusers: { role: ["site", "commercial"] },
   flights: { billTo: ["company", "client", "worker"] },
   bank: { status: ["review", "matched", "done"] },
-  sdn: { status: ["prepared", "submitted"] }
+  sdn: { status: ["prepared", "submitted"] },
+  payruns: { status: ["draft", "approved", "sent", "paid", "cancelled"] }
 };
 // Money and count fields (at any depth) must be numbers, or empty.
 const NUMK = {
@@ -238,6 +240,7 @@ const NUMK = {
   payslips: ["days", "deduction", "hours", "ltSalary", "ot", "otPay", "regPay", "wDays", "wage", "wdTotal", "net", "gross", "bonus"],
   projects: ["bCars", "bFlights", "bHousing", "bOther", "bWages", "budget", "contractValue", "defectsMonths", "otRate", "rate", "targetMargin", "value"],
   quotes: ["hours", "labourRate", "materials", "oCars", "oFlights", "oHousing", "oOther", "payDays", "retention", "value"],
+  payruns: ["amount", "total", "count"],
   variations: ["cost", "hours", "rate", "value"], workers: ["dayRate", "finTaxRate", "salary", "wage"], leave: ["days"], clocks: ["lat", "lng", "acc"]
 };
 const RNUM = /^-?\d+(\.\d+)?$/;
@@ -246,7 +249,7 @@ const REQ = {
   workers: ["first|last"], clients: ["name"], projects: ["name"], invoices: ["clientId"], costs: ["supplier"], cars: ["plate"], houses: ["name|address"],
   tools: ["name"], assets: ["name"], jobs: ["projectId", "stage"], issues: ["projectId", "title"], snags: ["projectId", "title"], variations: ["projectId", "title"],
   pdocs: ["projectId", "title"], cusers: ["name", "clientId"], hours: ["workerId", "projectId", "date"], leave: ["workerId", "from", "to"],
-  payslips: ["workerId", "period"], rates: ["workerId", "projectId"], stays: ["workerId", "houseId"], flights: ["workerId"]
+  payslips: ["workerId", "period"], payruns: ["period"], rates: ["workerId", "projectId"], stays: ["workerId", "houseId"], flights: ["workerId"]
 };
 // What a worker may set on their own records. Every other field must stay as it was (or be absent on a new record).
 const WORKER_FIELDS = {
@@ -384,4 +387,60 @@ function payslipFrozen(old, nw) {
   return "";
 }
 
-module.exports = { monthClosed, payslipFrozen, validate, hrMerge, STAFF, COLS, PERSONAL, parse, getDoc, listCol, me, view, canWrite, broadcast, omit, audit, changedPersonal, reqMiss, assignMiss };
+// Pay runs (paying workers through Wamo bulk payments, Alan 16 Dec). The app lists who gets paid; nobody's money moves until
+// the owner or an admin approves the run, and an approved run can no longer be changed: only sent, paid or cancelled.
+// Returns an error message, or "" when the change is fine.
+const PAYRUN_NEXT = { draft: ["draft", "approved", "cancelled"], approved: ["approved", "sent", "paid", "cancelled"], sent: ["sent", "paid", "cancelled"], paid: ["paid"], cancelled: ["cancelled"] };
+const PAYRUN_FIXED = ["period", "items", "total", "count", "approvedBy", "approvedById", "approvedAt"];
+const ibanOf = v => String(v || "").replace(/\s/g, "").toUpperCase();
+function ibanOk(v) {
+  const s = ibanOf(v);
+  if (!/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(s)) return false;
+  const r = s.slice(4) + s.slice(0, 4); let m = 0;
+  for (const ch of r) { const n = ch >= "A" ? String(ch.charCodeAt(0) - 55) : ch; for (const d of n) m = (m * 10 + +d) % 97 }
+  return m === 1;
+}
+// Written by the server only: who made and who approved the run, and once approved, the list itself (copied from the saved run).
+function payRunFix(u, old, nw) {
+  if (!nw) return;
+  if (old) ["createdBy", "createdById", "createdAt"].forEach(k => { if (old[k] !== undefined) nw[k] = old[k]; else delete nw[k] });
+  else { nw.createdBy = u.name || u.role; nw.createdById = u.id; nw.createdAt = new Date().toISOString() }
+  if (old && old.status !== "draft") PAYRUN_FIXED.forEach(k => { if (old[k] !== undefined) nw[k] = old[k]; else delete nw[k] });
+  else if (nw.status === "approved") { nw.approvedBy = u.name || u.role; nw.approvedById = u.id; nw.approvedAt = new Date().toISOString() }
+  else ["approvedBy", "approvedById", "approvedAt"].forEach(k => delete nw[k]);
+}
+function payRunCheck(u, old, nw) {
+  if (!nw) return !old || old.status === "draft" ? "" : "Only a draft pay run can be deleted. Cancel this one instead; it stays as a record.";
+  const was = old ? old.status : "draft";
+  if ((PAYRUN_NEXT[was] || []).indexOf(nw.status) < 0) return "A pay run can't go from " + was + " to " + nw.status + ".";
+  const it = nw.items;
+  if (!Array.isArray(it) || !it.length || it.length > 500) return "A pay run needs 1 to 500 payments.";
+  let tot = 0; const seen = {};
+  for (const x of it) {
+    if (!x || typeof x !== "object" || !x.pid || seen[x.pid]) return "Each payslip can be in a pay run only once.";
+    seen[x.pid] = 1;
+    const a = Number(x.amount);
+    if (!(a > 0) || Math.abs(a * 100 - Math.round(a * 100)) > 1e-6 || a > 1e6) return "Each payment needs an amount above zero.";
+    if (!ibanOk(x.iban)) return "The bank account of " + String(x.name || "a worker").slice(0, 70) + " is not a valid IBAN.";
+    if (!String(x.name || "").trim() || String(x.name).length > 70) return "Each payment needs the receiver's name (up to 70 characters).";
+    if (["PERSON", "COMPANY"].indexOf(x.type) < 0) return "Each payment must be to a PERSON or a COMPANY.";
+    if (String(x.ref || "").length > 140) return "A payment reference can be at most 140 characters.";
+    tot += a;
+  }
+  if (Math.abs(tot - Number(nw.total)) > 0.005 || Number(nw.count) !== it.length) return "The pay run total does not add up.";
+  if (nw.status === "approved" && was === "draft") {
+    // Approving lets money go out: the owner or an admin, in their own name, against the payslips and bank accounts as they are now.
+    if (u.role !== "superadmin" && u.role !== "admin") return "Only the owner or an admin can approve a pay run.";
+    const busy = {};
+    listCol("payruns").forEach(r => { if (r.id !== nw.id && (r.status === "approved" || r.status === "sent")) (r.items || []).forEach(x => { busy[x.pid] = 1 }) });
+    for (const x of it) {
+      const p = getDoc("payslips", String(x.pid)), w = p && getDoc("workers", p.data.workerId);
+      if (!p || p.data.status === "paid") return "The payslip of " + String(x.name).slice(0, 70) + " is gone or already paid. Make the pay run again.";
+      if (busy[x.pid]) return String(x.name).slice(0, 70) + " is already in another approved pay run.";
+      if (!w || x.workerId !== p.data.workerId || ibanOf(w.data.iban) !== ibanOf(x.iban)) return "The bank account of " + String(x.name).slice(0, 70) + " changed since this pay run was made. Make the pay run again.";
+    }
+  }
+  return "";
+}
+
+module.exports = { payRunFix, payRunCheck, ibanOk, monthClosed, payslipFrozen, validate, hrMerge, STAFF, COLS, PERSONAL, parse, getDoc, listCol, me, view, canWrite, broadcast, omit, audit, changedPersonal, reqMiss, assignMiss };

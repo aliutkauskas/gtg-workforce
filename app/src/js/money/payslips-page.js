@@ -54,7 +54,8 @@ P.payslips = () => {
     ) +
     (!fin
       ? ''
-      : `<p class="note">Each worker gets the document for their type: Employee A1 (payslip: base salary taxed in Lithuania plus a tax-free daily allowance), Employee LT (payslip: monthly salary for the days worked, taxed in Lithuania), Employee FIN (payslip with Finnish withholding and contributions) or self-employed and subcontractors (a self-billing invoice in their name for approved hours × their full rate).<br>Rates are 2026 estimates; the accountant should confirm them before real payroll.</p>`)
+      : `<p class="note">Each worker gets the document for their type: Employee A1 (payslip: base salary taxed in Lithuania plus a tax-free daily allowance), Employee LT (payslip: monthly salary for the days worked, taxed in Lithuania), Employee FIN (payslip with Finnish withholding and contributions) or self-employed and subcontractors (a self-billing invoice in their name for approved hours × their full rate).<br>Rates are 2026 estimates; the accountant should confirm them before real payroll.</p>` +
+        prSection())
   );
 };
 
@@ -211,6 +212,13 @@ Object.assign(A, {
     }
     if (closeDoc(p.period).closedAt) {
       toast(`${fm(p.period)} is closed, so its payslips and invoices stay as they are`);
+      return;
+    }
+    const run = (D.payruns || []).find(
+      r => (r.status === 'approved' || r.status === 'sent') && (r.items || []).some(x => x.pid === p.id)
+    );
+    if (run) {
+      toast(`This one is in the approved pay run of ${fm(run.period)}. Cancel the pay run first.`);
       return;
     }
     const bk = (D.bank || []).find(x => x.mt === 'payslips' && x.mid === p.id);
