@@ -275,6 +275,7 @@ file of its page; if it must win over an earlier rule, put it in a later file.
 | `18-timesheet-notes-and-tasks.css` | Day notes on timesheets, the task picker, tasks and site problems. |
 | `19-progress-grid.css` | Progress page, second version: headline figures, panels, the circuit grid. |
 | `20-later-additions.css` | Added later: section warnings, retention, tax reports, month timesheet calendar, ledger, e-sign, privacy text, table fine-tuning. |
+| `21-design-refresh.css` | Design refresh of 16 Dec 2026 (Figma file "GTG Workforce – design refresh"): side menu headings and active mark, page head sizes, table headers, quiet row buttons (soft green Approve, plain Reject/Edit/View), desktop box sizes. Loaded last, so it overrides the files above. Menu headings come from `PGRP` in ui/labels-and-icons.js (office roles only). |
 
 ## The server
 

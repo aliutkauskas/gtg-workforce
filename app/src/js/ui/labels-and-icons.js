@@ -130,7 +130,24 @@ const PIC = {
   costs: 'coins',
   perms: 'shield'
 };
-const PGRP = {};
+// Headings in the side menu (office roles only): the page key, or the menu group key, that starts each part.
+const PGRP = {
+  hours: 'Work',
+  workers: 'Work',
+  projects: 'Work',
+  rates: 'Work',
+  ops: 'Site',
+  progress: 'Site',
+  tools: 'Site',
+  diary: 'Site',
+  docs: 'Office',
+  money: 'Office',
+  privacy: 'Office',
+  sodra: 'Office',
+  logins: 'Office',
+  email: 'Office',
+  perms: 'Office'
+};
 const HUES = ['#2563eb', '#2457c5', '#0b7a44', '#7a3cc0', '#c2366b', '#0a7c8c', '#a25800', '#3d4a63'];
 const hue = t => {
   let h = 0;

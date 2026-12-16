@@ -1,0 +1,175 @@
+/*
+ * 21-design-refresh.css
+ * Design refresh of 16 Dec 2026 (mocked up in Figma first): calmer page heads,
+ * a grouped side menu, quieter table actions, tighter cards. Loaded last, so it wins.
+ */
+
+/* Side menu: smaller rows, headings between parts, a cyan mark on the open page */
+nav.side {
+  background: linear-gradient(180deg, #0e2340, #0a1829 70%);
+  padding: 20px 12px 16px;
+}
+.brand {
+  padding: 2px 8px 16px;
+}
+.grp {
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #5f6b82;
+  padding: 14px 12px 5px;
+}
+nav.side button {
+  padding: 7px 11px;
+  border-radius: 9px;
+  font-size: 13.5px;
+  position: relative;
+}
+nav.side button svg.i {
+  width: 17px;
+  height: 17px;
+  opacity: 0.85;
+}
+nav.side button.on {
+  background: #2563eb2e;
+  font-weight: 600;
+}
+nav.side button.on::before {
+  content: '';
+  position: absolute;
+  left: -12px;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: #22d3ee;
+}
+nav.side button.on svg {
+  color: #22d3ee;
+  opacity: 1;
+}
+nav.side button.on .cnt {
+  background: #22d3ee;
+  color: #0b1d33;
+}
+nav.side .cnt {
+  font-size: 10.5px;
+  padding: 0 7px;
+  line-height: 18px;
+}
+
+/* Top line and page head */
+.top {
+  margin-bottom: 18px;
+  font-size: 12.5px;
+}
+.top .rc {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 11px 4px 6px;
+  box-shadow: none;
+}
+.head {
+  margin-bottom: 18px;
+}
+.head h1 {
+  font-size: clamp(24px, 2.3vw, 30px);
+  letter-spacing: -0.025em;
+}
+.head p {
+  margin-top: 6px;
+  font-size: 14px;
+}
+
+/* Cards and tables: rounder corners less, lighter headers */
+.card {
+  border-radius: 14px;
+}
+th {
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 10px 14px;
+}
+td {
+  padding: 11px 14px;
+}
+tbody tr:hover {
+  background: color-mix(in srgb, var(--acc) 4%, var(--card));
+}
+
+/* Buttons: one calm style, colour only where it means something */
+button,
+a.btn {
+  border-radius: 10px;
+  box-shadow: none;
+}
+button.pri,
+a.btn.pri {
+  box-shadow: 0 4px 12px -6px color-mix(in srgb, var(--acc) 80%, transparent);
+}
+button.ok {
+  box-shadow: 0 4px 12px -6px color-mix(in srgb, var(--g) 80%, transparent);
+}
+button.sm,
+a.btn.sm {
+  border-radius: 8px;
+}
+/* Inside tables the row buttons step back: soft green Approve, plain red Reject, plain others */
+td button.sm,
+td a.btn.sm {
+  background: transparent;
+  border-color: transparent;
+  color: var(--mute);
+}
+td button.sm:hover,
+td a.btn.sm:hover {
+  background: var(--soft);
+  border-color: var(--line);
+  color: var(--ink);
+}
+td button.sm.ok {
+  background: var(--gb);
+  border-color: transparent;
+  color: var(--g);
+  box-shadow: none;
+}
+td button.sm.ok:hover {
+  background: color-mix(in srgb, var(--g) 18%, var(--card));
+  color: var(--g);
+}
+td button.sm.no {
+  color: var(--r);
+}
+td button.sm.no:hover {
+  background: var(--rb);
+  border-color: transparent;
+  color: var(--r);
+}
+td button.sm.pri {
+  background: var(--acc);
+  border-color: var(--acc);
+  color: var(--accInk);
+}
+
+/* Desktop: slightly smaller boxes (phones keep 16 px text so Safari does not zoom) */
+@media (min-width: 900px) {
+  input,
+  select,
+  textarea {
+    font-size: 14.5px;
+    min-height: 40px;
+    border-radius: 10px;
+    box-shadow: none;
+  }
+  button,
+  a.btn {
+    min-height: 38px;
+  }
+  button.sm,
+  a.btn.sm {
+    min-height: 32px;
+  }
+}

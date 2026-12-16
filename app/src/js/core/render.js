@@ -68,7 +68,7 @@ function render() {
     let g = '';
     return nav
       .map(([k, l]) => {
-        const gg = PGRP[k] || '';
+        const gg = S.role === 'worker' || S.role === 'client' ? '' : PGRP[k] || '';
         const h = gg && gg !== g ? `<div class="grp">${gg}</div>` : '';
         g = gg || g;
         return (
