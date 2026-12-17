@@ -108,6 +108,15 @@ const RDFILL = {
   bill: (x, fm, isNew) => {
     if (x.isInvoice === false)
       return { cls: 'warn', t: 'This does not look like an invoice.', w: [x.note, 'Fill the form in by hand.'] };
+    if (x.dir === 'sale')
+      return {
+        cls: 'warn',
+        t: 'This is an invoice your company sent, not a bill you received.',
+        w: [
+          x.client ? 'Client: ' + x.client : '',
+          'Add it under Supplier bills → Bills to sort: it goes to client invoices from there.'
+        ]
+      };
     const b = { status: 'new', x },
       dr = billDraft(b);
     let n = 0;
@@ -261,7 +270,7 @@ function billDup(x) {
 }
 // The supplier bill this would become. Foreign VAT and totals without a VAT line go in as the full amount at 0%.
 function billDraft(b) {
-  const x = b.x || {},
+  const x = bx(b),
     m = b.status === 'new' ? supMem(x) : null,
     sel = (F.bsel || {})[b.id] || {};
   const fx = !!x.currency && x.currency !== 'EUR',
@@ -295,7 +304,7 @@ function billDraft(b) {
 // A flight already on the Flights page with the same price: the invoice belongs to it, not to a second cost.
 function billFl(b, dr) {
   if (dr.category !== 'Flights') return null;
-  const x = b.x || {},
+  const x = bx(b),
     t = +x.total || +x.net || 0;
   if (!t) return null;
   const who = nrm(x.person)
@@ -312,7 +321,7 @@ function billFl(b, dr) {
   return L.sort((a, c) => sc(c) - sc(a))[0];
 }
 function billNotes(b, dr) {
-  const x = b.x || {},
+  const x = bx(b),
     N = [],
     dup = billDup(x);
   if (x.isInvoice === false) N.push(['a', 'This does not look like an invoice']);
@@ -327,6 +336,172 @@ function billNotes(b, dr) {
   if (dr.mem) N.push(['g', 'Category remembered from last time']);
   return N;
 }
+// The reading as the person sorted it: when they turn a sent invoice into a received bill (or the other way round),
+// the other party moves to the supplier or client side.
+function bx(b) {
+  const x = b.x || {},
+    f = ((F.bsel || {})[b.id] || {}).dir;
+  if (f === 'buy' && x.dir === 'sale')
+    return { ...x, dir: 'buy', supplier: x.client, supplierCode: x.clientCode, supplierVat: x.clientVat, supplierIban: '' };
+  if (f === 'sale' && x.dir !== 'sale')
+    return { ...x, dir: 'sale', client: x.supplier, clientCode: x.supplierCode, clientVat: x.supplierVat, clientAddress: '' };
+  return x;
+}
+// ---------- invoices we sent: the reader found our own company as the seller ----------
+// Our company as a party on a document: company code or VAT code, or the name when the party has no codes.
+function ourCo(name, code, vat) {
+  const c = COMP(),
+    k = bKey,
+    v = x => k(x).replace(/^[A-Z]{2}/, '');
+  if (c.code && k(code) && k(code) === k(c.code)) return true;
+  if (c.vat && k(vat) && v(vat) === v(c.vat)) return true;
+  if (k(code) || k(vat)) return false;
+  const n = nrm(name);
+  const alt = /^trading as\s+/i.test(c.tagline || '') ? c.tagline.replace(/^trading as\s+/i, '') : '';
+  return n.length >= 4 && [c.name, alt].some(m => nrm(m).length >= 4 && (' ' + n + ' ').includes(' ' + nrm(m) + ' '));
+}
+// Read before sent and received were told apart, and our own company came out as the supplier.
+const billOld = b =>
+  b.status === 'new' &&
+  !(b.x || {}).dir &&
+  !((F.bsel || {})[b.id] || {}).dir &&
+  ourCo(b.x.supplier, b.x.supplierCode, b.x.supplierVat);
+const billSale = b => {
+  const x = b.x || {},
+    f = ((F.bsel || {})[b.id] || {}).dir;
+  return f ? f === 'sale' : x.dir === 'sale';
+};
+function invMatch(x) {
+  const c = bKey(x.clientCode),
+    v = bKey(x.clientVat),
+    n = nrm(x.client);
+  return (
+    (c && D.clients.find(k => bKey(k.code) === c)) ||
+    (v && D.clients.find(k => bKey(k.vat) === v)) ||
+    (n && D.clients.find(k => nrm(k.name) === n)) ||
+    null
+  );
+}
+const invDupOf = x => (bKey(x.ref) ? D.invoices.find(i => bKey(i.number) === bKey(x.ref)) || null : null);
+// The client invoice this would become. A client not on the platform yet is added with the details from the invoice.
+function invDraft(b) {
+  const x = bx(b),
+    sel = (F.bsel || {})[b.id] || {},
+    m = invMatch(x);
+  const clientId = sel.clientId !== undefined ? sel.clientId : m ? m.id : x.client ? 'new' : '';
+  const P = D.projects.filter(p => p.clientId === clientId);
+  const last = [...D.invoices]
+    .filter(i => i.clientId === clientId && i.projectId)
+    .sort((a, c) => ((a.issued || '') < (c.issued || '') ? 1 : -1))[0];
+  const projectId =
+    sel.projectId !== undefined
+      ? sel.projectId
+      : last && by('projects', last.projectId)
+        ? last.projectId
+        : P.filter(p => p.status !== 'finished').length === 1
+          ? P.find(p => p.status !== 'finished').id
+          : '';
+  const fx = !!x.currency && x.currency !== 'EUR',
+    net = x.onlyTotal ? '' : x.net;
+  const vatRate = x.vatRate === 'rc' ? 'rc' : ['21', '9', '5', '0'].includes(x.vatRate) ? x.vatRate : '';
+  return {
+    clientId,
+    projectId,
+    number: x.ref || '',
+    issued: x.date || '',
+    due: x.due || '',
+    net: fx ? '' : net,
+    vatRate,
+    desc: x.desc || '',
+    status: 'sent',
+    fx,
+    ready: !!(clientId && x.ref && x.date && net !== '' && net != null && !fx && vatRate && !x.sumOff && x.isInvoice !== false)
+  };
+}
+function invNotes(b, dr) {
+  const x = bx(b),
+    N = [],
+    dup = invDupOf(x);
+  if (x.isInvoice === false) N.push(['a', 'This does not look like an invoice']);
+  if (dup) N.push(['r', `Already in client invoices: ${dup.number} · ${cname(dup.clientId)}`]);
+  else if (b.dupOf) N.push(['a', 'The same file was added before']);
+  if (dr.clientId === 'new') N.push(['n', `New client: ${x.client}. It is added with the details on the invoice`]);
+  if (!dr.clientId) N.push(['a', 'Pick the client']);
+  if (dr.fx) N.push(['a', `Amounts are not in euros: ${x.currency}. Enter the euro amount`]);
+  if (x.sumOff) N.push(['a', 'The amounts do not add up. Check them']);
+  if (x.onlyTotal) N.push(['a', 'Only the total is on the document. Enter the amount without VAT']);
+  if (x.vatRate === 'other') N.push(['a', 'Foreign or mixed VAT. Check the VAT']);
+  if (x.docType === 'credit_note') N.push(['n', 'Credit note']);
+  if (x.note) N.push(['n', x.note]);
+  return N;
+}
+async function invSave(b, o) {
+  const x = bx(b);
+  let clientId = o.clientId;
+  if (clientId === 'new') {
+    const c = {
+      id: uid('c'),
+      name: x.client || 'New client',
+      code: x.clientCode || '',
+      vat: x.clientVat || '',
+      address: x.clientAddress || ''
+    };
+    if (!(await putOk('clients', c))) return false;
+    clientId = c.id;
+  }
+  if (!clientId || !by('clients', clientId)) {
+    toast('Pick the client');
+    return false;
+  }
+  const rc = o.vatRate === 'rc',
+    issued = o.issued || today;
+  const i = {
+    id: uid('inv'),
+    kind: 'items',
+    number: o.number || '',
+    clientId,
+    projectId: o.projectId || '',
+    period: issued.slice(0, 7),
+    issued,
+    due: o.due || '',
+    status: o.status === 'paid' ? 'paid' : 'sent',
+    ...(o.status === 'paid' ? { paidOn: issued } : {}),
+    vatRate: rc ? 0 : +o.vatRate || 0,
+    rc,
+    lines: [{ desc: o.desc || x.desc || 'As per the attached invoice', qty: 1, unit: '', price: +o.net || 0 }],
+    imported: 1,
+    fileUrl: b.fileUrl || '',
+    fileName: b.fileName || '',
+    fileType: b.fileType || '',
+    billId: b.id,
+    history: [{ at: new Date().toISOString(), by: whoName(), what: 'Added from an uploaded invoice file' }]
+  };
+  if (!(await putOk('invoices', i))) return false;
+  await putOk('bills', { ...b, status: 'done', invoiceId: i.id, doneBy: whoName(), doneAt: today });
+  if (F.bsel) delete F.bsel[b.id];
+  return true;
+}
+const invCOpts = b => {
+  const x = bx(b),
+    L = D.clients.map(c => [c.id, c.name]);
+  return x.client && !invMatch(x) ? [['new', 'New client: ' + x.client], ...L] : L;
+};
+const invPOpts = cid => D.projects.filter(p => !cid || cid === 'new' || p.clientId === cid).map(p => [p.id, p.name]);
+function invRow(b, fbtn, rm) {
+  const x = bx(b),
+    dr = invDraft(b),
+    N = invNotes(b, dr),
+    dup = invDupOf(x);
+  const meta = [x.ref ? e(x.ref) : '', x.date ? fd(x.date) : '', x.due ? 'due ' + fd(x.due) : '', x.desc ? e(x.desc) : '']
+    .filter(Boolean)
+    .join(' · ');
+  const vat = dr.vatRate === 'rc' ? 'reverse charge' : x.vat !== '' && x.vat != null ? 'VAT ' + eur(x.vat) : '';
+  return `<div class="bt sale">${fbtn}<div class="btm"><span class="pill b">Invoice we sent</span><b>${e(x.client || (dr.clientId && dr.clientId !== 'new' ? cname(dr.clientId) : '') || b.fileName || 'Unknown client')}</b><small>${meta || e(b.fileName || '')}</small></div>
+  <div class="bta">${dr.net !== '' && dr.net != null ? `<b>${eur(dr.net)}</b><small>${vat || 'without VAT'}</small>` : `<b>${x.total !== '' && x.total != null ? e(x.currency || '') + ' ' + num(x.total) : '—'}</b><small>amount to check</small>`}</div>
+  ${N.length ? `<div class="btw">${N.map(([c, t]) => `<span class="${c}">${e(t)}</span>`).join('')}</div>` : ''}
+  <div class="btc"><select data-bs="clientId" data-id="${e(b.id)}" aria-label="Client">${opt(invCOpts(b), dr.clientId, 'Pick the client')}</select><select data-bs="projectId" data-id="${e(b.id)}" aria-label="Project">${opt(invPOpts(dr.clientId), dr.projectId, 'No project')}</select>
+  <button class="sm pri" data-a="invFromBill" data-id="${e(b.id)}">${ic('check')}${dr.ready && !dup ? 'Add to client invoices' : 'Check and add'}</button><button class="sm" data-a="invBillCheck" data-id="${e(b.id)}">Check</button><button class="sm" data-a="billDir" data-id="${e(b.id)}" data-d="buy" title="The reader took it for an invoice we sent">It's a bill we received</button>${rm}</div></div>`;
+}
 const billImg = b =>
   (/^image\//.test(b.fileType || '') || /\.(jpe?g|png|webp|gif)$/i.test(b.fileName || '')) &&
   /^(\/_blob\/[a-z0-9]{15}$|data:image\/)/.test(b.fileUrl || '');
@@ -334,7 +509,7 @@ function billPrev(b) {
   return `<div class="bprev">${billImg(b) ? `<img class="prev" src="${e(b.fileUrl)}" alt="The bill">` : `<span class="note">${ic('file')}${e(b.fileName || 'file')}</span>`}<button type="button" class="sm" data-a="fileDl" data-u="${e(b.fileUrl || '')}" data-n="${e(b.fileName || 'bill')}">${ic('down')}Download the file</button></div>`;
 }
 function billRow(b) {
-  const x = b.x || {};
+  const x = bx(b);
   const fbtn = `<button class="btf" data-a="billFile" data-id="${e(b.id)}" title="${e(b.fileName || '')}" aria-label="Open the file">${billImg(b) ? `<img src="${e(b.fileUrl)}" alt="" loading="lazy">` : ic('file')}</button>`;
   const rm = `<button class="sm btx" data-a="billSkip" data-id="${e(b.id)}" aria-label="Remove from the list" title="Remove from the list">${ic('x')}</button>`;
   if (b.status === 'failed') {
@@ -346,6 +521,9 @@ function billRow(b) {
           : b.err || 'It could not be read.';
     return `<div class="bt bad">${fbtn}<div class="btm"><b>${e(b.fileName || 'File')}</b><small>${e(why)}</small></div><div class="btc">${aiSrv() && b.err !== 'noserver' && !(b.err === 'nokey' && !(AIS && AIS.configured)) ? `<button class="sm" data-a="billRetry" data-id="${e(b.id)}">Read again</button>` : ''}<button class="sm pri" data-a="billCheck" data-id="${e(b.id)}">Fill in by hand</button>${rm}</div></div>`;
   }
+  if (billOld(b))
+    return `<div class="bt">${fbtn}<div class="btm"><b>${e(b.fileName || 'File')}</b><small>Read before the platform could tell invoices you sent from bills you received: your own company came out as the supplier.</small></div><div class="btc">${aiSrv() && AIS && AIS.configured ? `<button class="sm pri" data-a="billRetry" data-id="${e(b.id)}">Read again</button>` : ''}<button class="sm" data-a="billDir" data-id="${e(b.id)}" data-d="buy">Keep as a bill</button>${rm}</div></div>`;
+  if (billSale(b)) return invRow(b, fbtn, rm);
   const dr = billDraft(b),
     N = billNotes(b, dr),
     fl = billFl(b, dr),
@@ -361,7 +539,7 @@ function billRow(b) {
     BCATS.map(c => [c, c]),
     dr.category
   )}</select><select data-bs="projectId" data-id="${e(b.id)}" aria-label="Charge to project">${opt(pOpts(), dr.projectId, 'Company overhead')}</select>
-  ${fl ? `<button class="sm pri" data-a="billFlAttach" data-id="${e(b.id)}" data-f="${e(fl.id)}">${ic('plane')}Attach to that flight</button>` : ''}<button class="sm${fl ? '' : ' pri'}" data-a="billAdd" data-id="${e(b.id)}">${ic('check')}${dr.ready && !billDup(x) ? 'Add to bills' : 'Check and add'}</button><button class="sm" data-a="billCheck" data-id="${e(b.id)}">Check</button>${rm}</div></div>`;
+  ${fl ? `<button class="sm pri" data-a="billFlAttach" data-id="${e(b.id)}" data-f="${e(fl.id)}">${ic('plane')}Attach to that flight</button>` : ''}<button class="sm${fl ? '' : ' pri'}" data-a="billAdd" data-id="${e(b.id)}">${ic('check')}${dr.ready && !billDup(x) ? 'Add to bills' : 'Check and add'}</button><button class="sm" data-a="billCheck" data-id="${e(b.id)}">Check</button><button class="sm" data-a="billDir" data-id="${e(b.id)}" data-d="sale" title="The reader took it for a bill we received">It's an invoice we sent</button>${rm}</div></div>`;
 }
 function billsCard() {
   if (!billsOn()) return '';
@@ -387,7 +565,7 @@ function billsCard() {
       `<div class="bt ${x.st === 'err' ? 'bad' : 'wait'}"><span class="btf">${ic('file')}</span><div class="btm"><b>${e(x.name)}</b><small>${x.st === 'err' ? e(x.err || 'It could not be added.') : x.st === 'up' ? 'Uploading…' : x.st === 'read' ? (srv ? 'Reading…' : 'Saving…') : 'Waiting…'}</small></div>${x.st === 'err' ? `<div class="btc"><button class="sm btx" data-a="billQx" data-k="${e(x.k)}" aria-label="Remove from the list" title="Remove from the list">${ic('x')}</button></div>` : ''}</div>`
   ).join('');
   return `<div class="card bts${!L.length && !BQ.length ? ' none' : ''}"><div class="ch"><h2>${ic('receipt')}Bills to sort${L.length ? `<span class="cnt">${L.length}</span>` : ''}</h2><div class="acts">${st}${pick}</div></div>
- ${setup}<div class="btdrop">${ic('up')}<span><b>Drop invoices here</b> or press Add invoices.</span><small>${on ? 'PDF, photo, Excel or Word, many at once. Each one is read for you: supplier, number, dates and amounts. You check it and pick where it goes.' : 'PDF, photo, Excel or Word, many at once. They wait here until you sort them.'}</small></div>
+ ${setup}<div class="btdrop">${ic('up')}<span><b>Drop invoices here</b> or press Add invoices.</span><small>${on ? 'Bills you received and invoices you sent: PDF, photo, Excel or Word, many at once. Each one is read for you and the platform works out which kind it is. You check it and pick where it goes.' : 'PDF, photo, Excel or Word, many at once. They wait here until you sort them.'}</small></div>
  ${AIS && AIS.lastError && on ? `<p class="warn r" style="margin-top:10px">${e(AIS.lastError)}</p>` : ''}${q}${L.map(billRow).join('')}
  ${on && own ? `<p class="note btfoot">Key: ${e(AIS.hint || '')} · ${pl(+AIS.read || 0, 'file read', 'files read')} so far <button class="link" data-a="aiSetup">Change the key</button></p>` : ''}</div>`;
 }
@@ -624,7 +802,7 @@ Object.assign(A, {
     const b = by('bills', d.id);
     if (!b || b.status !== 'new') return;
     const dr = billDraft(b);
-    if (!dr.ready || billDup(b.x || {})) {
+    if (!dr.ready || billDup(bx(b))) {
       A.billCheck(d);
       return;
     }
@@ -646,6 +824,68 @@ Object.assign(A, {
       '',
       0,
       'Add to bills'
+    );
+    const f = $('#mf');
+    if (f) f.insertAdjacentHTML('beforebegin', billPrev(b));
+  },
+  billDir: d => {
+    F.bsel = F.bsel || {};
+    (F.bsel[d.id] = F.bsel[d.id] || {}).dir = d.d === 'sale' ? 'sale' : 'buy';
+    delete F.bsel[d.id].projectId;
+    delete F.bsel[d.id].clientId;
+    render();
+  },
+  invFromBill: async (d, btn) => {
+    const b = by('bills', d.id);
+    if (!b || b.status !== 'new') return;
+    const dr = invDraft(b);
+    if (!dr.ready || invDupOf(bx(b))) {
+      A.invBillCheck(d);
+      return;
+    }
+    if (btn) btn.disabled = true;
+    if (await invSave(b, dr))
+      toast('Added to client invoices · ' + (dr.number || '') + (dr.projectId ? ' · ' + pname(dr.projectId) : ''));
+    else if (btn) btn.disabled = false;
+  },
+  invBillCheck: d => {
+    const b = by('bills', d.id);
+    if (!b) return;
+    const dr = invDraft(b);
+    form(
+      'Check the invoice you sent',
+      [
+        { k: 'clientId', t: 'select', l: 'Client', o: invCOpts(b), blank: 'Pick the client', req: 1, full: 1 },
+        { k: 'projectId', t: 'select', l: 'Project', o: invPOpts(''), blank: 'No project', full: 1 },
+        { k: 'number', l: 'Invoice number', req: 1 },
+        { k: 'issued', t: 'date', l: 'Invoice date', req: 1 },
+        { k: 'due', t: 'date', l: 'Due date' },
+        { k: 'net', t: 'number', l: 'Amount € excl. VAT', req: 1 },
+        { k: 'vatRate', t: 'select', l: 'VAT', o: VATR.map(v => (v[0] === 'rc' ? ['rc', 'Reverse charge (0%)'] : v)) },
+        { k: 'desc', l: 'What it was for', full: 1 },
+        {
+          k: 'status',
+          t: 'select',
+          l: 'Status',
+          o: [
+            ['sent', 'Sent, not paid yet'],
+            ['paid', 'Paid']
+          ]
+        }
+      ],
+      { ...dr, issued: dr.issued || today, vatRate: dr.vatRate || '21' },
+      async o => {
+        const dup = D.invoices.find(i => bKey(i.number) === bKey(o.number));
+        if (dup) {
+          toast(`Invoice ${dup.number} is already in client invoices`);
+          return false;
+        }
+        if (!(await invSave(b, o))) return false;
+        toast('Added to client invoices' + (o.projectId ? ' · ' + pname(o.projectId) : ''));
+      },
+      '',
+      0,
+      'Add to client invoices'
     );
     const f = $('#mf');
     if (f) f.insertAdjacentHTML('beforebegin', billPrev(b));
@@ -677,6 +917,7 @@ document.addEventListener('change', ev => {
   } else if (t.dataset && t.dataset.bs && t.dataset.id) {
     F.bsel = F.bsel || {};
     (F.bsel[t.dataset.id] = F.bsel[t.dataset.id] || {})[t.dataset.bs] = t.value;
+    if (t.dataset.bs === 'clientId') delete F.bsel[t.dataset.id].projectId;
     schedule();
   }
 });
