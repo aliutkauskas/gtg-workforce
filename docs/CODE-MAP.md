@@ -246,7 +246,7 @@ Logins, email settings, permissions and brand, personal data (GDPR).
 | File | What is in it |
 |---|---|
 | `email-settings.js` | Email settings (server only, super admin). |
-| `logins.js` | Logins (server only): list, add, edit, invite. |
+| `logins.js` | Logins (server only): list, add, edit, invite, reset someone's two-step sign-in; the Security window (change password, two-step sign-in: new backup codes, move to a new phone, turn on/off where optional). |
 | `permissions-page.js` | The Permissions page. |
 | `personal-data.js` | Personal data (GDPR): the audit log, the privacy notice, data requests, export and erase, and their pages. |
 
@@ -278,6 +278,7 @@ file of its page; if it must win over an earlier rule, put it in a later file.
 | `19-progress-grid.css` | Progress page, second version: headline figures, panels, the circuit grid. |
 | `20-later-additions.css` | Added later: section warnings, retention, tax reports, month timesheet calendar, ledger, e-sign, privacy text, table fine-tuning. |
 | `21-design-refresh.css` | Design refresh of 16 Dec 2026 (Figma file "GTG Workforce – design refresh"): side menu headings and active mark, page head sizes, table headers, quiet row buttons (soft green Approve, plain Reject/Edit/View), desktop box sizes. Loaded last, so it overrides the files above. Menu headings come from `PGRP` in ui/labels-and-icons.js (office roles only). |
+| `22-security.css` | The Security window (two-step status box and its buttons). The sign-in code boxes themselves are in `web/shim.css`. |
 | `js/ui/top-tools.js` | Top bar tools (16 Dec 2026): quick search panel (Ctrl/⌘ K or /; people, projects, clients, pages, actions), alerts bell (uses `attList()` from dashboard/dashboard.js, count filled in just after drawing), light/dark switch (localStorage `gtg-theme`, sets `data-theme`). Panels live outside #app. |
 | `js/dashboard/dash-charts.js` | `dashViz()`: dashboard cards "Days worked, last 8 weeks" (approved/waiting bars) and "Crew on site" (avatars, ring = share of this month's days approved). |
 
@@ -294,6 +295,8 @@ own data API (it is closed); it uses the routes below.
 | `pb_hooks/gtg_bills.js` | Reading supplier bills and uploaded documents with the Claude API. The key stays on the server. |
 | `pb_hooks/gtg_esign.js` | Qualified e-signatures through Dokobit. |
 | `pb_hooks/gtg_ob.js` | Automatic bank feed through Enable Banking. |
+| `pb_hooks/gtg_2fa.js` | Two-step sign-in with an authenticator app (TOTP, RFC 6238: SHA-1, 6 digits, 30 s): who needs it (office roles, or anyone who turned it on), the code check with replay guard, backup codes (stored as SHA-256), wrong-code lock (5 in 10 min), the set-up QR code. Used by the sign-in hook and the `/api/gtg/2fa` routes in main.pb.js. Rule: PocketBase's own OTP, MFA and OAuth2 stay off (migration 1700000700), so the password route with its code check is the only way in. A login that needs two-step but has not set it up gets 401 on every API call (routerUse in main.pb.js). |
+| `pb_hooks/vendor_qrcode.js` | qrcode-generator 2.0.4 (MIT, Kazuhiko Arase), unchanged; draws the set-up QR code on the server. |
 | `pb_hooks/gtg_var.js` | Client sign-off of variations. |
 | `pb_hooks/gtg_push.js` | Phone reminders (Web Push). Devices in the server-only collection `_push`; the wake-up carries no text, the service worker (`web/sw.js`) fetches it with the device's pull key. Signs with its own VAPID key (P-256 in plain JavaScript, kept in `_sys/push`). Sends on saves (`afterSave`: new task or snag, flight, hours sent back, site problem, pay sent) and every 15 minutes (`tick`: still clocked in, timesheet due, own documents expiring, office morning note). Only known push services are accepted as addresses. |
 | `pb_hooks/gtg_ho.js` | Handover acceptance and retention release dates. |
