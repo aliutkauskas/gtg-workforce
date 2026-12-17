@@ -1134,3 +1134,8 @@ tr.tot td {
   height: 22px;
   font-size: 10px;
 }
+/* Bills to sort: an invoice we sent, going to client invoices */
+.bt.sale .btm .pill {
+  margin-right: 6px;
+  vertical-align: 1px;
+}
