@@ -36,7 +36,14 @@ const invNet = i => invCalc(i).net;
 const COMP = () => by('settings', 'company') || {};
 const rcDef = c => !!(c && c.vat && !/^LT/i.test(String(c.vat).trim()));
 const vatLbl = i => (i.rc ? 'VAT 0%, reverse charge' : `VAT ${+i.vatRate || 0}%`);
+// Invoice numbers: GTG-<year>-0001 by default. When "Next invoice number" is set in the company details (for example
+// 00280, to carry on the numbering of invoices made before the app), plain numbers are used and padded to the same width.
 const nextInvNo = () => {
+  const st = String(COMP().invNext || '').trim();
+  if (/^\d+$/.test(st)) {
+    const top = Math.max(0, ...D.invoices.filter(i => /^\d+$/.test(String(i.number || '').trim())).map(i => +i.number));
+    return String(Math.max(+st, top + 1)).padStart(st.length, '0');
+  }
   const yr = today.slice(0, 4);
   const nmax = Math.max(
     0,
@@ -45,7 +52,7 @@ const nextInvNo = () => {
   return `GTG-${yr}-${String(nmax + 1).padStart(4, '0')}`;
 };
 const claimsOf = (pid, exId) =>
-  D.invoices
+  (pid ? D.invoices : [])
     .filter(i => invKind(i) === 'claim' && i.projectId === pid && i.id !== exId)
     .sort((a, b) =>
       (a.issued || '') < (b.issued || '') ? -1 : (a.issued || '') > (b.issued || '') ? 1 : (+a.claimNo || 0) - (+b.claimNo || 0)
@@ -108,6 +115,7 @@ const logoSrc = forFile => {
   return /^data:image\/[a-z+]+;base64,[A-Za-z0-9+\/=]+$/.test(u) || (!forFile && /^\/_blob\/[a-z0-9]+$/.test(u)) ? u : LOGO_MARK;
 };
 function invDoc(i, forFile) {
+  if (COMP().invLook !== 'modern') return invDocClassic(i, forFile);
   const c = by('clients', i.clientId) || {};
   const co = COMP();
   const p = i.projectId && by('projects', i.projectId);
@@ -119,7 +127,7 @@ function invDoc(i, forFile) {
   const meta = [
     ['Invoice date', fd(i.issued)],
     ['Due date', fd(i.due)],
-    ['Period', i.period ? fm(i.period) : ''],
+    ['Period', i.periodTxt || (i.period ? fm(i.period) : '')],
     ['Your reference', i.ref],
     ['Attention', i.attn]
   ].filter(m => m[1] && m[1] !== '—');
@@ -152,6 +160,53 @@ function invDoc(i, forFile) {
  <section class="pay"><div class="bank"><h4>Please pay by bank transfer</h4><dl class="meta">${bank.map(([a, b]) => `<dt>${a}</dt><dd>${e(b)}</dd>`).join('')}</dl></div><div class="terms"><p>${termD > 0 ? `Payment is due within ${termD} days, by ${fd(i.due)}.` : `Payment is due by ${fd(i.due)}.`}</p>${i.rc ? '<p>Reverse charge: the customer accounts for the VAT.</p>' : ''}${co.payNote ? `<p>${e(co.payNote)}</p>` : ''}</div></section>
  <footer class="if"><span>${e(nm)}</span><span>${[co.email, co.phone, co.web].filter(Boolean).map(e).join(' · ')}</span></footer></article>`;
 }
+// The classic look: laid out like the Excel invoices GTG sent before the app (logo and invoice details on top, From and
+// To side by side, a grey-banded table, VAT and total at the bottom right, bank details and a contact line at the foot).
+const dmy = d => (/^\d{4}-\d{2}-\d{2}/.test(d || '') ? d.slice(8, 10) + '.' + d.slice(5, 7) + '.' + d.slice(0, 4) : d || '');
+function invDocClassic(i, forFile) {
+  const c = by('clients', i.clientId) || {};
+  const co = COMP();
+  const x = invCalc(i);
+  const k = invKind(i);
+  const nm = co.name || (BR().name && BR().name + ' Engineering') || 'GTGlobal Engineering';
+  const lines = v =>
+    String(v || '')
+      .split(/\n+/)
+      .map(t => t.trim())
+      .filter(Boolean)
+      .map(t => `<p>${e(t)}</p>`)
+      .join('');
+  const termD = i.issued && i.due ? days(i.issued, i.due) : 0;
+  const per = i.periodTxt || (i.period ? fm(i.period) : '');
+  const meta = [
+    ['Invoice no.', `<b>${e(i.number)}</b>`],
+    ['Invoice date', e(dmy(i.issued))],
+    ['Reference:', e(i.ref || 'N/A')],
+    ['Period:', e(per)],
+    ['Reporting to:', e(i.attn || '')]
+  ];
+  const p = i.projectId && by('projects', i.projectId);
+  const tb =
+    k === 'claim'
+      ? `<table class="cl"><thead><tr><th>Description</th><th class="am">Contract value</th><th class="am">Complete</th><th class="am">Claim to date</th></tr></thead><tbody>${x.rows.map(l => `<tr><td><b>${e(l.desc)}</b>${l.note ? `<small>${e(l.note)}</small>` : ''}</td><td class="am">${eur(l.value)}</td><td class="am">${num(+l.pct || 0)}%</td><td class="am">${eur(l.amt)}</td></tr>`).join('')}<tr class="st"><td>Total</td><td class="am">${eur(x.cv)}</td><td class="am">${x.cv ? num(Math.round((x.toDate / x.cv) * 1000) / 10) + '%' : ''}</td><td class="am">${eur(x.toDate)}</td></tr></tbody></table>`
+      : `<table><thead><tr><th>Description</th><th class="am">Price</th><th class="ivc-ct">Qty</th><th class="am">Amount</th></tr></thead><tbody>${x.rows.map(l => `<tr><td><b>${e(l.desc)}</b>${l.note ? `<small>${e(l.note)}</small>` : ''}</td><td class="am">${eur(l.price)}</td><td class="ivc-ct">${num(+l.qty || 0)}${l.unit || (k === 'hours' ? 'h' : '') ? ' ' + e(l.unit || 'h') : ''}</td><td class="am">${eur(l.amt)}</td></tr>`).join('') || '<tr><td colspan="4" class="mu">No lines yet</td></tr>'}</tbody></table>`;
+  const row = (l, v, cl = '') => `<tr class="${cl}"><td>${l}</td><td class="am">${v}</td></tr>`;
+  const claimSum =
+    k === 'claim'
+      ? `<table class="ivc-cs"><tbody>${row('Claimed to date', eur(x.toDate))}${row('Less previous', eur(x.prev))}${row('Sub total', eur(x.sub))}${x.ret ? row(`Less retention ${num(+i.retention || 0)}%`, eur(x.ret)) : ''}${row('Requested total', eur(x.net), 'ivc-b')}</tbody></table>`
+      : '';
+  const vatL = i.rc ? 'Reversed charge VAT - 0.0%' : `VAT ${num(+i.vatRate || 0)}%`;
+  const due = termD > 0 ? `Payment is due within ${termD} days` : i.due ? `Payment is due by ${dmy(i.due)}` : '';
+  const foot = [co.phone && 'Mobile ' + co.phone, co.email && 'Email: ' + co.email, co.web || nm].filter(Boolean);
+  return `<article class="ivd ivc"><header class="ivc-ch"><img class="ivc-clogo" src="${logoSrc(forFile)}" alt=""><dl class="ivc-cm">${meta.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></header>
+ <section class="ivc-cp"><div><h4>From</h4><p class="ivc-n">${e(nm)}</p>${lines(co.address)}${co.code ? `<p>Company code: ${e(co.code)}</p>` : ''}${co.vat ? `<p>VAT code: ${e(co.vat)}</p>` : ''}${co.iban ? `<p>IBAN: ${e(co.iban)}</p>` : ''}${co.bic ? `<p>BIC: ${e(co.bic)}</p>` : ''}</div><div><h4>To</h4><p class="ivc-n">${e(c.name || '')}</p>${c.code ? `<p>Company code: ${e(c.code)}</p>` : ''}${lines(c.address)}${c.vat ? `<p>VAT code: ${e(c.vat)}</p>` : ''}</div></section>
+ ${p ? `<p class="ivc-cpj">${e(p.name)}${p.site ? ' · ' + e(p.site) : ''}${c.contractNo ? ' · Contract ' + e(c.contractNo) : ''}</p>` : ''}
+ <div class="tw">${tb}</div>${claimSum}
+ <section class="ivc-cb"><p class="ivc-due">${e(due)}</p><table class="ivc-ct2"><tbody>${i.rc ? '' : row('Subtotal', eur(x.net))}${row(`<b>${e(vatL)}</b>`, eur(x.vat))}${row('Total:', eur(x.total), 'ivc-tt')}</tbody></table></section>
+ ${i.notes ? `<p class="nt">${e(i.notes).replace(/\n/g, '<br>')}</p>` : ''}
+ <section class="ivc-cpay"><p>Please pay by bank transfer to ${e(nm)}</p>${co.bank ? `<p>Bank: ${e(co.bank)}</p>` : ''}${co.iban ? `<p>IBAN: ${e(co.iban)}</p>` : ''}${co.bic ? `<p>BIC: ${e(co.bic)}</p>` : ''}<p>Payment reference: ${e(i.number)}</p>${co.payNote ? `<p>${e(co.payNote)}</p>` : ''}</section>
+ <footer class="ivc-cf">${foot.map(t => `<span>${e(t)}</span>`).join('')}</footer></article>`;
+}
 const IVD_CSS = `.ivd{--in:#0b1d33;--ib:#2563eb;--ic:#22d3ee;--im:#5b6577;--il:#e3e8f0;background:#fff;color:#0f1726;font:13px/1.55 Inter,system-ui,-apple-system,Segoe UI,sans-serif;padding:44px 46px 30px;max-width:840px;margin:0 auto;border-radius:4px;color-scheme:light;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .ivd *{box-sizing:border-box}.ivd p{margin:4px 0 0}.ivd small{display:block;color:var(--im);font-size:11.5px}
 .ivd .ih{display:flex;justify-content:space-between;align-items:flex-start;gap:24px}
@@ -177,10 +232,26 @@ const IVD_CSS = `.ivd{--in:#0b1d33;--ib:#2563eb;--ic:#22d3ee;--im:#5b6577;--il:#
 .ivd .hdh{margin:26px 0 0;font:700 13px Manrope,Inter,sans-serif;color:var(--in)}.ivd tr.st td{background:#f3f6fb}
 .ivd .vsig{max-width:240px;max-height:90px;margin-top:8px;display:block;background:#fff}.ivd .qsign p{border-bottom:1px solid var(--il);padding:16px 0 4px;color:var(--im);font-size:11.5px;margin:0}.ivd .qsign h4{margin-bottom:0}
 @media(max-width:640px){.ivd .cv{display:none}.ivd{padding:22px 16px;font-size:12.5px}.ivd th,.ivd td{padding:8px 6px}.ivd th{font-size:11px}.ivd .parties,.ivd .pay{grid-template-columns:1fr;gap:16px}.ivd .ih{flex-direction:column-reverse;gap:14px}.ivd .it{text-align:left}.ivd .it h1{font-size:28px}}
-@media print{.ivd{padding:0;max-width:none;box-shadow:none}.ivd .tw{overflow:visible}}`;
+@media print{.ivd{padding:0;max-width:none;box-shadow:none}.ivd .tw{overflow:visible}}
+.ivc{font:12.5px/1.45 Archivo,Arial,Helvetica,sans-serif;color:#000;padding:40px 44px 26px}.ivc p{margin:0}
+.ivc .ivc-ch{display:flex;justify-content:space-between;align-items:flex-start;gap:24px}.ivc .ivc-clogo{height:74px;max-width:240px;object-fit:contain}
+.ivc .ivc-cm{display:grid;grid-template-columns:auto auto;gap:3px 18px;margin:0;font-size:11.5px}.ivc .ivc-cm dt{text-transform:uppercase;letter-spacing:.02em}.ivc .ivc-cm dd{margin:0;min-width:120px;font-size:12.5px}.ivc .ivc-cm dt:first-child{font-weight:700;font-size:12.5px}
+.ivc .ivc-cp{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin:34px 0 8px;font-size:13px}.ivc .ivc-cp h4{font:700 13.5px Archivo,Arial,sans-serif;color:#000;margin:0 0 4px;text-transform:uppercase}.ivc .ivc-cp p{margin:1px 0}
+.ivc .ivc-cpj{margin:16px 0 0;color:#444}
+.ivc table{margin-top:26px}.ivc th{background:#d8d8d8;color:#000;font:700 12.5px Archivo,Arial,sans-serif;text-transform:uppercase;padding:9px 10px;border:0}
+.ivc td{border:0;padding:12px 10px;font-size:12px;color:#595959}.ivc td b{color:#171717}.ivc tbody tr:nth-child(even) td{background:#efefef}.ivc .ivc-ct{text-align:center;color:#000;font-weight:700}
+.ivc tr.st td{background:#d8d8d8!important;color:#000;font-weight:700}
+.ivc .ivc-cs{width:min(100%,380px);margin:18px 0 0}.ivc .ivc-cs td{padding:5px 10px;background:none!important;color:#000;border-bottom:1px solid #bdbdbd}.ivc .ivc-cs tr.ivc-b td{font-weight:700}
+.ivc .ivc-cb{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;margin-top:26px}.ivc .ivc-due{font-weight:700;color:#171717;padding-top:6px}
+.ivc .ivc-ct2{width:min(100%,340px);margin:0}.ivc .ivc-ct2 td{padding:5px 10px;background:none!important;color:#323232}.ivc .ivc-ct2 td:first-child{text-align:right}
+.ivc .ivc-ct2 tr.ivc-tt td{color:#000;font-weight:700;font-size:13.5px;border-top:1.5px solid #000;padding-top:9px}
+.ivc .ivc-cpay{margin-top:26px;font-size:12px}.ivc .ivc-cpay p:first-child{margin-bottom:6px}.ivc .nt{margin-top:18px}
+.ivc .ivc-cf{margin-top:34px;padding-top:10px;border-top:1px solid #bdbdbd;display:flex;justify-content:space-around;gap:12px;flex-wrap:wrap;font:700 11px Archivo,Arial,sans-serif;color:#000}
+@media(max-width:640px){.ivc{padding:20px 14px}.ivc .ivc-ch{flex-direction:column}.ivc .ivc-cp{grid-template-columns:1fr;gap:16px}.ivc .ivc-cb{flex-direction:column}.ivc .ivc-cm dd{min-width:0}}
+@media print{.ivc{padding:0}}`;
 document.head.insertAdjacentHTML('beforeend', '<style>' + IVD_CSS + '</style>');
 function invFile(i) {
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Invoice ${e(i.number)}</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Manrope:wght@700;800&display=swap"><style>@page{size:A4;margin:14mm}body{margin:0;background:#eef1f5;padding:24px}@media print{body{background:#fff;padding:0}}${IVD_CSS}</style></head><body>${invDoc(i, 1)}</body></html>`;
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Invoice ${e(i.number)}</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;700&family=Inter:wght@400;600;700&family=Manrope:wght@700;800&display=swap"><style>@page{size:A4;margin:14mm}body{margin:0;background:#eef1f5;padding:24px}@media print{body{background:#fff;padding:0}}${IVD_CSS}</style></head><body>${invDoc(i, 1)}</body></html>`;
 }
 const histTxt = h =>
   `${fd((h.at || '').slice(0, 10))} · ${e(h.by || '')}: ${e(h.what || '')}${h.note ? ` <i>“${e(h.note)}”</i>` : ''}`;
