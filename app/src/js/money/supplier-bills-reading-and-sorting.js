@@ -382,6 +382,18 @@ function invMatch(x) {
     null
   );
 }
+// An invoice added from a file before every line was read (one line only, never read again or checked): flag it
+// until it is read again, changed by hand or marked as checked.
+function invOldRead(i) {
+  return (
+    !!i &&
+    !!i.imported &&
+    !!i.fileUrl &&
+    !i.check &&
+    (i.lines || []).length <= 1 &&
+    !(i.history || []).some(h => /^(Lines read again|Difference|Checked as it is|Changed)/.test(h.what || ''))
+  );
+}
 const invDupOf = x => (bKey(x.ref) ? D.invoices.find(i => bKey(i.number) === bKey(x.ref)) || null : null);
 // The invoice body as printed on the file: every line (hours × rate, or contract value × % for a progress claim),
 // the period, the reference and retention. When the lines do not add up to the printed amount, a difference line
@@ -946,6 +958,17 @@ Object.assign(A, {
     });
     close();
     toast('Checked. The total now follows the lines');
+    viewInvoice(by('invoices', i.id));
+  },
+  invOldOk: async d => {
+    const i = by('invoices', d.id);
+    if (!i) return;
+    await putOk('invoices', {
+      ...i,
+      history: [...(i.history || []), { at: new Date().toISOString(), by: whoName(), what: 'Checked as it is' }]
+    });
+    close();
+    toast('Marked as checked');
     viewInvoice(by('invoices', i.id));
   },
   costChkOk: async d => {

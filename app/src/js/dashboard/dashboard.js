@@ -177,6 +177,17 @@ function attList() {
           'a'
         ])
       );
+  if (perm('invoices.manage'))
+    D.invoices
+      .filter(invOldRead)
+      .forEach(i =>
+        att.push([
+          today,
+          `${e(i.number)} · ${e(cname(i.clientId))}`,
+          'Check: only 1 line was taken from the file. Read the lines again',
+          'a'
+        ])
+      );
   if (perm('costs.manage'))
     D.costs
       .filter(c => c.check)
