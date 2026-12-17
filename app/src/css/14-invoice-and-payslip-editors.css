@@ -249,3 +249,23 @@ button.ic:hover {
     justify-content: flex-start;
   }
 }
+/* A new client typed straight into the invoice editor */
+.ie-nc {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 12px 14px 14px;
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+}
+.ie-nc legend {
+  padding: 0 6px;
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--mute);
+}
+.ie-nc .full {
+  grid-column: 1/-1;
+}

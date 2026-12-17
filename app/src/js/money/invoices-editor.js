@@ -4,6 +4,7 @@
  */
 // editor
 let IE = null;
+let NC = {}; // a new client typed in the invoice editor, saved to the client list with the invoice
 const VATO = [
   ['21', '21%'],
   ['9', '9%'],
@@ -40,24 +41,27 @@ function ieRender() {
  ${lab(
    'Client',
    `<select name="clientId" required>${opt(
-     D.clients.map(c => [c.id, c.name]),
-     i.clientId
+     [...D.clients.map(c => [c.id, c.name]), ['__new', '+ New client: type the details']],
+     i.clientId,
+     D.clients.length ? undefined : ''
    )}</select>`
  )}
  ${lab(
-   'Project' + (k === 'claim' ? '' : ' (optional)'),
-   `<select name="projectId"${k === 'claim' ? ' required' : ''}>${opt(
+   'Project (optional)',
+   `<select name="projectId">${opt(
      pr.map(p => [p.id, p.name]),
      i.projectId,
-     k === 'claim' ? undefined : 'Not linked to one project'
+     'Not linked to a project'
    )}</select>`
  )}
+ ${i.clientId === '__new' ? `<fieldset class="ie-nc full"><legend>New client (saved to your client list)</legend>${lab('Company name', `<input name="nc.name" value="${e(NC.name || '')}" required>`)}${lab('Company code', `<input name="nc.code" value="${e(NC.code || '')}">`)}${lab('VAT code', `<input name="nc.vat" value="${e(NC.vat || '')}" placeholder="Not LT? Reverse charge is picked">`)}${lab('Invoices go to (email)', `<input name="nc.billingEmail" type="email" value="${e(NC.billingEmail || '')}">`)}<label class="full">Address<textarea name="nc.address" rows="2" placeholder="Street, postcode and town, country">${e(NC.address || '')}</textarea></label></fieldset>` : ''}
  ${lab('Invoice no.', `<input name="number" value="${e(i.number)}" required>`)}
  ${lab('Invoice date', `<input name="issued" type="date" min="1900-01-01" max="2199-12-31" value="${e(i.issued)}" required>`)}
  ${lab('Due date', `<input name="due" type="date" min="1900-01-01" max="2199-12-31" value="${e(i.due)}" required>`)}
- ${lab('Period', `${mSel('name="period"', i.period, 'No month')}`)}
+ ${lab('Month', `${mSel('name="period"', i.period, 'No month')}`)}
+ ${lab('Period as printed', `<input name="periodTxt" value="${e(i.periodTxt || '')}" placeholder="Optional, e.g. 01.12–14.12.2026">`)}
  ${lab('Client reference or PO', `<input name="ref" value="${e(i.ref || '')}" placeholder="Optional">`)}
- ${lab('Attention', `<input name="attn" value="${e(i.attn || '')}" placeholder="Person who checks it">`)}
+ ${lab('Reporting to', `<input name="attn" value="${e(i.attn || '')}" placeholder="Person who checks it">`)}
  ${lab('VAT', `<select name="vat">${opt(VATO, vsel)}</select>`)}
  ${k === 'claim' ? lab('Claim no.', `<input name="claimNo" type="number" min="1" value="${e(i.claimNo || 1)}">`) + lab('Retention %', `<input name="retention" type="number" step="any" value="${e(i.retention ?? 5)}">`) + lab(`Less previous claims €`, `<input name="prev" type="number" step="any" value="${e(i.prev ?? 0)}">${pa != null && Math.abs(pa - (+i.prev || 0)) > 0.005 ? `<button type="button" class="link sm2" data-a="iePrev">Use ${eur(pa)} from earlier claims</button>` : ''}`) : ''}
  </div>
@@ -76,6 +80,10 @@ function ieSync() {
   f.querySelectorAll('[name]').forEach(el => {
     const n = el.name,
       v = el.value;
+    if (n.startsWith('nc.')) {
+      NC[n.slice(3)] = v;
+      return;
+    }
     if (n.startsWith('l.')) {
       const [, j, k] = n.split('.');
       const l = IE.lines[+j];
@@ -106,6 +114,17 @@ document.addEventListener('input', ev => {
 document.addEventListener('change', ev => {
   if (!ev.target.closest('#ief')) return;
   const n = ev.target.name;
+  if (n === 'nc.vat' && IE.clientId === '__new') {
+    // set the VAT choice in place (no redraw, so the cursor stays where it is)
+    ieSync();
+    IE.rc = rcDef({ vat: NC.vat });
+    IE.vatRate = IE.rc ? 0 : 21;
+    const v = $('#ief [name=vat]');
+    if (v) v.value = IE.rc ? 'rc' : '21';
+    const su = $('#ie-sum');
+    if (su) su.innerHTML = ieSum();
+    return;
+  }
   if (n === 'clientId' || n === 'projectId' || n === 'vat') {
     ieSync();
     if (n === 'clientId') {
@@ -114,7 +133,7 @@ document.addEventListener('change', ev => {
         IE.projectId =
           D.projects.find(q => q.clientId === IE.clientId && (invKind(IE) !== 'claim' || ptype(q) === 'subcontracting'))?.id ||
           '';
-      const c = by('clients', IE.clientId);
+      const c = IE.clientId === '__new' ? { vat: NC.vat } : by('clients', IE.clientId);
       if (c) {
         IE.rc = rcDef(c);
         IE.vatRate = IE.rc ? 0 : 21;
@@ -130,6 +149,7 @@ const IEF = [
   'issued',
   'due',
   'period',
+  'periodTxt',
   'ref',
   'attn',
   'vatRate',
@@ -147,6 +167,7 @@ const IEL = {
   issued: 'invoice date',
   due: 'due date',
   period: 'period',
+  periodTxt: 'period',
   ref: 'reference',
   attn: 'attention',
   vatRate: 'VAT',
@@ -157,10 +178,35 @@ const IEL = {
   notes: 'notes',
   lines: 'lines'
 };
-document.addEventListener('submit', ev => {
+document.addEventListener('submit', async ev => {
   if (ev.target.id !== 'ief') return;
   ev.preventDefault();
   ieSync();
+  if (IE.clientId === '__new') {
+    const nc = Object.fromEntries(
+      Object.entries(NC)
+        .map(([a, b]) => [a, String(b || '').trim()])
+        .filter(([, b]) => b)
+    );
+    if (!nc.name) {
+      toast('Type the client’s company name', 'bad');
+      return;
+    }
+    const same = D.clients.find(
+      c =>
+        String(c.name || '')
+          .trim()
+          .toLowerCase() === nc.name.toLowerCase()
+    );
+    if (same) IE.clientId = same.id;
+    else {
+      const cl = { id: uid('c'), ...nc, terms: IE.issued && IE.due ? Math.max(0, days(IE.issued, IE.due)) : 30 };
+      if (!(await put('clients', cl))) return;
+      IE.clientId = cl.id;
+      toast(nc.name + ' added to your clients');
+    }
+    NC = {};
+  }
   const why = (ev.target.why && ev.target.why.value.trim()) || '';
   IE.lines = IE.lines.filter(l => String(l.desc || '').trim() || +l.qty || +l.price || +l.value);
   const old = D.invoices.find(x => x.id === IE.id);
@@ -206,6 +252,7 @@ function invNewDraft(o) {
     period: o.period,
     issued: today,
     due: addDays(today, +c?.terms || 30),
+    periodTxt: '',
     status: 'draft',
     vatRate: rc ? 0 : 21,
     rc,
