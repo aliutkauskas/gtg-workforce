@@ -1139,3 +1139,38 @@ tr.tot td {
   margin-right: 6px;
   vertical-align: 1px;
 }
+/* A difference flagged on an invoice or bill read from a file */
+.chkf {
+  all: unset;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--amber, #b45309);
+  cursor: pointer;
+}
+.chkf .i {
+  width: 14px;
+  height: 14px;
+}
+.ivchk {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  align-items: start;
+  margin: 0 0 14px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid #f5c26b;
+  background: #fff8eb;
+  color: #3b2a07;
+}
+.ivchk p {
+  margin: 2px 0 0;
+}
+.ivchk .acts {
+  grid-column: 2;
+  margin-top: 8px;
+}
