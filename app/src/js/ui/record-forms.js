@@ -308,7 +308,7 @@ const FORMS = {
       k: 'category',
       t: 'select',
       l: 'Category',
-      o: ['Materials', 'Housing', 'Cars', 'Flights', 'Subcontractor', 'Other'].map(x => [x, x])
+      o: BCATS.map(x => [x, x])
     },
     { k: 'supplier', l: 'Supplier', req: 1 },
     { k: 'supplierCode', l: 'Supplier company code' },
