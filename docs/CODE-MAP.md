@@ -235,6 +235,7 @@ Month-end, GPM and Sodra reports, general ledger, VAT, assets, year-end.
 |---|---|
 | `exports-vat-month-close.js` | CSV exports (payroll, sales, purchases), VAT of a month, and closing a month. |
 | `general-ledger.js` | General ledger: Lithuanian chart of accounts and postings built from invoices, payslips, bills, flights and the bank. |
+| `b1-import.js` | Bringing the books over from B1: reads the SAF-T XML, checks it, maps B1 accounts to the chart, saves the history as locked journal records (`b1-YYYY-MM`) and the cut-off in settings `b1-import`. Up to the cut-off the ledger shows only B1. |
 | `gpm-sodra.js` | Lithuanian payroll taxes: the monthly GPM and Sodra figures, cards and files. |
 | `month-end-page.js` | The Month-end page, payment reminders, and saving a supplier bill. |
 | `vat-assets-year-end.js` | VAT (i.SAF file), fixed assets and the year-end statements. |
