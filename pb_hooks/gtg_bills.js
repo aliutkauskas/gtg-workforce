@@ -445,7 +445,7 @@ function ask(cfg, block, K) {
     if (sh.beta) headers["anthropic-beta"] = sh.beta;
     let res = null;
     for (let tries = 0; tries < 2; tries++) {
-      try { res = $http.send({ url: api() + "/v1/messages", method: "POST", timeout: 110, headers, body: JSON.stringify(sh.body) }) }
+      try { res = $http.send({ url: api() + "/v1/messages", method: "POST", timeout: 170, headers, body: JSON.stringify(sh.body) }) }
       catch (x) { throw new BadRequestError("Claude could not be reached. Try again in a minute.") }
       if ([429, 500, 502, 503, 529].indexOf(res.statusCode) < 0) break;
       if (!tries) sleep(2500);

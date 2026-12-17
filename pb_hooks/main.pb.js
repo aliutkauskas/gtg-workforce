@@ -190,7 +190,7 @@ routerAdd("GET", "/_blob/{id}", (e) => {
   let ok = L.STAFF.indexOf(u.role) >= 0 || f.getString("owner") === a.id;
   if (!ok) {
     const R = $app.findRecordsByFilter("docs", "data ~ {:x}", "", 50, 0, { x: "/_blob/" + id });
-    ok = R.some(r => !!L.view(u, r.getString("col"), Object.assign(L.parse(r), { id: r.getString("key") })));
+    ok = R.some(r => { const v = L.view(u, r.getString("col"), Object.assign(L.parse(r), { id: r.getString("key") })); return !!v && JSON.stringify(v).indexOf("/_blob/" + id) >= 0 }); // the link must be in what this person may see, not only in the record
   }
   if (!ok) throw new NotFoundError("File not found");
   const name = f.getString("file"), h = e.response.header();

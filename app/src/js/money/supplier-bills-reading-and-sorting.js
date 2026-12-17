@@ -925,10 +925,7 @@ Object.assign(A, {
     const { check, ...rest } = i;
     await putOk('invoices', {
       ...rest,
-      history: [
-        ...(i.history || []),
-        { at: new Date().toISOString(), by: whoName(), what: 'Difference marked as checked' }
-      ]
+      history: [...(i.history || []), { at: new Date().toISOString(), by: whoName(), what: 'Difference marked as checked' }]
     });
     close();
     toast('Marked as checked');
@@ -1004,7 +1001,11 @@ Object.assign(A, {
     close();
     toast(
       `${pl(body.lines.length, 'line', 'lines')} taken from the file` +
-        (diff ? ' · a difference line keeps the invoice total' : '')
+        (diff
+          ? body.kind === 'items'
+            ? ' · a difference line keeps the invoice total'
+            : ' · the claim does not match the total, check it'
+          : '')
     );
     viewInvoice(by('invoices', i.id));
   },
