@@ -94,6 +94,7 @@ routerAdd("PUT", "/api/gtg/doc/{col}/{key}", (e) => {
   rec.set("col", col); rec.set("key", key); rec.set("data", L.omit(nw, ["id"]));
   $app.save(rec);
   L.broadcast(col, key, false);
+  require(`${__hooks}/gtg_push.js`).afterSave(u, col, old, nw); // phone reminders (new task, flight, hours sent back ...); never blocks the save
   if (col === "settings" && key.indexOf("close-") === 0) { // closing and reopening a month is kept in the log
     const was = !!(old && old.closedAt), is = !!nw.closedAt;
     if (was !== is) L.audit(u, "change", "", (is ? "Closed " : "Reopened ") + key.slice(6));
@@ -260,6 +261,7 @@ routerAdd("DELETE", "/api/gtg/users/{id}", (e) => {
   if (r.id === e.auth.id) throw new BadRequestError("You can't delete yourself");
   if (me !== "superadmin" && r.getString("role") === "superadmin") throw new ForbiddenError("Only the super admin can do that");
   $app.delete(r);
+  require(`${__hooks}/gtg_push.js`).dropUser(r.id); // their phones stop getting reminders
   return e.json(200, { ok: true });
 }, $apis.requireAuth("users"));
 
@@ -436,6 +438,28 @@ routerAdd("POST", "/api/gtg/users/{id}/invite", (e) => {
 // Every hour; sends at 08:00 Vilnius time, once a day.
 cronAdd("gtg_timesheet_reminders", "0 * * * *", () => { require(`${__hooks}/gtg_mail.js`).cronTick() });
 
+// ----- phone reminders (installed app, Web Push); the how is in gtg_push.js -----
+// Runs on the test copy too: only phones that turned reminders on there get anything.
+cronAdd("gtg_push", "*/15 * * * *", () => { try { require(`${__hooks}/gtg_push.js`).tick() } catch (x) { console.log("phone reminders failed", x) } });
+routerAdd("GET", "/api/gtg/push", (e) => {
+  const X = require(`${__hooks}/gtg_push.js`);
+  return e.json(200, { key: X.keys().pub, devices: X.mine(e.auth) });
+}, $apis.requireAuth("users"));
+routerAdd("POST", "/api/gtg/push/subscribe", (e) => e.json(200, require(`${__hooks}/gtg_push.js`).subscribe(e.auth, e.requestInfo().body || {})), $apis.requireAuth("users"));
+routerAdd("POST", "/api/gtg/push/unsubscribe", (e) => { require(`${__hooks}/gtg_push.js`).unsubscribe(e.auth, e.requestInfo().body || {}); return e.json(200, { ok: true }) }, $apis.requireAuth("users"));
+routerAdd("POST", "/api/gtg/push/test", (e) => {
+  const n = require(`${__hooks}/gtg_push.js`).toUsers([e.auth.id], { title: "GTG reminders work", body: "This is how reminders will look on this phone.", url: "#", tag: "test", lt: { title: "GTG priminimai veikia", body: "Taip priminimai atrodys šiame telefone." } });
+  return e.json(200, { sent: n });
+}, $apis.requireAuth("users"));
+// The service worker has no sign-in; it proves itself with the device's own pull key and gets only that device's texts.
+routerAdd("POST", "/api/gtg/push/pull", (e) => e.json(200, require(`${__hooks}/gtg_push.js`).pull(e.requestInfo().body || {})));
+routerAdd("POST", "/api/gtg/push/run", (e) => {
+  if (e.auth.getString("role") !== "superadmin") throw new ForbiddenError("Super admin only");
+  const at = String((e.requestInfo().body || {}).at || ""); // the test copy may pretend another time, to check the schedule
+  const when = at && String($os.getenv("GTG_ENV") || "").toLowerCase() === "test" && /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d)?Z$/.test(at) ? new Date(at) : null;
+  return e.json(200, require(`${__hooks}/gtg_push.js`).tick(when));
+}, $apis.requireAuth("users"));
+
 // GTG's own company details on invoices and payslips (from Alan, 13 Dec 2026). Runs once per server: it fills only
 // fields that are empty or still show the sample text, so anything typed on the Company details page is never overwritten.
 onBootstrap((e) => {
@@ -498,7 +522,7 @@ routerAdd("POST", "/api/gtg/erase/{wid}", (e) => {
     d.status = "done"; d.doneOn = nw.erased; d.doneBy = u.name; r.set("data", d); $app.save(r); L.broadcast("dsr", r.getString("key"), false);
   });
   let logins = 0;
-  try { $app.findRecordsByFilter("users", "workerId = {:w}", "", 0, 0, { w: wid }).forEach((r) => { $app.delete(r); logins++ }) } catch (x) {}
+  try { $app.findRecordsByFilter("users", "workerId = {:w}", "", 0, 0, { w: wid }).forEach((r) => { $app.delete(r); require(`${__hooks}/gtg_push.js`).dropUser(r.id); logins++ }) } catch (x) {}
   L.audit(u, "erase", wid, "Documents removed: " + docs + ", files: " + files + (logins ? ", login removed" : ""));
   return e.json(200, { ok: true, docs: docs, files: files });
 }, $apis.requireAuth("users"));
