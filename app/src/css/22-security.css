@@ -1,0 +1,43 @@
+/* Sign-in and security window (admin/logins.js secMenu): two-step status and the account buttons. */
+.mfaon {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin: 10px 0 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--gb);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.mfaon.off {
+  background: var(--ab);
+}
+.mfaon > svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  color: var(--g);
+}
+.mfaon.off > svg {
+  color: var(--a);
+}
+.mfaon small {
+  display: block;
+  color: var(--mute);
+  margin-top: 2px;
+}
+.secacts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.secacts button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: flex-start;
+  min-height: 44px;
+}
