@@ -50,7 +50,7 @@ const COA = [
 const GCLS = { 1: 'Non-current assets', 2: 'Current assets', 3: 'Equity', 4: 'Liabilities', 5: 'Income', 6: 'Expenses' };
 const accN = c => {
   const a = COA.find(x => x[1] === c);
-  return a ? a[2] : c;
+  return a ? a[2] : b1Name(c) || c;
 };
 const CCAT = {
   Housing: '6006',
@@ -101,7 +101,8 @@ const GSRC = {
   cash: 'Cash slip',
   exp: 'Expense report',
   fa: 'Fixed asset',
-  dep: 'Depreciation'
+  dep: 'Depreciation',
+  b1: 'B1 history'
 };
 const ct = x => Math.round((+x || 0) * 100);
 const gAcc = a =>
@@ -269,7 +270,26 @@ function glBuild() {
       );
     });
   glAssetE(E);
-  (D.journal || []).forEach(j =>
+  // Up to the B1 cut-off the books come from B1 only, so the app's own postings from that time are left out.
+  const cut = b1Cut();
+  const own = cut ? E.splice(0).filter(x => x.date > cut) : E.splice(0);
+  E.push(...own);
+  (D.journal || []).forEach(j => {
+    if (j.b1) {
+      (j.tx || []).forEach((t, i) =>
+        E.push(
+          glEntry(
+            t.date,
+            'b1',
+            j.id + '-' + i,
+            [t.no, t.memo].filter(Boolean).join(' · '),
+            (t.lines || []).map(l => [l.acc, +l.dr || 0, +l.cr || 0])
+          )
+        )
+      );
+      return;
+    }
+    if (cut && String(j.date) <= cut) return;
     E.push(
       glEntry(
         j.date,
@@ -278,8 +298,8 @@ function glBuild() {
         j.memo || '',
         (j.lines || []).map(l => [l.acc, +l.dr || 0, +l.cr || 0])
       )
-    )
-  );
+    );
+  });
   return E.filter(x => x.date && x.lines.length).sort((a, b) =>
     a.date < b.date ? -1 : a.date > b.date ? 1 : a.id < b.id ? -1 : 1
   );
@@ -355,7 +375,11 @@ P.ledger = () => {
     .join('')}</div>`;
   let body = '';
   if (tab === 'tb') {
-    const acc = COA.map(a => a[1]).concat(Object.keys(B).filter(k => !COA.some(a => a[1] === k)));
+    const acc = COA.map(a => a[1]).concat(
+      Object.keys(B)
+        .filter(k => !COA.some(a => a[1] === k))
+        .sort()
+    );
     const rows = acc
       .filter(a => B[a])
       .map(a => {
@@ -486,9 +510,10 @@ P.ledger = () => {
     head(
       'Accounts',
       `Double-entry books built from your invoices, payslips, bills, flights and bank. ${e(lbl)}.`,
-      `${ctl}<button data-a="glCsv">${ic('down')}Export (CSV)</button>${perm('payslips.manage') ? `<button class="pri" data-a="glNew">${ic('plus')}Manual entry</button>` : ''}`
+      `${ctl}${perm('payslips.manage') && !b1Set() ? `<button data-a="b1Open">${ic('up')}Import from B1</button>` : ''}<button data-a="glCsv">${ic('down')}Export (CSV)</button>${perm('payslips.manage') ? `<button class="pri" data-a="glNew">${ic('plus')}Manual entry</button>` : ''}`
     ) +
     `<div class="grid k4">${kpi('Income this year', eur(inc / 100), y, 0, 'up')}${kpi('Expenses this year', eur(exp / 100), y, 0, 'coins')}${kpi(inc - exp >= 0 ? 'Profit this year' : 'Loss this year', eur((inc - exp) / 100), 'before profit tax', 0, 'chart')}${kpi('Bank by the books', eur(bank / 100), toRev || (rv && rv.dr !== rv.cr) ? pl(toRev, 'bank item to sort', 'bank items to sort') : 'all bank items sorted', !!toRev, 'wallet')}</div>` +
+    b1Banner() +
     tabs +
     body
   );

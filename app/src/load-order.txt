@@ -86,6 +86,7 @@ site/snags-and-handover.js
 projects/quotes.js
 projects/variation-signoff.js
 accounting/general-ledger.js
+accounting/b1-import.js
 accounting/vat-assets-year-end.js
 accounting/debts-and-account-card.js
 accounting/cash-book-and-expenses.js
