@@ -515,6 +515,7 @@ async function invSave(b, o) {
   }
   const issued = o.issued || today,
     body = invBody(x, o.vatRate, o.net);
+  const chk = body.diff ? { sum: body.sum, printed: +o.net, at: today } : null;
   delete body.diff;
   delete body.sum;
   if (o.desc && body.lines.length === 1 && !(x.v === 2 && (x.lines || []).length)) body.lines[0].desc = o.desc;
@@ -530,6 +531,7 @@ async function invSave(b, o) {
     status: o.status === 'paid' ? 'paid' : 'sent',
     ...(o.status === 'paid' ? { paidOn: issued } : {}),
     imported: 1,
+    ...(chk ? { check: chk } : {}),
     fileUrl: b.fileUrl || '',
     fileName: b.fileName || '',
     fileType: b.fileType || '',
@@ -667,6 +669,14 @@ async function billSave(b, o) {
     status: o.status || 'unpaid',
     projectId: o.projectId || '',
     sectionId: o.projectId ? o.sectionId || '' : '',
+    ...((b.x || {}).sumOff && b.status === 'new'
+      ? {
+          check: {
+            note: `Net ${eur((b.x || {}).net)} + VAT ${eur((b.x || {}).vat)} is not the total ${eur((b.x || {}).total)} on the bill`,
+            at: today
+          }
+        }
+      : {}),
     receiptUrl: b.fileUrl || '',
     receiptName: b.fileName || '',
     receiptType: b.fileType || '',
@@ -908,6 +918,46 @@ Object.assign(A, {
       toast('Added to client invoices · ' + (dr.number || '') + (dr.projectId ? ' · ' + pname(dr.projectId) : ''));
     else if (btn) btn.disabled = false;
   },
+  // A flagged difference: keep what the invoice says (the difference line stays), or take the lines as they are.
+  invChkKeep: async d => {
+    const i = by('invoices', d.id);
+    if (!i || !i.check) return;
+    const { check, ...rest } = i;
+    await putOk('invoices', {
+      ...rest,
+      history: [
+        ...(i.history || []),
+        { at: new Date().toISOString(), by: whoName(), what: 'Difference marked as checked' }
+      ]
+    });
+    close();
+    toast('Marked as checked');
+    viewInvoice(by('invoices', i.id));
+  },
+  invChkLines: async d => {
+    const i = by('invoices', d.id);
+    if (!i || !i.check) return;
+    const { check, ...rest } = i;
+    const lines = (i.lines || []).filter(l => l.desc !== 'Difference to the invoice total');
+    await putOk('invoices', {
+      ...rest,
+      lines,
+      history: [
+        ...(i.history || []),
+        { at: new Date().toISOString(), by: whoName(), what: 'Difference checked: the lines total is used' }
+      ]
+    });
+    close();
+    toast('Checked. The total now follows the lines');
+    viewInvoice(by('invoices', i.id));
+  },
+  costChkOk: async d => {
+    const c = by('costs', d.id);
+    if (!c || !c.check) return;
+    const { check, ...rest } = c;
+    await putOk('costs', rest);
+    toast('Checked');
+  },
   // An invoice added from a file before every line was read: read the file again and take its lines, period and
   // reference. Client, project, number, dates, status and payments stay as they are.
   invReread: async (d, btn) => {
@@ -935,15 +985,17 @@ Object.assign(A, {
       return;
     }
     const body = invBody(x, i.rc ? 'rc' : String(i.vatRate ?? ''), x.onlyTotal ? '' : x.net);
-    const diff = body.diff;
+    const diff = body.diff,
+      chk = diff ? { sum: body.sum, printed: r2(body.sum + diff), at: today } : null;
     delete body.diff;
     delete body.sum;
     if (
       !(await putOk('invoices', {
-        ...i,
+        ...Object.fromEntries(Object.entries(i).filter(([k]) => k !== 'check')),
         ...body,
         vatRate: i.vatRate,
         rc: i.rc,
+        ...(chk ? { check: chk } : {}),
         history: [...(i.history || []), { at: new Date().toISOString(), by: whoName(), what: 'Lines read again from the file' }]
       }))
     )

@@ -166,6 +166,23 @@ function attList() {
             'a'
           ]);
       });
+  if (perm('invoices.manage'))
+    D.invoices
+      .filter(i => i.check)
+      .forEach(i =>
+        att.push([
+          today,
+          `${e(i.number)} · ${e(cname(i.clientId))}`,
+          `Check: the lines add up to ${eur(i.check.sum)}, the invoice says ${eur(i.check.printed)}`,
+          'a'
+        ])
+      );
+  if (perm('costs.manage'))
+    D.costs
+      .filter(c => c.check)
+      .forEach(c =>
+        att.push([today, `${e(c.supplier)}${c.ref ? ' · ' + e(c.ref) : ''}`, 'Check: ' + (c.check.note || 'the amounts'), 'a'])
+      );
   D.invoices
     .filter(i => invSt(i) === 'overdue')
     .forEach(i => att.push([i.due, `${e(i.number)} · ${e(cname(i.clientId))}`, 'Invoice overdue since ' + fd(i.due), 'r']));
