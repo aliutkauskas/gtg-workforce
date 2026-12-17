@@ -196,10 +196,25 @@ function fin_(r) {
   r.margin = r.rev ? (r.profit / r.rev) * 100 : 0;
   return r;
 }
+// The months a project's money is shown for: its start to its end (or this month), widened to every month that has
+// hours, an invoice or a bill for it, so nothing drops out when the dates are missing, wrong or already passed.
 const pMonths = p => {
-  const a = (p.start || thisMonth).slice(0, 7),
-    e_ = (p.end || '9999-12').slice(0, 7);
-  return mList(a, e_ < thisMonth ? e_ : thisMonth);
+  let a = (p.start || '').slice(0, 7),
+    z = (p.end || '9999-12').slice(0, 7);
+  if (z > thisMonth) z = thisMonth;
+  const see = m => {
+    if (!m || m > thisMonth) return;
+    if (!a || m < a) a = m;
+    if (m > z) z = m;
+  };
+  D.invoices.forEach(i => {
+    if (i.projectId === p.id || (i.lines || []).some(l => l.projectId === p.id))
+      see(String(i.period || i.issued || '').slice(0, 7));
+  });
+  D.costs.forEach(c => c.projectId === p.id && see(String(c.date || '').slice(0, 7)));
+  D.hours.forEach(h => h.projectId === p.id && see(String(h.date || '').slice(0, 7)));
+  if (!a) a = thisMonth;
+  return z < a ? [] : mList(a, z);
 };
 function projFin(p, months) {
   const ms = months.map(m => projMonth(p, m));
