@@ -51,6 +51,7 @@ function vatRows(m) {
         pct: i.rc ? 0 : vr,
         vatAmt: i.rc ? 0 : c.vat,
         ref: i.id,
+        cr: i.creditOf ? crOf(i) : null,
         miss: !cl.code && !cl.vat
       });
     });
@@ -177,12 +178,54 @@ function isafXml(m) {
 </PurchaseInvoices>
 <SalesInvoices>${R.S.map(
     x => `
-<Invoice><InvoiceNo>${xe(x.no)}</InvoiceNo>${party('CustomerInfo', x)}<InvoiceDate>${xe(x.date)}</InvoiceDate><InvoiceType>SF</InvoiceType><SpecialTaxation/><References/><VATPointDate>${x.date}</VATPointDate>${tot(x, 1)}</Invoice>`
+<Invoice><InvoiceNo>${xe(x.no)}</InvoiceNo>${party('CustomerInfo', x)}<InvoiceDate>${xe(x.date)}</InvoiceDate><InvoiceType>${x.cr ? 'KS' : 'SF'}</InvoiceType><SpecialTaxation/>${x.cr ? `<References><Reference><ReferenceNo>${xe(x.cr.number)}</ReferenceNo><ReferenceDate>${xe(x.cr.issued)}</ReferenceDate></Reference></References>` : '<References/>'}<VATPointDate>${x.date}</VATPointDate>${tot(x, 1)}</Invoice>`
   ).join('')}
 </SalesInvoices>
 </SourceDocuments>
 </iSAFFile>
 `;
+}
+// The VAT return FR0600: which box each line of the month goes to (VMI's table of i.SAF codes and FR0600 boxes).
+const FRB = [
+  ['11', 'Sales taxed in Lithuania, without VAT'],
+  ['12', 'Sales where the buyer pays the VAT (reverse charge)'],
+  ['13', 'Sales without VAT (exempt)'],
+  ['20', 'Services where the VAT is paid in another country'],
+  ['23', 'Services bought from abroad'],
+  ['24', 'Of them, from EU VAT payers'],
+  ['25', 'Purchases, without VAT'],
+  ['29', 'VAT on sales at 21%'],
+  ['30', 'VAT on sales at 9%'],
+  ['31', 'VAT on sales at 5%'],
+  ['32', 'VAT you work out on services from abroad'],
+  ['33', 'VAT you work out on reverse charge purchases'],
+  ['35', 'VAT you can deduct'],
+  ['36', 'VAT to pay (minus: to get back)']
+];
+function fr0600(R) {
+  const b = {};
+  const add = (k, v) => (b[k] = (b[k] || 0) + ct(v));
+  R.S.forEach(x => {
+    const vb = { PVM1: '29', PVM2: '30', PVM3: '31' }[x.code];
+    if (vb) {
+      add('11', x.net);
+      add(vb, x.vatAmt);
+    } else if (x.code === 'PVM5') add('13', x.net);
+    else if (x.code === 'PVM25') add('12', x.net);
+    else if (x.code === 'PVM15') add('20', x.net);
+  });
+  R.P.forEach(x => {
+    add('25', x.net);
+    add('35', x.vatAmt);
+    if (x.code === 'PVM25') add('33', x.vatAmt);
+    if (x.code === 'PVM21') {
+      add('23', x.net);
+      add('24', x.net);
+      add('32', x.vatAmt);
+    }
+  });
+  b['36'] = ['29', '30', '31', '32', '33', '34'].reduce((t, k) => t + (b[k] || 0), 0) - (b['35'] || 0);
+  return b;
 }
 function glVat() {
   const m = F.glm || prevMonth;
@@ -218,7 +261,15 @@ function glVat() {
  }
  ${!co.code ? '<div class="banner">Add your company code in company details first: i.SAF needs it.</div>' : ''}
  <div class="acts" style="margin-top:12px"><button class="pri" data-a="isafDl" data-m="${m}">${ic('down')}Download i.SAF file (XML)</button><a class="btn" href="https://www.vmi.lt/evmi/i.saf" target="_blank" rel="noopener">Open i.SAF at VMI</a></div>
- <p class="note" style="margin-top:10px">Upload the file in VMI i.SAF with your own login, then fill the FR0600 return in My VMI with the totals above. The tax codes follow the VMI classifier; PVM15 for services to EU clients and PVM25 for construction reverse charge are worth confirming with your accountant once.</p></div>`;
+ <p class="note" style="margin-top:10px">Upload the file in VMI i.SAF with your own login, then fill the FR0600 return in My VMI with the totals above. The tax codes follow the VMI classifier; PVM15 for services to EU clients and PVM25 for construction reverse charge are worth confirming with your accountant once.</p></div>
+ <div class="card sec"><h2>VAT return (FR0600)</h2><p class="note" style="margin:-4px 0 10px">The figures for each box. My VMI often fills them in from your i.SAF file: check they match before you send.</p><div class="tbl"><table class="fs"><tbody>${(() => {
+   const b = fr0600(R);
+   const L = FRB.filter(([k]) => b[k] || ['11', '25', '35', '36'].includes(k));
+   return L.map(
+     ([k, l]) =>
+       `<tr${k === '36' ? ' class="tot"' : ''}><td><b>${k}</b> ${e(l)}</td><td class="num">${k === '36' ? '<b>' + gEur(b[k] || 0) + '</b>' : gEur(b[k] || 0)}</td></tr>`
+   ).join('');
+ })()}</tbody></table></div></div>`;
 }
 // Fixed assets: straight-line depreciation, posted monthly.
 const FACC = {
@@ -385,8 +436,39 @@ function glYear() {
     [!!st.sent, 'Send to the accountant', 'Statements and journal for the year-end check and the profit tax return', 'yeSent', '']
   ];
   return `<div class="card sec gs"><div class="ch"><h2>Year-end ${y}</h2><span class="pill ${steps.every(s => s[0]) ? 'g' : 'a'}">${steps.filter(s => s[0]).length} of ${steps.length} done</span></div><ol class="gsl">${steps.map(([ok, t, d, a, p]) => `<li class="${ok ? 'ok' : ''}"><span class="gsn">${ok ? ic('check') : ''}</span><div><b>${t}</b><small>${e(d)}</small></div>${ok ? '<span class="pill g">Done</span>' : `<button class="sm pri" data-a="${a}"${p ? ` data-p="${p}" data-t="${p}"` : ''} data-y="${y}">${a === 'yeBank' ? 'Enter balance' : a === 'yeSent' ? 'Mark sent' : 'Open'}</button>`}</li>`).join('')}</ol></div>
+ ${ptCard(y, inc, exp, st)}
  <div class="acts sec"><button class="pri" data-a="yeDl" data-y="${y}">${ic('down')}Financial statements ${y} (HTML)</button><button data-a="glCsv">${ic('down')}Journal (CSV)</button></div>
  <p class="note">The statements follow the short form for small companies (balance sheet and profit and loss). Profit tax (PLN204) and the filing to the Registry Centre are done by your accountant from these.</p>`;
+}
+// Profit tax (pelno mokestis) for the year: an estimate for the PLN204 return. Rates by year: standard and small company.
+const PTR = y => (+y >= 2026 ? [17, 7] : +y === 2025 ? [16, 6] : [15, 5]);
+function ptCalc(y, inc, exp, st) {
+  const [std, small] = PTR(y);
+  const rate = st.ptRate != null && st.ptRate !== '' ? +st.ptRate : inc < 30000000 ? small : std;
+  const profit = inc - exp;
+  const nd = ct(st.ptNonDed);
+  const base = profit + nd;
+  // Losses of earlier years reduce the taxable profit by at most 70%, except for companies on the small rate.
+  const cap = base > 0 ? (rate < std ? base : Math.round(base * 0.7)) : 0;
+  const loss = Math.min(ct(st.ptLoss), cap);
+  const taxable = Math.max(0, base - loss);
+  return {
+    std,
+    small,
+    rate,
+    profit,
+    nd,
+    loss,
+    taxable,
+    tax: Math.round((taxable * rate) / 100),
+    set: st.ptRate != null && st.ptRate !== ''
+  };
+}
+function ptCard(y, inc, exp, st) {
+  const T = ptCalc(y, inc, exp, st);
+  return `<div class="card sec"><div class="ch"><h2>Profit tax ${y}</h2><button class="sm" data-a="ptEdit" data-y="${y}">Adjust</button></div>
+ <dl class="dl"><dt>Profit before tax by the books</dt><dd>${gEur(T.profit)}</dd><dt>Plus costs that are not deductible</dt><dd>${gEur(T.nd)} <small class="note">fines, half of entertainment, gifts over the limit…</small></dd><dt>Less tax losses of earlier years</dt><dd>${gEur(T.loss)}</dd><dt>Taxable profit</dt><dd>${gEur(T.taxable)}</dd><dt>Rate</dt><dd>${T.rate}% <small class="note">${T.rate === T.std ? 'standard rate' : T.rate === T.small ? 'small company rate' : ''}${T.set ? '' : ', guessed from the income'}</small></dd><dt>Profit tax</dt><dd><b>${gEur(T.tax)}</b></dd></dl>
+ <p class="note" style="margin-top:8px">An estimate for the PLN204 return, due by ${fd(+y + 1 + '-06-15')}. The ${T.small}% rate is for companies with income under €300,000 and fewer than 10 employees, owned by people. Check the figures with your accountant before filing.</p></div>`;
 }
 function yeHtml(y) {
   const E = glBuild();
@@ -452,6 +534,33 @@ Object.assign(A, {
     const c = by('settings', 'ye-' + d.y) || { id: 'ye-' + d.y };
     put('settings', { ...c, id: 'ye-' + d.y, sent: today });
     toast('Marked sent');
+  },
+  ptEdit: d => {
+    const c = by('settings', 'ye-' + d.y) || { id: 'ye-' + d.y };
+    const [std, small] = PTR(d.y);
+    form(
+      'Profit tax ' + d.y,
+      [
+        {
+          k: 'ptRate',
+          t: 'select',
+          l: 'Rate',
+          o: [
+            [String(std), std + '% standard rate'],
+            [String(small), small + '% small company'],
+            ['0', '0% first two years of a small company']
+          ],
+          blank: 'Guess from the income'
+        },
+        { k: 'ptNonDed', t: 'number', l: 'Costs that are not deductible €', step: '0.01' },
+        { k: 'ptLoss', t: 'number', l: 'Tax losses of earlier years to use €', step: '0.01' }
+      ],
+      c,
+      async o => {
+        await put('settings', { ...c, id: 'ye-' + d.y, ptRate: o.ptRate, ptNonDed: o.ptNonDed, ptLoss: o.ptLoss });
+        toast('Saved');
+      }
+    );
   },
   yeDl: d => saveText('Financial_statements_' + d.y + '.html', yeHtml(d.y), 'text/html')
 });

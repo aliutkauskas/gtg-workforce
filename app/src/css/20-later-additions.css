@@ -1174,3 +1174,8 @@ tr.tot td {
   grid-column: 2;
   margin-top: 8px;
 }
+
+/* Accounts: many tabs (books, debts, cash book, expense reports, VAT…) wrap onto a second row instead of hiding. */
+.tabs.gltabs {
+  flex-wrap: wrap;
+}
