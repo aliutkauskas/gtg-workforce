@@ -27,11 +27,6 @@ function remindList() {
             'Each weekday morning: hours waiting for approval and documents expiring this week'
           ]
         : [];
-  if (['superadmin', 'admin', 'accountant'].includes(S.role))
-    L.push(
-      'Someone else adds a bill or invoice to sort',
-      'Each weekday morning: client invoices overdue or due this week, and bills to sort'
-    );
   return L.length ? `<ul class="papl">${L.map(x => `<li>${ic('check')}<span>${e(x)}</span></li>`).join('')}</ul>` : '';
 }
 function installSteps() {

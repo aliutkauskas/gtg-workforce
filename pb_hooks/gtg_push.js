@@ -208,18 +208,6 @@ function afterSave(u, col, old, nw) {
   } catch (e) { console.log("push after save failed", e) }
 }
 
-// A bill or invoice was read from a file: tell the other people who sort them (owner, admin, accountant), not the
-// one who dropped it in. The invoices mailbox, once it is set up, will come through here too.
-function billRead(auth, b) {
-  try {
-    if (!b || b.status !== "new" || b.dupOf || !anyDevices()) return;
-    const x = b.x || {}, who = x.dir === "sale" ? x.client : x.supplier, amt = typeof x.total === "number" ? " · €" + x.total.toFixed(2) : "";
-    const to = usersWhere(u => ["superadmin", "admin", "accountant"].indexOf(u.getString("role")) >= 0 && u.id !== (auth && auth.id));
-    toUsers(to, { title: x.dir === "sale" ? "Our invoice read, to check" : "New bill to sort", body: (who || b.fileName || "Invoice") + (x.ref ? " · " + x.ref : "") + amt, url: "#costs", tag: "bill-" + b.id,
-      lt: { title: x.dir === "sale" ? "Nuskaityta mūsų sąskaita, patikrinkite" : "Nauja sąskaita rūšiuoti" } });
-  } catch (e) { console.log("push for a bill failed", e) }
-}
-
 // ---------- scheduled reminders (every 15 minutes) ----------
 function sentGet() { const c = sysDoc("pushsent"); return { cur: c, s: Object.assign({}, c.data.s || {}) } }
 function sentSave(x, today) {
@@ -283,26 +271,15 @@ function tick(now) {
       }));
     });
     // 4. The office: one short morning note when hours wait for approval or documents expire this week.
-    const staff = users.filter(u => ["superadmin", "admin", "manager", "accountant"].indexOf(u.getString("role")) >= 0 && withDev[u.id]);
+    const staff = users.filter(u => ["superadmin", "admin", "manager"].indexOf(u.getString("role")) >= 0 && withDev[u.id]);
     if (staff.length && dow <= 4) {
       const pend = L.listCol("hours").filter(h => h.status === "pending").length, exp = items.filter(i => i.d >= 0 && i.d <= 7).length;
-      // Money, for the people who see it (not HR): client invoices overdue or due this week, bills waiting to be sorted.
-      const inv = L.listCol("invoices").filter(i => i.status === "sent" && i.due), over = inv.filter(i => i.due < today).length, soon = inv.filter(i => i.due >= today && i.due <= addDays(today, 7)).length;
-      const sort = L.listCol("bills").filter(b => b.status === "new").length;
-      staff.forEach(u => {
-        const money = u.getString("role") !== "manager", people = u.getString("role") !== "accountant";
-        const parts = [], lt = [];
-        if (people && pend) { parts.push(pend + " hour entr" + (pend === 1 ? "y waits" : "ies wait") + " for approval"); lt.push("patvirtinimo laukia valandų įrašų: " + pend) }
-        if (people && exp) { parts.push(exp + (exp === 1 ? " document expires" : " documents expire") + " within a week"); lt.push("per savaitę baigia galioti dokumentų: " + exp) }
-        if (money && over) { parts.push(over + " client invoice" + (over === 1 ? " is" : "s are") + " overdue"); lt.push("vėluojančių klientų sąskaitų: " + over) }
-        if (money && soon) { parts.push(soon + " client invoice" + (soon === 1 ? "" : "s") + " due this week"); lt.push("šią savaitę apmokėtinų sąskaitų: " + soon) }
-        if (money && sort) { parts.push(sort + " bill" + (sort === 1 ? "" : "s") + " to sort"); lt.push("nerūšiuotų sąskaitų: " + sort) }
-        if (parts.length) once("am:" + u.id + ":" + today, () => { out.staff += toUsers([u.id], { title: "Good morning", body: parts.join(" · "), url: money && (over || soon) ? "#invoices" : "#dash", tag: "am", lt: { title: "Labas rytas", body: lt.join(" · ") } }) });
-      });
+      const parts = []; if (pend) parts.push(pend + " hour entr" + (pend === 1 ? "y waits" : "ies wait") + " for approval"); if (exp) parts.push(exp + (exp === 1 ? " document expires" : " documents expire") + " within a week");
+      if (parts.length) staff.forEach(u => once("am:" + u.id + ":" + today, () => { out.staff += toUsers([u.id], { title: "Good morning", body: parts.join(" · "), url: "#dash", tag: "am", lt: { title: "Labas rytas", body: [pend ? "patvirtinimo laukia valandų įrašų: " + pend : "", exp ? "per savaitę baigia galioti dokumentų: " + exp : ""].filter(Boolean).join(" · ") } }) }));
     }
   }
   sentSave(S, today);
   return out;
 }
 
-module.exports = { billRead, keys, subscribe, unsubscribe, dropUser, mine, pull, toUsers, afterSave, tick, okEndpoint, sign, affine, mul, GX, GY, b64url };
+module.exports = { keys, subscribe, unsubscribe, dropUser, mine, pull, toUsers, afterSave, tick, okEndpoint, sign, affine, mul, GX, GY, b64url };
