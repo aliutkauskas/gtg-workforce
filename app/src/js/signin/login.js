@@ -39,7 +39,7 @@ async function doLogin(em, pw) {
     try {
       await GTG_AUTH.login(em, pw);
     } catch (x) {
-      if (er) er.textContent = (x && x.message) || 'Email or password is wrong.';
+      if (er) er.textContent = x && x.quiet ? '' : (x && x.message) || 'Email or password is wrong.';
     }
     return;
   }

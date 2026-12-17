@@ -11,7 +11,7 @@
     const r = await fetch(path, { method: opt.method || 'GET', headers: h, body: opt.body });
     const j = await r.json().catch(() => ({}));
     if (r.status === 401 && tok()) { signOut(); throw Object.assign(new Error('Signed out'), { code: 'unauthenticated' }) }
-    if (!r.ok) throw Object.assign(new Error(j.message || ('Error ' + r.status)), { code: r.status === 403 ? 'permission-denied' : String(r.status) });
+    if (!r.ok) throw Object.assign(new Error(j.message || ('Error ' + r.status)), { code: r.status === 403 ? 'permission-denied' : String(r.status), data: j });
     return j;
   }
   function signOut() { try { indexedDB.deleteDatabase('gtg') } catch (_) { } localStorage.removeItem(TK); localStorage.removeItem('gtg-session'); localStorage.removeItem('gtg_me'); location.hash = ''; cookie('').finally(() => location.reload()) }
@@ -25,11 +25,64 @@
     const go = () => { const d = document.createElement('div'); d.className = 'gtg-test-rib'; d.textContent = 'TEST COPY · emails off'; d.setAttribute('role', 'status'); document.body.appendChild(d); document.title = '[TEST] ' + document.title };
     document.body ? go() : addEventListener('DOMContentLoaded', go) }).catch(() => {});
 
+  // ----- two-step sign-in: the second step after a right password (server: pb_hooks/gtg_2fa.js) -----
+  const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const qrSvg = rows => { const n = rows.length, q = 4; let d = ''; rows.forEach((r, y) => { for (let x = 0; x < n; x++) if (r[x] === '1') d += 'M' + (x + q) + ' ' + (y + q) + 'h1v1h-1z' });
+    return '<svg class="mfaqr" viewBox="0 0 ' + (n + 2 * q) + ' ' + (n + 2 * q) + '" role="img" aria-label="QR code for your authenticator app" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="' + d + '" fill="#000"/></svg>' };
+  const phoneish = () => matchMedia('(max-width: 900px), (pointer: coarse)').matches;
+  function mfaBox(info, email, pw) {
+    return new Promise((done, fail) => {
+      const old = document.querySelector('.srvbox.mfa'); if (old) old.remove();
+      const w = document.createElement('div'); w.className = 'srvbox mfa'; const setup = info.mfa === 'setup';
+      w.innerHTML = '<form role="dialog" aria-modal="true" aria-labelledby="mfat" autocomplete="off">' + (setup
+        ? '<h2 id="mfat">Set up two-step sign-in</h2><p>Your login sees sensitive data, so it needs a code from an app on your phone as well as your password.</p>' +
+          '<ol class="mfasteps"><li>Install <b>Microsoft Authenticator</b> on your phone (any authenticator app works).</li>' +
+          '<li>In the app press <b>+</b>, choose <b>Other account</b> and scan this code.' + (phoneish() ? ' On this phone, press <b>Add to app</b> instead.' : '') + '</li>' +
+          '<li>Type the 6-digit code the app shows for <b>' + esc(info.issuer || 'GTG Workforce') + '</b>.</li></ol>' +
+          '<div class="mfaqrw">' + qrSvg(info.qr || []) + '</div>' +
+          '<div class="mfakey"><a class="mfaadd" href="' + esc(info.uri) + '">Add to app</a><details><summary>Can\'t scan? Type this key</summary><p>Account: <b>' + esc(info.account) + '</b></p><code data-noi18n>' + esc(info.secret) + '</code><button type="button" class="mfacopy">Copy key</button></details></div>'
+        : '<h2 id="mfat">Two-step sign-in</h2><p>Open your authenticator app and type the 6-digit code for <b>GTG Workforce</b>.</p>') +
+        '<label>' + (setup ? 'Code from the app' : 'Code') + '<input name="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="9" required pattern="[0-9 ]{6,7}|[A-Za-z0-9]{4}-?[A-Za-z0-9]{4}" placeholder="123 456"></label>' +
+        (setup ? '' : '<p class="mfahint">Lost your phone? Type one of your backup codes instead (like abcd-1234), or ask the super admin to reset two-step sign-in.</p>') +
+        '<p class="srverr" role="alert"></p><div class="srvb"><button type="button" class="mfaback">Back</button><button class="pri" type="submit">' + (setup ? 'Turn on and sign in' : 'Sign in') + '</button></div></form>';
+      document.body.appendChild(w);
+      const inp = w.querySelector('input'), er = w.querySelector('.srverr'), go = w.querySelector('button[type=submit]');
+      if (info.bad) er.textContent = info.message || '';
+      inp.focus();
+      const cp = w.querySelector('.mfacopy'); if (cp) cp.onclick = () => { navigator.clipboard && navigator.clipboard.writeText(String(info.secret || '').replace(/\s+/g, '')).then(() => { cp.textContent = 'Copied' }).catch(() => {}) };
+      w.querySelector('.mfaback').onclick = () => { w.remove(); fail(Object.assign(new Error(''), { quiet: true })) };
+      w.querySelector('form').onsubmit = async ev => {
+        ev.preventDefault(); er.textContent = ''; go.disabled = true;
+        try { const r = await api('/api/collections/users/auth-with-password', { method: 'POST', json: { identity: email, password: pw, otp: inp.value.trim() } }); w.remove(); done(r) }
+        catch (x) { go.disabled = false; inp.select(); er.textContent = x.code === '429' ? (x.message || 'Too many wrong codes. Wait 10 minutes.') : (x.data && x.data.mfa ? x.message : x.message || 'Could not sign in.') }
+      };
+    });
+  }
+  function backupBox(codes) {
+    return new Promise(done => {
+      const w = document.createElement('div'); w.className = 'srvbox mfa';
+      const txt = 'GTG Workforce backup codes\nEach code works once, instead of the code from your app.\n\n' + codes.join('\n') + '\n';
+      w.innerHTML = '<form role="dialog" aria-modal="true" aria-labelledby="mfab"><h2 id="mfab">Save your backup codes</h2><p>If you lose your phone, sign in with one of these instead of the app code. Each works once. Keep them somewhere safe, for example in your password manager. They are not shown again.</p>' +
+        '<ol class="mfacodes" data-noi18n>' + codes.map(c => '<li><code>' + esc(c) + '</code></li>').join('') + '</ol>' +
+        '<div class="srvb"><button type="button" class="mfacopy">Copy</button><button type="button" class="mfadl">Download</button><button class="pri" type="submit">I have saved them</button></div></form>';
+      document.body.appendChild(w);
+      const cp = w.querySelector('.mfacopy'); cp.onclick = () => { navigator.clipboard && navigator.clipboard.writeText(txt).then(() => { cp.textContent = 'Copied' }).catch(() => {}) };
+      w.querySelector('.mfadl').onclick = () => { const u = URL.createObjectURL(new Blob([txt], { type: 'text/plain' })); const a = document.createElement('a'); a.href = u; a.download = 'gtg-backup-codes.txt'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000) };
+      w.querySelector('form').onsubmit = ev => { ev.preventDefault(); w.remove(); done() };
+    });
+  }
+  window.GTG_MFA = { backupBox: backupBox };
+
   window.GTG_AUTH = {
     async login(email, pw) {
       let r;
       try { r = await api('/api/collections/users/auth-with-password', { method: 'POST', json: { identity: email, password: pw } }) }
-      catch (x) { throw new Error(/^(400|403)$/.test(x.code) ? 'Email or password is wrong.' : x.code === '429' ? 'Too many tries. Wait 10 minutes and try again, or use “Forgot password”.' : (x.message || 'Could not sign in.')) }
+      catch (x) {
+        if (x.data && x.data.mfa && x.code === '401') { try { r = await mfaBox(x.data, email, pw) } catch (y) { if (y && y.quiet) throw Object.assign(new Error(''), { quiet: true }); throw y } }
+        else throw new Error(/^(400|403)$/.test(x.code) ? 'Email or password is wrong.' : x.code === '429' ? 'Too many tries. Wait 10 minutes and try again, or use “Forgot password”.' : (x.message || 'Could not sign in.'))
+      }
+      if (r.backup && r.backup.length) await backupBox(r.backup);
+      if (r.backupUsed) await new Promise(ok => alertBox('Backup code used', 'You have ' + r.backupLeft + ' backup ' + (r.backupLeft === 1 ? 'code' : 'codes') + ' left. If you lost your phone, open “Two-step sign-in” in your menu and press “Move to a new phone”.', [['OK', ok, true]]));
       localStorage.setItem(TK, r.token); cookie(r.token);
       const me = await api('/api/gtg/me');
       localStorage.setItem('gtg-session', JSON.stringify(me.session)); localStorage.setItem('gtg_me', JSON.stringify({ name: me.name, email: me.email }));
