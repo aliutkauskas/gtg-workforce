@@ -8082,8 +8082,52 @@ kbd {
   }
 }
 
+/* Sign-in and security window (admin/logins.js secMenu): two-step status and the account buttons. */
+.mfaon {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin: 10px 0 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--gb);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.mfaon.off {
+  background: var(--ab);
+}
+.mfaon > svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  color: var(--g);
+}
+.mfaon.off > svg {
+  color: var(--a);
+}
+.mfaon small {
+  display: block;
+  color: var(--mute);
+  margin-top: 2px;
+}
+.secacts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.secacts button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: flex-start;
+  min-height: 44px;
+}
+
 /*
- * 22-phone-app.css
+ * 23-phone-app.css
  * GTG on the phone: the "Phone app & reminders" panel and the card on the worker's home page.
  */
 .pap h2 {
@@ -8219,50 +8263,6 @@ kbd {
 .card.appc .acts {
   display: flex;
   gap: 8px;
-}
-
-/* Sign-in and security window (admin/logins.js secMenu): two-step status and the account buttons. */
-.mfaon {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  margin: 10px 0 14px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: var(--gb);
-  color: var(--ink);
-  font-size: 14px;
-  line-height: 1.45;
-}
-.mfaon.off {
-  background: var(--ab);
-}
-.mfaon > svg {
-  flex: none;
-  width: 22px;
-  height: 22px;
-  color: var(--g);
-}
-.mfaon.off > svg {
-  color: var(--a);
-}
-.mfaon small {
-  display: block;
-  color: var(--mute);
-  margin-top: 2px;
-}
-.secacts {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-.secacts button {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  justify-content: flex-start;
-  min-height: 44px;
 }
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>

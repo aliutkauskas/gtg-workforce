@@ -8082,8 +8082,52 @@ kbd {
   }
 }
 
+/* Sign-in and security window (admin/logins.js secMenu): two-step status and the account buttons. */
+.mfaon {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin: 10px 0 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--gb);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.mfaon.off {
+  background: var(--ab);
+}
+.mfaon > svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  color: var(--g);
+}
+.mfaon.off > svg {
+  color: var(--a);
+}
+.mfaon small {
+  display: block;
+  color: var(--mute);
+  margin-top: 2px;
+}
+.secacts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.secacts button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: flex-start;
+  min-height: 44px;
+}
+
 /*
- * 22-phone-app.css
+ * 23-phone-app.css
  * GTG on the phone: the "Phone app & reminders" panel and the card on the worker's home page.
  */
 .pap h2 {
@@ -8219,50 +8263,6 @@ kbd {
 .card.appc .acts {
   display: flex;
   gap: 8px;
-}
-
-/* Sign-in and security window (admin/logins.js secMenu): two-step status and the account buttons. */
-.mfaon {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  margin: 10px 0 14px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: var(--gb);
-  color: var(--ink);
-  font-size: 14px;
-  line-height: 1.45;
-}
-.mfaon.off {
-  background: var(--ab);
-}
-.mfaon > svg {
-  flex: none;
-  width: 22px;
-  height: 22px;
-  color: var(--g);
-}
-.mfaon.off > svg {
-  color: var(--a);
-}
-.mfaon small {
-  display: block;
-  color: var(--mute);
-  margin-top: 2px;
-}
-.secacts {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-.secacts button {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  justify-content: flex-start;
-  min-height: 44px;
 }
 .srvbox{position:fixed;inset:0;z-index:999;background:#0b1d33cc;display:grid;place-items:center;padding:16px}
 .srvbox>*{background:var(--card,#fff);color:var(--ink,#111);border-radius:18px;padding:24px;max-width:440px;width:100%;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 60px #0006}
