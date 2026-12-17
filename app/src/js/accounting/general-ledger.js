@@ -26,6 +26,7 @@ const COA = [
   [4, '4482', 'Income tax (GPM) payable'],
   [4, '4483', 'Sodra payable'],
   [4, '4485', 'Foreign taxes and insurance payable'],
+  [4, '4486', 'Owed to workers for expense reports'],
   [4, '4492', 'VAT payable'],
   [4, '4495', "Owner's loan"],
   [4, '4499', 'Bank items to review'],
@@ -83,7 +84,8 @@ const BKACC = {
   office: '6110',
   owner: '4495',
   loan: '4210',
-  other: '6190'
+  other: '6190',
+  expenses: '4486'
 };
 const GSRC = {
   inv: 'Sales invoice',
@@ -96,6 +98,8 @@ const GSRC = {
   fpay: 'Flight paid',
   bank: 'Bank',
   man: 'Manual entry',
+  cash: 'Cash slip',
+  exp: 'Expense report',
   fa: 'Fixed asset',
   dep: 'Depreciation'
 };
@@ -105,7 +109,11 @@ const gAcc = a =>
     .replace(/[^0-9A-Za-z._-]/g, '')
     .slice(0, 16) || '0000';
 function glEntry(date, src, ref, memo, L) {
-  const lines = L.map(([a, dr, cr]) => [gAcc(a), ct(dr), ct(cr)]).filter(l => l[1] || l[2]);
+  // A minus amount (a credit note, a refund) is booked on the other side.
+  const lines = L.map(([a, dr, cr]) => {
+    const n = ct(dr) - ct(cr);
+    return [gAcc(a), n > 0 ? n : 0, n < 0 ? -n : 0];
+  }).filter(l => l[1] || l[2]);
   const d = lines.reduce((s, l) => s + l[1] - l[2], 0);
   const o = { id: src + '-' + ref, date: String(date || '').slice(0, 10), src, ref, memo, lines };
   if (d && lines.length) {
@@ -265,7 +273,7 @@ function glBuild() {
     E.push(
       glEntry(
         j.date,
-        'man',
+        j.kind === 'cash' || j.kind === 'exp' ? j.kind : 'man',
         j.id,
         j.memo || '',
         (j.lines || []).map(l => [l.acc, +l.dr || 0, +l.cr || 0])
@@ -327,11 +335,14 @@ P.ledger = () => {
     F.glm || '',
     'Whole year'
   )}</select>`;
-  const tabs = `<div class="tabs" role="tablist">${[
+  const tabs = `<div class="tabs gltabs" role="tablist">${[
     ['tb', 'Trial balance'],
     ['pl', 'Profit and loss'],
     ['bs', 'Balance sheet'],
     ['jr', 'Journal'],
+    ['debt', 'Debts'],
+    ['cash', 'Cash book'],
+    ['exp', 'Expense reports'],
     ['vat', 'VAT and i.SAF'],
     ['fa', 'Fixed assets'],
     ['ye', 'Year-end'],
@@ -350,7 +361,7 @@ P.ledger = () => {
       .map(a => {
         const b = B[a];
         const n = b.dr - b.cr;
-        return `<tr><td><b>${e(a)}</b> <span>${e(accN(a))}</span></td><td class="num">${b.dr ? gEur(b.dr) : ''}</td><td class="num">${b.cr ? gEur(b.cr) : ''}</td><td class="num"><b>${n >= 0 ? gEur(n) + ' Dr' : gEur(-n) + ' Cr'}</b></td><td><div class="acts"><button class="sm" data-a="glAcc" data-c="${e(a)}">Entries</button></div></td></tr>`;
+        return `<tr><td><b>${e(a)}</b> <span>${e(accN(a))}</span></td><td class="num">${b.dr ? gEur(b.dr) : ''}</td><td class="num">${b.cr ? gEur(b.cr) : ''}</td><td class="num"><b>${n >= 0 ? gEur(n) + ' Dr' : gEur(-n) + ' Cr'}</b></td><td><div class="acts"><button class="sm" data-a="glAcc" data-c="${e(a)}">Account card</button></div></td></tr>`;
       });
     const td = sum(Object.values(B), b => b.dr),
       tc = sum(Object.values(B), b => b.cr);
@@ -433,8 +444,9 @@ P.ledger = () => {
   <div class="card"><h2>Equity and liabilities</h2><div class="tbl"><table class="fs"><tbody>${sec('Equity', '3', 1, 1)}<tr><td>Retained earnings, earlier years</td><td class="num">${gEur(prior)}</td></tr><tr><td>Profit or loss this year</td><td class="num">${gEur(res - prior)}</td></tr>${sec('Liabilities', '4', 1)}<tr class="tot"><td><b>Total equity and liabilities</b></td><td class="num"><b>${gEur(Eq + res + Lb)}</b></td></tr></tbody></table></div></div></div>
   ${Math.abs(A - (Eq + res + Lb)) > 0 ? `<p class="note neg">Assets and equity plus liabilities differ by ${gEur(A - (Eq + res + Lb))}.</p>` : `<p class="note">Balanced on ${fd(to > today ? today : to)}. Opening balances from before the app (bank, capital, old debts) can be added as a manual entry.</p>`}`;
   }
-  if (tab === 'jr') {
-    const fa = F.gla || '';
+  if (tab === 'jr' && F.gla) body = glCardHtml(E, F.gla, from, to);
+  if (tab === 'jr' && !F.gla) {
+    const fa = '';
     const L = E.filter(x => x.date >= from && x.date <= to && (!fa || x.lines.some(l => l[0] === fa))).reverse();
     const lim = F.gll || 60;
     body =
@@ -453,6 +465,9 @@ P.ledger = () => {
         ? `<div class="acts" style="margin-top:10px"><button class="sm" data-a="glMore">Show ${pl(Math.min(60, L.length - lim), 'more entry', 'more entries')}</button></div>`
         : '');
   }
+  if (tab === 'debt') body = glDebts();
+  if (tab === 'cash') body = glCash();
+  if (tab === 'exp') body = glExp();
   if (tab === 'vat') body = glVat();
   if (tab === 'fa') body = glAssets();
   if (tab === 'ye') body = glYear();

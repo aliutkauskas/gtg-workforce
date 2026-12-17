@@ -11,7 +11,8 @@ const nextStay = wid =>
 const carOf = wid => D.cars.find(c => c.workerId === wid);
 const nextFlight = wid =>
   D.flights.filter(f => f.workerId === wid && f.date >= today).sort((a, b) => (a.date < b.date ? -1 : 1))[0];
-const invSt = i => (i.status === 'sent' && i.due < today ? 'overdue' : i.status);
+// A credit note is never overdue: it is money we give back, not money we wait for.
+const invSt = i => (i.status === 'sent' && i.due < today && !i.creditOf ? 'overdue' : i.status);
 const docSt = d => (d.expires && d.expires < today ? 'expired' : d.status);
 const stayStatus = s => (s.checkIn > today ? 'upcoming' : s.checkOut && s.checkOut < today ? 'ended' : 'current');
 function rateOf(wid, pid) {

@@ -36,7 +36,7 @@ function ieRender() {
   const pa = i.projectId && k === 'claim' ? prevClaimed(i.projectId, i.id, i.issued) : null;
   const lab = (l, h) => `<label>${l}${h}</label>`;
   modal(
-    `<div class="ie-top"><div><h2>${isNew ? 'New invoice' : 'Edit invoice ' + e(i.number)}</h2><p class="note">${e(INVK[k][0])} · ${e(INVK[k][1])}</p></div>${!isNew && i.status !== 'draft' ? `<span class="pill a">Already ${e(invSt(i))}: changes are kept in the history</span>` : ''}</div>
+    `<div class="ie-top"><div><h2>${i.creditOf ? (isNew ? 'New credit note for invoice ' + e((crOf(i) || {}).number) : 'Edit credit note ' + e(i.number)) : isNew ? 'New invoice' : 'Edit invoice ' + e(i.number)}</h2><p class="note">${e(INVK[k][0])} · ${e(INVK[k][1])}</p></div>${!isNew && i.status !== 'draft' ? `<span class="pill a">Already ${e(invSt(i))}: changes are kept in the history</span>` : ''}</div>
  <form id="ief" autocomplete="off"><div class="ie-h">
  ${lab(
    'Client',
@@ -292,6 +292,44 @@ function invNewDraft(o) {
 
 // ---------- actions: what the buttons of this section do ----------
 Object.assign(A, {
+  // A credit note starts as a copy of the invoice with minus quantities. Change the lines to credit only part of it.
+  invCredit: d => {
+    const o = by('invoices', d.id);
+    if (!o) return;
+    const c = invCalc(o);
+    const base = String(o.number || '') + '-K';
+    let no = base;
+    for (let n = 2; D.invoices.some(x => x.number === no); n++) no = base + n;
+    const lines =
+      invKind(o) === 'claim'
+        ? [{ desc: 'Credit for invoice ' + o.number, qty: -1, unit: '', price: c.net }]
+        : c.rows.map(l => ({
+            desc: l.desc,
+            qty: -(+l.qty || 0),
+            unit: l.unit || (invKind(o) === 'hours' ? 'h' : ''),
+            price: +l.price || 0
+          }));
+    IE = {
+      id: uid('inv'),
+      kind: 'items',
+      creditOf: o.id,
+      number: no,
+      clientId: o.clientId,
+      projectId: o.projectId || '',
+      period: o.period || '',
+      periodTxt: o.periodTxt || '',
+      issued: today,
+      due: today,
+      status: 'draft',
+      vatRate: o.vatRate,
+      rc: !!o.rc,
+      ref: o.ref || '',
+      attn: o.attn || '',
+      lines
+    };
+    close();
+    ieRender();
+  },
   invEdit: d => {
     const i = by('invoices', d.id);
     if (!i) return;
