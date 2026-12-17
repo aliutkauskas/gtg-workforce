@@ -66,6 +66,7 @@ signin/login.js
 admin/logins.js
 admin/email-settings.js
 ui/phone-navigation.js
+ui/phone-app.js
 core/saving.js
 ui/modal-and-forms.js
 ui/record-forms.js

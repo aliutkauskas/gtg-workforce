@@ -65,7 +65,7 @@ function mMore() {
      .join('')
      .slice(0, 2)
  )}</span><div><b>${e(who)}</b><small>${e(CU() ? (CU().role === 'site' ? 'Site manager' : 'Commercial') + ' at ' + cname(S.id) : myRole())}</small></div></div>
- <div class="mact">${langSel('sheet')}${window.GTG_AUTH ? `<button data-a="pwChange">${ic('key')}Change password</button>` : ''}<button data-a="logout">${ic('out')}Sign out</button></div></div></div>`;
+ <div class="mact">${langSel('sheet')}<button data-a="appOpen">${ic('phone')}Phone app & reminders</button>${window.GTG_AUTH ? `<button data-a="pwChange">${ic('key')}Change password</button>` : ''}<button data-a="logout">${ic('out')}Sign out</button></div></div></div>`;
   const f = layer.querySelector('.sheet button');
   f && f.focus();
 }

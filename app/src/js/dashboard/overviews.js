@@ -162,7 +162,7 @@ P.wdash = () => {
         ? `<button class="pri" data-a="weekForm">${ic('clock')}${dayOnly(w) ? 'Submit my timesheet for ' + fm(tsDue(w)) : `Submit this week's timesheet`}</button>`
         : ''
     ) +
-    `${clockCard(w)}${myWorkCard(w)}${(() => {
+    `${clockCard(w)}${myWorkCard(w)}${appCard()}${(() => {
       const td = D.requests.filter(q => q.workerId === w.id && ['open', 'rejected'].includes(q.status));
       return td.length
         ? `<div class="card todo"><div class="ch"><h2>${ic('alert')} You have ${td.length} thing${td.length > 1 ? 's' : ''} to do</h2></div><div class="list">${td.map(q => `<div><div><div class="t">${e(q.name)}</div><small>${q.kind === 'sign' ? 'Read and sign' : 'Upload a photo or PDF'}${q.due ? ' · due ' + fd(q.due) : ''}</small></div><button class="sm pri" data-a="${q.kind === 'sign' ? 'reqSign' : 'reqUpload'}" data-id="${e(q.id)}">${q.kind === 'sign' ? 'Sign' : 'Upload'}</button></div>`).join('')}</div></div>`

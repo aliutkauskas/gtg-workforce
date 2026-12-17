@@ -14,7 +14,11 @@
     if (!r.ok) throw Object.assign(new Error(j.message || ('Error ' + r.status)), { code: r.status === 403 ? 'permission-denied' : String(r.status) });
     return j;
   }
-  function signOut() { try { indexedDB.deleteDatabase('gtg') } catch (_) { } localStorage.removeItem(TK); localStorage.removeItem('gtg-session'); localStorage.removeItem('gtg_me'); location.hash = ''; cookie('').finally(() => location.reload()) }
+  function signOut() {
+    const off = Promise.race([pushQuietOff(), new Promise(r => setTimeout(r, 2000))]);
+    try { indexedDB.deleteDatabase('gtg') } catch (_) { } localStorage.removeItem(TK); localStorage.removeItem('gtg-session'); localStorage.removeItem('gtg_me'); location.hash = '';
+    Promise.all([off, cookie('')]).finally(() => location.reload());
+  }
   if (!tok()) localStorage.removeItem('gtg-session');
   try { window.GTG_ME = JSON.parse(localStorage.getItem('gtg_me') || 'null') } catch (_) { window.GTG_ME = null }
   window.GTG_SERVER = { api: api };
@@ -54,8 +58,8 @@
   const cache = {}, subs = {}; let loaded = null;
   const snap = c => ({ docs: (cache[c] || []).map(d => ({ id: d.id, data: () => d })), metadata: { fromCache: false } });
   const emit = c => (subs[c] || []).forEach(f => { try { f(snap(c)) } catch (_) {} });
-  // ----- offline: a copy of the data on the device, and hours saved on the phone until the network is back -----
-  const QCOLS = ['hours', 'clocks'];
+  // ----- offline: a copy of the data on the device, and hours, clock-ins and task ticks saved on the phone until the network is back -----
+  const QCOLS = ['hours', 'clocks', 'tasks'];
   const me = () => { try { return (JSON.parse(localStorage.getItem('gtg_me') || '{}').email || '') } catch (_) { return '' } };
   const isNet = x => x instanceof TypeError || (x && x.name === 'TypeError') || !navigator.onLine;
   const idb = (() => { let p; const open = () => p || (p = new Promise((res, rej) => { const r = indexedDB.open('gtg', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error) }));
@@ -66,7 +70,20 @@
   const obKey = () => 'gtg-outbox:' + me();
   const outbox = () => { try { return JSON.parse(localStorage.getItem(obKey()) || '[]') } catch (_) { return [] } };
   const saveOutbox = q => { if (q.length) localStorage.setItem(obKey(), JSON.stringify(q)); else localStorage.removeItem(obKey()); badge() };
-  function queue(it) { saveOutbox(outbox().filter(x => !(x.col === it.col && x.id === it.id)).concat([Object.assign({ at: new Date().toISOString() }, it)])) }
+  function queue(it) {
+    const was = outbox().find(x => x.col === it.col && x.id === it.id); if (was && was.base !== undefined) it.base = was.base; // keep the copy from before the first offline change
+    saveOutbox(outbox().filter(x => !(x.col === it.col && x.id === it.id)).concat([Object.assign({ at: new Date().toISOString() }, it)]));
+  }
+  // A circuit ticked offline: someone else may have ticked other stages meanwhile, so only this phone's new ticks are
+  // added to the circuit as it is on the server now (the server only lets a worker add ticks, never change others).
+  async function mergeTicks(it, p) {
+    const base = it.base || {}, cur = await api(p).catch(x => { if (isNet(x)) throw x; return null }); if (!cur) return it.obj;
+    const bd = base.done || {}, od = it.obj.done || {}, dn = Object.assign({}, cur.done || {});
+    const add = Object.keys(od).filter(s => !bd[s] && !dn[s]); add.forEach(s => dn[s] = od[s]);
+    const seen = {}; (base.log || []).concat(cur.log || []).forEach(l => seen[(l.at || '') + '|' + (l.s || '')] = 1);
+    const lg = (cur.log || []).concat((it.obj.log || []).filter(l => l && add.indexOf(l.s) >= 0 && !seen[(l.at || '') + '|' + (l.s || '')]));
+    if (!add.length) return null; const out = Object.assign({}, cur, { done: dn, log: lg.slice(-40) }); delete out.id; return out;
+  }
   function overlay(all) { outbox().forEach(it => { const L = (all[it.col] || []).filter(x => x.id !== it.id); if (!it.del) L.push(Object.assign({}, it.obj, { id: it.id })); all[it.col] = L }) }
   let offline = false;
   function badge() {
@@ -83,13 +100,16 @@
     try {
       while (outbox().length) {
         const it = outbox()[0], p = '/api/gtg/doc/' + encodeURIComponent(it.col) + '/' + encodeURIComponent(it.id);
-        try { await api(p, it.del ? { method: 'DELETE' } : { method: 'PUT', json: it.obj }); sent++; offline = false }
+        try {
+          const obj = it.col === 'tasks' && !it.del ? await mergeTicks(it, p) : it.obj;
+          if (obj || it.del) await api(p, it.del ? { method: 'DELETE' } : { method: 'PUT', json: obj }); sent++; offline = false;
+        }
         catch (x) { if (isNet(x) || x.code === 'unauthenticated') { offline = isNet(x); break } bad.push(it) }
         saveOutbox(outbox().slice(1));
       }
     } finally { flushing = false; badge() }
     if (sent) say(sent + (sent === 1 ? ' saved entry was' : ' saved entries were') + ' sent');
-    if (bad.length) alertBox('Some hours were not accepted', bad.length + (bad.length === 1 ? ' entry' : ' entries') + ' saved on this device were refused, usually because the week was already approved. Please open your timesheet and check it.');
+    if (bad.length) alertBox('Some entries were not accepted', bad.length + (bad.length === 1 ? ' entry' : ' entries') + ' saved on this device were refused, usually because the week was already approved or the task changed. Please check your timesheet and My work.');
     if (sent || bad.length) loadAll().catch(() => {});
   }
   addEventListener('online', () => { offline = false; badge(); flush() });
@@ -128,7 +148,8 @@
           return {
             async set(obj) {
               let q = false;
-              try { await api(p, { method: 'PUT', json: obj }) } catch (x) { if (!isNet(x)) throw x; if (QCOLS.indexOf(c) < 0) throw new Error('You are offline. Hours can be saved offline, but this needs the internet. Try again when you are back online.'); queue({ col: c, id: id, obj: obj }); offline = true; q = true }
+              const before = (cache[c] || []).find(x => x.id === id);
+              try { await api(p, { method: 'PUT', json: obj }) } catch (x) { if (!isNet(x)) throw x; if (QCOLS.indexOf(c) < 0) throw new Error('You are offline. Hours, clock-ins and ticks on My work are saved offline, but this needs the internet. Try again when you are back online.'); queue({ col: c, id: id, obj: obj, base: c === 'tasks' ? (before || null) : undefined }); offline = true; q = true }
               const L = cache[c] = (cache[c] || []).filter(x => x.id !== id); L.push(Object.assign({}, obj, { id: id })); if (q) { emit(c); badge() }
             },
             async delete() {
@@ -168,6 +189,61 @@
     document.body.appendChild(w);
   }
   addEventListener('load', () => setTimeout(installHint, 2500));
+
+  // ----- phone reminders (Web Push). The page asks; gtg_push.js on the server sends; sw.js shows them. -----
+  const ios = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (/macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const pushable = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && window.isSecureContext;
+  const b64u = s => { const p = '='.repeat((4 - s.length % 4) % 4), r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, c => c.charCodeAt(0)) };
+  const devName = () => { const u = navigator.userAgent; return (ios() ? (/ipad/i.test(u) || !/iphone/i.test(u) ? 'iPad' : 'iPhone') : /android/i.test(u) ? 'Android phone' : /mac/i.test(u) ? 'Mac' : /windows/i.test(u) ? 'Windows computer' : 'Browser') + (standalone() ? ' (app)' : '') };
+  async function subNow() { const r = await navigator.serviceWorker.ready; return r.pushManager.getSubscription() }
+  async function register(sub) { const j = await api('/api/gtg/push/subscribe', { method: 'POST', json: { endpoint: sub.endpoint, device: devName() } }); await idb.set('push', { id: j.id, pull: j.pull }); localStorage.setItem('gtg-push-sync', String(Date.now())); return j }
+  window.GTG_PUSH = {
+    installed: standalone, ios: ios,
+    // 'on' | 'off' | 'denied' | 'install' (iPhone: only an app on the home screen can get reminders) | 'unsupported'
+    async state() {
+      if (!pushable()) return ios() && !standalone() ? 'install' : 'unsupported';
+      if (Notification.permission === 'denied') return 'denied';
+      try { const s = await subNow(); return s && Notification.permission === 'granted' && (await idb.get('push')) ? 'on' : 'off' } catch (_) { return 'off' }
+    },
+    async on() {
+      if (!pushable()) throw new Error(ios() && !standalone() ? 'Add GTG to your home screen first, then open it from there and turn reminders on.' : 'This browser cannot show reminders.');
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') throw new Error(perm === 'denied' ? 'Notifications are blocked for GTG. Allow them in the phone settings, then try again.' : 'Reminders were not allowed.');
+      const k = await api('/api/gtg/push'), reg = await navigator.serviceWorker.ready;
+      let s = await reg.pushManager.getSubscription();
+      if (s && s.options && s.options.applicationServerKey) { const a = new Uint8Array(s.options.applicationServerKey), b = b64u(k.key); if (a.length !== b.length || a.some((x, i) => x !== b[i])) { await s.unsubscribe(); s = null } }
+      if (!s) { try { s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(k.key) }) } catch (x) { throw new Error('The phone did not accept reminders (' + (x && x.message || x) + '). Check that notifications are allowed for GTG, then try again.') } }
+      await register(s); return true;
+    },
+    async off() {
+      try { const s = await subNow(); if (s) { await api('/api/gtg/push/unsubscribe', { method: 'POST', json: { endpoint: s.endpoint } }).catch(() => {}); await s.unsubscribe() } } catch (_) { }
+      await idb.set('push', null); return true;
+    },
+    test: () => api('/api/gtg/push/test', { method: 'POST', json: {} }),
+    canInstall: () => !!deferredInstall,
+    async install() { if (!deferredInstall) return false; const d = deferredInstall; deferredInstall = null; d.prompt(); try { return (await d.userChoice).outcome === 'accepted' } catch (_) { return false } },
+    devices: () => api('/api/gtg/push').then(j => j.devices || []),
+  };
+  // Keep the server's copy of this phone's address fresh (once a day), in case the browser renewed it.
+  async function pushSync() {
+    if (!tok() || !pushable() || Notification.permission !== 'granted') return;
+    if (Date.now() - +(localStorage.getItem('gtg-push-sync') || 0) < 864e5) return;
+    try { const s = await subNow(); if (s && (await idb.get('push'))) await register(s) } catch (_) { }
+  }
+  addEventListener('load', () => setTimeout(pushSync, 4000));
+  // Signing out: this phone stops getting the reminders of the person who signed out.
+  function pushQuietOff() {
+    try {
+      const t = tok(); localStorage.removeItem('gtg-push-sync');
+      if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller || !('PushManager' in window)) return Promise.resolve();
+      return navigator.serviceWorker.ready.then(r => r.pushManager.getSubscription()).then(s => {
+        if (!s) return;
+        const tell = t ? fetch('/api/gtg/push/unsubscribe', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', Authorization: t }, body: JSON.stringify({ endpoint: s.endpoint }) }).catch(() => {}) : null;
+        return Promise.all([tell, s.unsubscribe().catch(() => {})]);
+      }).catch(() => {});
+    } catch (_) { return Promise.resolve() }
+  }
 
   // ----- small dialogs -----
   function alertBox(t, msg, btns) {

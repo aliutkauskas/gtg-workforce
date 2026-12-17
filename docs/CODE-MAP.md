@@ -83,6 +83,7 @@ Building blocks every page uses: labels, icons, language, dialogs, forms, phone 
 | `modal-and-forms.js` | The dialog layer, the month list, and form(): the one form builder most pages use. |
 | `page-building-blocks.js` | Pieces every page is built from: page head, KPI tile, table, select options, worker link. Company details. |
 | `phone-navigation.js` | Phone layout: top bar, bottom tabs and the More sheet. |
+| `phone-app.js` | GTG on the phone: the "Phone app & reminders" panel (install steps, reminders on/off, test), the card on the worker's home page, the number on the app icon. Talks to `window.GTG_PUSH` from `web/shim.js`. |
 | `record-forms.js` | The field lists of the simple records (worker, project, client, car, house, stay, flight, document, cost) and their editor. |
 
 ### `signin/`
@@ -294,6 +295,7 @@ own data API (it is closed); it uses the routes below.
 | `pb_hooks/gtg_esign.js` | Qualified e-signatures through Dokobit. |
 | `pb_hooks/gtg_ob.js` | Automatic bank feed through Enable Banking. |
 | `pb_hooks/gtg_var.js` | Client sign-off of variations. |
+| `pb_hooks/gtg_push.js` | Phone reminders (Web Push). Devices in the server-only collection `_push`; the wake-up carries no text, the service worker (`web/sw.js`) fetches it with the device's pull key. Signs with its own VAPID key (P-256 in plain JavaScript, kept in `_sys/push`). Sends on saves (`afterSave`: new task or snag, flight, hours sent back, site problem, pay sent) and every 15 minutes (`tick`: still clocked in, timesheet due, own documents expiring, office morning note). Only known push services are accepted as addresses. |
 | `pb_hooks/gtg_ho.js` | Handover acceptance and retention release dates. |
 | `pb_hooks/seed.js` | Built copy of `app/seed.js`. |
 | `web/shim.js` | The other end, in the page: replaces the beta's local storage with calls to the routes above, signs in, listens for changes made by other people. |
