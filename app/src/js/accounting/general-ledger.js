@@ -26,6 +26,7 @@ const COA = [
   [4, '4482', 'Income tax (GPM) payable'],
   [4, '4483', 'Sodra payable'],
   [4, '4485', 'Foreign taxes and insurance payable'],
+  [4, '4486', 'Owed to workers for expense reports'],
   [4, '4492', 'VAT payable'],
   [4, '4495', "Owner's loan"],
   [4, '4499', 'Bank items to review'],
@@ -83,7 +84,8 @@ const BKACC = {
   office: '6110',
   owner: '4495',
   loan: '4210',
-  other: '6190'
+  other: '6190',
+  expenses: '4486'
 };
 const GSRC = {
   inv: 'Sales invoice',
@@ -96,6 +98,8 @@ const GSRC = {
   fpay: 'Flight paid',
   bank: 'Bank',
   man: 'Manual entry',
+  cash: 'Cash slip',
+  exp: 'Expense report',
   fa: 'Fixed asset',
   dep: 'Depreciation'
 };
@@ -105,7 +109,11 @@ const gAcc = a =>
     .replace(/[^0-9A-Za-z._-]/g, '')
     .slice(0, 16) || '0000';
 function glEntry(date, src, ref, memo, L) {
-  const lines = L.map(([a, dr, cr]) => [gAcc(a), ct(dr), ct(cr)]).filter(l => l[1] || l[2]);
+  // A minus amount (a credit note, a refund) is booked on the other side.
+  const lines = L.map(([a, dr, cr]) => {
+    const n = ct(dr) - ct(cr);
+    return [gAcc(a), n > 0 ? n : 0, n < 0 ? -n : 0];
+  }).filter(l => l[1] || l[2]);
   const d = lines.reduce((s, l) => s + l[1] - l[2], 0);
   const o = { id: src + '-' + ref, date: String(date || '').slice(0, 10), src, ref, memo, lines };
   if (d && lines.length) {
@@ -265,7 +273,7 @@ function glBuild() {
     E.push(
       glEntry(
         j.date,
-        'man',
+        j.kind === 'cash' || j.kind === 'exp' ? j.kind : 'man',
         j.id,
         j.memo || '',
         (j.lines || []).map(l => [l.acc, +l.dr || 0, +l.cr || 0])
@@ -327,12 +335,14 @@ P.ledger = () => {
     F.glm || '',
     'Whole year'
   )}</select>`;
-  const tabs = `<div class="tabs" role="tablist">${[
+  const tabs = `<div class="tabs gltabs" role="tablist">${[
     ['tb', 'Trial balance'],
     ['pl', 'Profit and loss'],
     ['bs', 'Balance sheet'],
     ['jr', 'Journal'],
     ['debt', 'Debts'],
+    ['cash', 'Cash book'],
+    ['exp', 'Expense reports'],
     ['vat', 'VAT and i.SAF'],
     ['fa', 'Fixed assets'],
     ['ye', 'Year-end'],
@@ -456,6 +466,8 @@ P.ledger = () => {
         : '');
   }
   if (tab === 'debt') body = glDebts();
+  if (tab === 'cash') body = glCash();
+  if (tab === 'exp') body = glExp();
   if (tab === 'vat') body = glVat();
   if (tab === 'fa') body = glAssets();
   if (tab === 'ye') body = glYear();

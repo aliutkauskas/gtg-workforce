@@ -22,6 +22,7 @@ const BCAT = [
   ['owner', 'Owner money in or out'],
   ['transfer', 'Between own accounts'],
   ['loan', 'Loan'],
+  ['expenses', 'Worker expense report paid back'],
   ['other', 'Other cost']
 ];
 const bcatL = k => (BCAT.find(x => x[0] === k) || [, ''])[1];

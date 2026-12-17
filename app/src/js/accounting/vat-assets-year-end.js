@@ -51,6 +51,7 @@ function vatRows(m) {
         pct: i.rc ? 0 : vr,
         vatAmt: i.rc ? 0 : c.vat,
         ref: i.id,
+        cr: i.creditOf ? crOf(i) : null,
         miss: !cl.code && !cl.vat
       });
     });
@@ -177,12 +178,54 @@ function isafXml(m) {
 </PurchaseInvoices>
 <SalesInvoices>${R.S.map(
     x => `
-<Invoice><InvoiceNo>${xe(x.no)}</InvoiceNo>${party('CustomerInfo', x)}<InvoiceDate>${xe(x.date)}</InvoiceDate><InvoiceType>SF</InvoiceType><SpecialTaxation/><References/><VATPointDate>${x.date}</VATPointDate>${tot(x, 1)}</Invoice>`
+<Invoice><InvoiceNo>${xe(x.no)}</InvoiceNo>${party('CustomerInfo', x)}<InvoiceDate>${xe(x.date)}</InvoiceDate><InvoiceType>${x.cr ? 'KS' : 'SF'}</InvoiceType><SpecialTaxation/>${x.cr ? `<References><Reference><ReferenceNo>${xe(x.cr.number)}</ReferenceNo><ReferenceDate>${xe(x.cr.issued)}</ReferenceDate></Reference></References>` : '<References/>'}<VATPointDate>${x.date}</VATPointDate>${tot(x, 1)}</Invoice>`
   ).join('')}
 </SalesInvoices>
 </SourceDocuments>
 </iSAFFile>
 `;
+}
+// The VAT return FR0600: which box each line of the month goes to (VMI's table of i.SAF codes and FR0600 boxes).
+const FRB = [
+  ['11', 'Sales taxed in Lithuania, without VAT'],
+  ['12', 'Sales where the buyer pays the VAT (reverse charge)'],
+  ['13', 'Sales without VAT (exempt)'],
+  ['20', 'Services where the VAT is paid in another country'],
+  ['23', 'Services bought from abroad'],
+  ['24', 'Of them, from EU VAT payers'],
+  ['25', 'Purchases, without VAT'],
+  ['29', 'VAT on sales at 21%'],
+  ['30', 'VAT on sales at 9%'],
+  ['31', 'VAT on sales at 5%'],
+  ['32', 'VAT you work out on services from abroad'],
+  ['33', 'VAT you work out on reverse charge purchases'],
+  ['35', 'VAT you can deduct'],
+  ['36', 'VAT to pay (minus: to get back)']
+];
+function fr0600(R) {
+  const b = {};
+  const add = (k, v) => (b[k] = (b[k] || 0) + ct(v));
+  R.S.forEach(x => {
+    const vb = { PVM1: '29', PVM2: '30', PVM3: '31' }[x.code];
+    if (vb) {
+      add('11', x.net);
+      add(vb, x.vatAmt);
+    } else if (x.code === 'PVM5') add('13', x.net);
+    else if (x.code === 'PVM25') add('12', x.net);
+    else if (x.code === 'PVM15') add('20', x.net);
+  });
+  R.P.forEach(x => {
+    add('25', x.net);
+    add('35', x.vatAmt);
+    if (x.code === 'PVM25') add('33', x.vatAmt);
+    if (x.code === 'PVM21') {
+      add('23', x.net);
+      add('24', x.net);
+      add('32', x.vatAmt);
+    }
+  });
+  b['36'] = ['29', '30', '31', '32', '33', '34'].reduce((t, k) => t + (b[k] || 0), 0) - (b['35'] || 0);
+  return b;
 }
 function glVat() {
   const m = F.glm || prevMonth;
@@ -218,7 +261,15 @@ function glVat() {
  }
  ${!co.code ? '<div class="banner">Add your company code in company details first: i.SAF needs it.</div>' : ''}
  <div class="acts" style="margin-top:12px"><button class="pri" data-a="isafDl" data-m="${m}">${ic('down')}Download i.SAF file (XML)</button><a class="btn" href="https://www.vmi.lt/evmi/i.saf" target="_blank" rel="noopener">Open i.SAF at VMI</a></div>
- <p class="note" style="margin-top:10px">Upload the file in VMI i.SAF with your own login, then fill the FR0600 return in My VMI with the totals above. The tax codes follow the VMI classifier; PVM15 for services to EU clients and PVM25 for construction reverse charge are worth confirming with your accountant once.</p></div>`;
+ <p class="note" style="margin-top:10px">Upload the file in VMI i.SAF with your own login, then fill the FR0600 return in My VMI with the totals above. The tax codes follow the VMI classifier; PVM15 for services to EU clients and PVM25 for construction reverse charge are worth confirming with your accountant once.</p></div>
+ <div class="card sec"><h2>VAT return (FR0600)</h2><p class="note" style="margin:-4px 0 10px">The figures for each box. My VMI often fills them in from your i.SAF file: check they match before you send.</p><div class="tbl"><table class="fs"><tbody>${(() => {
+   const b = fr0600(R);
+   const L = FRB.filter(([k]) => b[k] || ['11', '25', '35', '36'].includes(k));
+   return L.map(
+     ([k, l]) =>
+       `<tr${k === '36' ? ' class="tot"' : ''}><td><b>${k}</b> ${e(l)}</td><td class="num">${k === '36' ? '<b>' + gEur(b[k] || 0) + '</b>' : gEur(b[k] || 0)}</td></tr>`
+   ).join('');
+ })()}</tbody></table></div></div>`;
 }
 // Fixed assets: straight-line depreciation, posted monthly.
 const FACC = {
