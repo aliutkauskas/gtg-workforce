@@ -77,29 +77,31 @@ Object.assign(A, {
           o: Object.entries(INVK).map(([k, v]) => [k, v[0] + ': ' + v[1]]),
           req: 1,
           full: 1,
-          d: 'claim'
+          d: 'items'
         },
         {
           k: 'projectId',
           t: 'select',
-          l: 'Project',
+          l: 'Project (optional)',
           o: pr.map(p => [p.id, p.name + ' · ' + cname(p.clientId)]),
-          req: 1,
+          blank: 'None: I will pick or type the client and the lines myself',
           full: 1
         },
-        { k: 'period', t: 'month', l: 'Period', d: thisMonth, req: 1 }
+        { k: 'period', t: 'month', l: 'Month', d: thisMonth }
       ],
       {},
       o => {
         const p = by('projects', o.projectId);
-        o.clientId = p.clientId;
-        if (o.kind === 'hours' && !hoursLines(o.clientId, o.period, o.projectId).length) {
+        o.clientId = p ? p.clientId : D.clients.length ? '' : '__new';
+        if (p && o.kind === 'hours' && !hoursLines(o.clientId, o.period, o.projectId).length) {
           toast('No approved hours on that project in ' + fm(o.period), 'bad');
           return false;
         }
         const dup =
+          p &&
           o.kind === 'hours' &&
           D.invoices.find(i => i.clientId === o.clientId && i.period === o.period && invKind(i) === 'hours');
+        NC = {};
         IE = invNewDraft(o);
         ieRender();
         if (dup) toast('Note: ' + dup.number + ' already bills hours for this client and month');
@@ -137,6 +139,17 @@ Object.assign(A, {
         { k: 'phone', l: 'Phone' },
         { k: 'web', l: 'Website', d: 'gtglobaleng.com' },
         { k: 'retention', t: 'number', l: 'Default retention on progress claims, %', d: 5 },
+        {
+          k: 'invLook',
+          t: 'select',
+          l: 'How invoices look',
+          o: [
+            ['classic', 'Classic, like our Excel invoices'],
+            ['modern', 'Modern, with the blue band']
+          ],
+          d: 'classic'
+        },
+        { k: 'invNext', l: 'Next invoice number (optional, e.g. 00280)' },
         { k: 'payDay', t: 'number', l: 'Payday: day of the month wages are paid', d: 10 },
         {
           k: 'a1Gross',
