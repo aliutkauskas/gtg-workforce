@@ -14,12 +14,24 @@ const b1Txt = s =>
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 300);
+// Numbers as B1 and Excel write them: 1234.56, 1 234,56, 1.234,56 or (1 234,56) for a minus.
 const b1Num = s => {
-  const v = String(s || '')
-    .replace(/\s/g, '')
-    .replace(',', '.');
+  let v = String(s ?? '')
+    .replace(/[\s\u00a0€]/g, '')
+    .replace(/^\((.*)\)$/, '-$1');
+  if (v.includes(',') && v.includes('.'))
+    v = v.lastIndexOf(',') > v.lastIndexOf('.') ? v.replace(/\./g, '').replace(',', '.') : v.replace(/,/g, '');
+  else v = v.replace(',', '.');
   return RNUM_B1.test(v) ? +v : 0;
 };
+const isNumB1 = s =>
+  RNUM_B1.test(
+    String(s ?? '')
+      .replace(/[\s\u00a0€]/g, '')
+      .replace(/^\((.*)\)$/, '-$1')
+      .replace(/\.(?=\d{3}(\D|$))/g, '')
+      .replace(',', '.')
+  );
 const RNUM_B1 = /^-?\d+(\.\d+)?$/;
 function parseSafT(txt) {
   const doc = new DOMParser().parseFromString(txt, 'application/xml');
@@ -94,6 +106,208 @@ function parseSafT(txt) {
   return { from, to, company, regNo, accounts, tx, customers, suppliers, invoices };
 }
 
+// ---------- reading a B1 report saved as Excel, CSV or HTML (when SAF-T is not switched on) ----------
+// Returns the rows of the first sheet as arrays of cell texts.
+async function b1Rows(file) {
+  const buf = new Uint8Array(await file.arrayBuffer());
+  if (buf[0] === 0xd0 && buf[1] === 0xcf)
+    throw new Error('This is an old Excel file (.xls). Open it in Excel or Numbers and save it as .xlsx, then try again.');
+  if (buf[0] === 0x50 && buf[1] === 0x4b) return xlsxRows(buf);
+  const txt = new TextDecoder(buf[0] === 0xff && buf[1] === 0xfe ? 'utf-16le' : 'utf-8').decode(buf);
+  if (/<table/i.test(txt)) {
+    const doc = new DOMParser().parseFromString(txt, 'text/html');
+    return [...doc.querySelectorAll('tr')].map(tr => [...tr.children].map(td => td.textContent.trim()));
+  }
+  const sep =
+    (txt.split('\n')[0].match(/;/g) || []).length > (txt.split('\n')[0].match(/,/g) || []).length
+      ? ';'
+      : txt.includes('\t')
+        ? '\t'
+        : ',';
+  return txt.split(/\r?\n/).map(l => {
+    const out = [];
+    let cur = '',
+      q = false;
+    for (const ch of l) {
+      if (ch === '"') q = !q;
+      else if (ch === sep && !q) {
+        out.push(cur.trim());
+        cur = '';
+      } else cur += ch;
+    }
+    out.push(cur.trim());
+    return out;
+  });
+}
+// A small .xlsx reader: finds the zip entries, unpacks them with the browser's own deflate, reads the first sheet.
+async function xlsxRows(buf) {
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  let eocd = -1;
+  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 70000); i--)
+    if (dv.getUint32(i, true) === 0x06054b50) {
+      eocd = i;
+      break;
+    }
+  if (eocd < 0) throw new Error('This Excel file is damaged.');
+  const n = dv.getUint16(eocd + 10, true);
+  let p = dv.getUint32(eocd + 16, true);
+  const ent = {};
+  for (let k = 0; k < n && dv.getUint32(p, true) === 0x02014b50; k++) {
+    const meth = dv.getUint16(p + 10, true),
+      csz = dv.getUint32(p + 20, true),
+      nl = dv.getUint16(p + 28, true),
+      xl = dv.getUint16(p + 30, true),
+      cl = dv.getUint16(p + 32, true),
+      lh = dv.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(buf.subarray(p + 46, p + 46 + nl));
+    ent[name] = { meth, csz, lh };
+    p += 46 + nl + xl + cl;
+  }
+  const read = async name => {
+    const z = ent[name];
+    if (!z) return '';
+    const s = z.lh + 30 + dv.getUint16(z.lh + 26, true) + dv.getUint16(z.lh + 28, true);
+    const raw = buf.subarray(s, s + z.csz);
+    if (z.meth === 0) return new TextDecoder().decode(raw);
+    const ds = new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    return await new Response(ds).text();
+  };
+  const X = t => new DOMParser().parseFromString(t, 'application/xml');
+  const tag = (el, n) => [...el.getElementsByTagNameNS('*', n)];
+  const ss = tag(X((await read('xl/sharedStrings.xml')) || '<a/>'), 'si').map(si =>
+    tag(si, 't')
+      .map(t => t.textContent)
+      .join('')
+  );
+  const first = Object.keys(ent)
+    .filter(x => /^xl\/worksheets\/sheet\d+\.xml$/.test(x))
+    .sort((a, b) => +a.replace(/\D/g, '') - +b.replace(/\D/g, ''))[0];
+  if (!first) throw new Error('No sheet found in this Excel file.');
+  const col = r => {
+    const m = /^([A-Z]+)/.exec(r || '');
+    return m ? [...m[1]].reduce((s, c) => s * 26 + c.charCodeAt(0) - 64, 0) - 1 : -1;
+  };
+  return tag(X(await read(first)), 'row').map(r => {
+    const out = [];
+    tag(r, 'c').forEach((c, i) => {
+      const t = c.getAttribute('t'),
+        v = tag(c, 'v')[0],
+        is = tag(c, 't');
+      let x = '';
+      if (t === 's') x = ss[+(v ? v.textContent : -1)] || '';
+      else if (t === 'inlineStr') x = is.map(z => z.textContent).join('');
+      else x = v ? v.textContent : '';
+      const k = col(c.getAttribute('r'));
+      out[k >= 0 ? k : i] = String(x).trim();
+    });
+    return Array.from(out, z => z || '');
+  });
+}
+// Dates written as 2026-11-30, 2026.11.30 or 2026/11/30.
+const b1Dates = t =>
+  [...String(t).matchAll(/(\d{4})[-./](\d{2})[-./](\d{2})/g)].map(m => m[1] + '-' + m[2] + '-' + m[3]).filter(okDateB1);
+// "Apyvarta su likučiais laikotarpio pradžioje ir pabaigoje" (turnover with opening and closing balances), or a plain
+// trial balance: one row per account, the code first, then its name, then the money columns.
+function parseB1Table(rows, fname) {
+  const low = v => String(v || '').toLowerCase();
+  // Which money column is which, from the header rows when they are there.
+  let hi = -1,
+    roles = null;
+  for (let i = 0; i < Math.min(rows.length, 30); i++) {
+    const r = rows[i].map(low);
+    if (r.some(c => /debet/.test(c)) && r.some(c => /kredit/.test(c))) {
+      hi = i;
+      break;
+    }
+  }
+  if (hi >= 0) {
+    const above = hi > 0 ? rows[hi - 1].map(low) : [];
+    let grp = '';
+    roles = rows[hi].map((c, j) => {
+      const a = above[j] || '';
+      if (/pradž|pradin|open/.test(a)) grp = 'o';
+      else if (/apyvart|turn|laikotarp/.test(a) && !/pradž|pabaig/.test(a)) grp = 't';
+      else if (/pabaig|galut|clos/.test(a)) grp = 'c';
+      const h = low(c);
+      const g = /pradž|pradin|open/.test(h) ? 'o' : /pabaig|galut|clos/.test(h) ? 'c' : /apyvart|turn/.test(h) ? 't' : grp;
+      if (/debet/.test(h)) return (g || '?') + 'd';
+      if (/kredit/.test(h)) return (g || '?') + 'c';
+      return '';
+    });
+    // Columns without a group in the header: first pair opening, then turnover, then closing.
+    const pairs = roles.filter(Boolean);
+    if (pairs.some(r => r[0] === '?')) {
+      const order = pairs.length >= 6 ? ['o', 't', 'c'] : pairs.length >= 4 ? ['o', 'c'] : ['c'];
+      let k = 0;
+      roles = roles.map(r => (r ? order[Math.min(order.length - 1, Math.floor(k++ / 2))] + r[1] : ''));
+    }
+  }
+  const accounts = [];
+  const seen = new Set();
+  rows.slice(hi + 1).forEach(r => {
+    // The account code: a number in the first three cells followed by the account name (not a row number).
+    let ci = -1;
+    for (let j = 0; j < 3; j++)
+      if (/^\d{1,10}$/.test(String(r[j] || '').trim()) && r[j + 1] && !isNumB1(r[j + 1])) {
+        ci = j;
+        break;
+      }
+    if (ci < 0) return;
+    const code = String(r[ci]).trim();
+    const name = b1Txt(r.slice(ci + 1).find(c => c && !isNumB1(c)) || '');
+    const v = { od: 0, oc: 0, td: 0, tc: 0, cd: 0, cc: 0 };
+    let got = false;
+    if (roles) {
+      roles.forEach((ro, j) => {
+        if (!ro || j <= ci || !isNumB1(r[j])) return;
+        v[ro] += Math.round(b1Num(r[j]) * 100);
+        got = true;
+      });
+    } else {
+      const nums = r
+        .slice(ci + 1)
+        .filter(c => c !== '' && isNumB1(c))
+        .map(c => Math.round(b1Num(c) * 100));
+      if (nums.length >= 6) [v.od, v.oc, v.td, v.tc, v.cd, v.cc] = nums.slice(-6);
+      else if (nums.length >= 2) [v.cd, v.cc] = nums.slice(-2);
+      got = nums.length >= 2;
+    }
+    if (!got || seen.has(code)) return;
+    // A sum row for a group (e.g. "24" above "2410") is left out when its sub-accounts are listed too.
+    seen.add(code);
+    const hasT = !!(roles ? roles.some(x => x && x[0] === 't') : v.td || v.tc);
+    const hasC = !!(roles ? roles.some(x => x && x[0] === 'c') : true);
+    const open = v.od - v.oc,
+      close = hasC ? v.cd - v.cc : open + v.td - v.tc;
+    accounts.push({ code, name, type: '', open, close, hasClose: true, turn: hasT ? v.td - v.tc : null });
+  });
+  // Drop group totals: a code that is the start of another listed code.
+  const codes = accounts.map(a => a.code);
+  const leaf = accounts.filter(a => !codes.some(c => c !== a.code && c.startsWith(a.code)));
+  if (!leaf.length)
+    throw new Error(
+      'I could not find accounts in this file. Send it to me in the chat and I will make the import read its layout.'
+    );
+  const top = rows
+    .slice(0, Math.max(hi, 8))
+    .map(r => r.join(' '))
+    .join(' ');
+  const ds = b1Dates(top).sort();
+  return {
+    kind: 'table',
+    from: ds[0] || '',
+    to: ds.length > 1 ? ds[ds.length - 1] : ds[0] || '',
+    company: '',
+    regNo: '',
+    accounts: leaf,
+    tx: [],
+    customers: [],
+    suppliers: [],
+    invoices: 0,
+    file: b1Txt(fname).slice(0, 120)
+  };
+}
+
 // ---------- checks: is the file complete and does it add up? ----------
 function b1Check(P) {
   const mv = {};
@@ -114,7 +328,15 @@ function b1Check(P) {
     if (!okDateB1(t.date) || (P.from && t.date < P.from) || (P.to && t.date > P.to)) outside++;
   });
   // Each account: opening balance + this period's entries should give the closing balance in the file.
-  const diff = P.accounts.filter(a => a.hasClose && a.open + (mv[a.code] || 0) !== a.close);
+  const table = !P.tx.length;
+  const diff = P.accounts.filter(a =>
+    table ? a.turn != null && a.open + a.turn !== a.close : a.hasClose && a.open + (mv[a.code] || 0) !== a.close
+  );
+  if (table)
+    P.accounts.forEach(a => {
+      if (a.close > 0) dr += a.close;
+      else cr -= a.close;
+    });
   const noAcc = [...new Set(Object.keys(mv))].filter(c => !P.accounts.some(a => a.code === c));
   const openSum = sum(P.accounts, a => a.open),
     closeSum = sum(P.accounts, a => a.close);
@@ -151,27 +373,29 @@ function b1Open() {
       {
         k: 'file',
         t: 'file',
-        l: 'SAF-T file from B1 (XML)',
+        l: 'File from B1: balances report (Excel) or SAF-T (XML)',
         full: 1,
         req: 1,
-        accept: '.xml,text/xml,application/xml',
-        hint: 'In B1 open Deklaravimas → SAF-T, choose the whole period you kept books in B1, press “Sugeneruoti SAF-T” and save the file.'
+        accept: '.xml,.xlsx,.xls,.csv,.htm,.html,.txt',
+        hint: 'In B1 open Ataskaitos → Didžiosios knygos ataskaitos → Apyvarta su likučiais laikotarpio pradžioje ir pabaigoje, choose the period and save it as Excel. A SAF-T file works too.'
       }
     ],
     {},
     async o => {
       if (!o.file) return;
       try {
-        const txt = await o.file.text();
-        B1P = parseSafT(txt);
-        B1P.file = b1Txt(o.file.name).slice(0, 120);
+        const head = new TextDecoder().decode(new Uint8Array(await o.file.slice(0, 4000).arrayBuffer()));
+        if (/<AuditFile|<\?xml/.test(head) && !/<table/i.test(head)) {
+          B1P = parseSafT(await o.file.text());
+          B1P.file = b1Txt(o.file.name).slice(0, 120);
+        } else B1P = parseB1Table(await b1Rows(o.file), o.file.name);
         B1P.map = Object.fromEntries(
           [...new Set([...B1P.accounts.map(a => a.code), ...B1P.tx.flatMap(t => t.lines.map(l => l.acc))])].map(c => [
             c,
             b1Guess(c)
           ])
         );
-        B1P.mode = 'full';
+        B1P.mode = B1P.tx.length ? 'full' : 'bal';
         B1P.cutoff = B1P.to;
         setTimeout(b1Preview, 0);
       } catch (er) {
@@ -201,29 +425,67 @@ function b1Preview() {
   modal(
     `<h2>Import the books from B1</h2>
   <p class="note">${e(P.company || 'Company')}${P.regNo ? ' · ' + e(P.regNo) : ''} · ${e(P.file || '')} · ${P.from ? fd(P.from) : '?'} to ${P.to ? fd(P.to) : '?'}</p>
-  <div class="grid k4">${kpi('Accounts', String(P.accounts.length || used.length), 'in the file', 0, 'list')}${kpi('Entries', String(P.tx.length), 'journal entries', 0, 'book')}${kpi('Clients and suppliers', String(P.customers.length + P.suppliers.length), P.customers.length + ' clients · ' + P.suppliers.length + ' suppliers', 0, 'users')}${kpi('Debits = credits', gEur(C.dr), C.dr === C.cr ? 'balanced' : 'off by ' + gEur(Math.abs(C.dr - C.cr)), C.dr !== C.cr, 'scale')}</div>
+  <div class="grid k4">${kpi('Accounts', String(P.accounts.length || used.length), 'in the file', 0, 'list')}${
+    P.tx.length
+      ? kpi('Entries', String(P.tx.length), 'journal entries', 0, 'book') +
+        kpi(
+          'Clients and suppliers',
+          String(P.customers.length + P.suppliers.length),
+          P.customers.length + ' clients · ' + P.suppliers.length + ' suppliers',
+          0,
+          'users'
+        )
+      : kpi(
+          'Bank at the end',
+          gEur(
+            sum(
+              P.accounts.filter(a => /^27/.test(a.code)),
+              a => a.close
+            )
+          ),
+          'accounts 27…',
+          0,
+          'wallet'
+        ) +
+        kpi(
+          'Result',
+          gEur(
+            -sum(
+              P.accounts.filter(a => /^[56]/.test(a.code)),
+              a => a.close
+            )
+          ),
+          'income less costs in the file',
+          0,
+          'chart'
+        )
+  }${kpi('Debits = credits', gEur(C.dr), C.dr === C.cr ? 'balanced' : 'off by ' + gEur(Math.abs(C.dr - C.cr)), C.dr !== C.cr, 'scale')}</div>
   <h3 class="fh">Checks</h3><ul class="chk-l">
-  ${ok(C.dr === C.cr && !C.off, C.off ? pl(C.off, 'entry does', 'entries do') + ' not balance on its own' : 'Every entry balances')}
-  ${ok(
-    !C.diff.length,
-    C.diff.length
-      ? pl(C.diff.length, 'account does', 'accounts do') +
-          ' not reach the closing balance in the file: ' +
-          e(
-            C.diff
-              .slice(0, 6)
-              .map(a => a.code)
-              .join(', ')
-          )
-      : 'Opening balance plus entries gives the closing balance on every account'
-  )}
-  ${ok(!C.outside, C.outside ? pl(C.outside, 'entry is', 'entries are') + ' dated outside the period or have no date' : 'All entries are inside the period')}
-  ${ok(!C.noAcc.length, C.noAcc.length ? pl(C.noAcc.length, 'account is', 'accounts are') + ' used but not listed: ' + e(C.noAcc.slice(0, 6).join(', ')) : 'Every account used is listed')}
+  ${P.tx.length ? ok(C.dr === C.cr && !C.off, C.off ? pl(C.off, 'entry does', 'entries do') + ' not balance on its own' : 'Every entry balances') : ok(C.dr === C.cr, C.dr === C.cr ? 'Debit and credit balances are equal' : 'Debit and credit balances differ by ' + gEur(Math.abs(C.dr - C.cr)))}
+  ${
+    !P.tx.length && !P.accounts.some(a => a.turn != null)
+      ? ''
+      : ok(
+          !C.diff.length,
+          C.diff.length
+            ? pl(C.diff.length, 'account does', 'accounts do') +
+                ' not reach the closing balance in the file: ' +
+                e(
+                  C.diff
+                    .slice(0, 6)
+                    .map(a => a.code)
+                    .join(', ')
+                )
+            : 'Opening balance plus entries gives the closing balance on every account'
+        )
+  }
+  ${!P.tx.length ? '' : ok(!C.outside, C.outside ? pl(C.outside, 'entry is', 'entries are') + ' dated outside the period or have no date' : 'All entries are inside the period')}
+  ${!P.tx.length ? '' : ok(!C.noAcc.length, C.noAcc.length ? pl(C.noAcc.length, 'account is', 'accounts are') + ' used but not listed: ' + e(C.noAcc.slice(0, 6).join(', ')) : 'Every account used is listed')}
   </ul>
   <form id="b1f" class="frm">
   <label>What to bring in<select name="mode">${opt(
     [
-      ['full', 'Full history: every entry, plus the opening balances'],
+      ...(P.tx.length ? [['full', 'Full history: every entry, plus the opening balances']] : []),
       ['bal', 'Balances only: one opening entry on the cut-off date']
     ],
     P.mode
@@ -248,7 +510,7 @@ function b1Records(P, mode, cutoff, map, imp) {
   if (mode === 'bal') {
     // One opening entry: each account's balance on the cut-off date.
     const B = {};
-    P.accounts.forEach(a => (B[a.code] = a.open));
+    P.accounts.forEach(a => (B[a.code] = P.tx.length || !a.hasClose ? a.open : a.close));
     P.tx.filter(t => t.date <= cutoff).forEach(t => t.lines.forEach(l => (B[l.acc] = (B[l.acc] || 0) + ct(l.dr) - ct(l.cr))));
     const L = {};
     Object.keys(B).forEach(c => (L[acc(c)] = (L[acc(c)] || 0) + B[c]));
