@@ -228,7 +228,7 @@ routerAdd("DELETE", "/api/gtg/session", (e) => {
 // Logins admin (super admin and admin).
 routerAdd("GET", "/api/gtg/users", (e) => {
   const role = e.auth.getString("role"); if (role !== "superadmin" && role !== "admin") throw new ForbiddenError("Admins only");
-  const out = $app.findAllRecords("users").map(r => ({ id: r.id, email: r.email(), name: r.getString("name"), role: r.getString("role"), workerId: r.getString("workerId"), cuserId: r.getString("cuserId"), clientId: r.getString("clientId"), disabled: r.getBool("disabled"), created: r.getString("created") }));
+  const out = $app.findAllRecords("users").map(r => ({ id: r.id, email: r.email(), name: r.getString("name"), role: r.getString("role"), workerId: r.getString("workerId"), cuserId: r.getString("cuserId"), clientId: r.getString("clientId"), disabled: r.getBool("disabled"), created: r.getString("created"), mfa: require(`${__hooks}/gtg_2fa.js`).status(r) }));
   return e.json(200, out);
 }, $apis.requireAuth("users"));
 
@@ -251,6 +251,8 @@ routerAdd("POST", "/api/gtg/users", (e) => {
   if (b.role === "worker" && !L.getDoc("workers", String(b.workerId || ""))) throw new BadRequestError("Choose the worker");
   r.set("cuserId", b.role === "client" ? String(b.cuserId || "") : ""); r.set("clientId", clientId);
   if (!!b.disabled && !isNew && !r.getBool("disabled")) r.refreshTokenKey(); // signs the person out everywhere
+  // Moved to an office role without two-step set up: signed out, and the next sign-in sets it up.
+  if (!isNew && r.getString("role") !== b.role && !r.getBool("mfaOn") && require(`${__hooks}/gtg_2fa.js`).REQUIRED.indexOf(b.role) >= 0) r.refreshTokenKey();
   r.set("disabled", !!b.disabled);
   if (b.password) { if (String(b.password).length < 10) throw new BadRequestError("Passwords need at least 10 characters"); r.setPassword(String(b.password)) }
   $app.save(r);
@@ -267,6 +269,65 @@ routerAdd("DELETE", "/api/gtg/users/{id}", (e) => {
   $app.delete(r);
   return e.json(200, { ok: true });
 }, $apis.requireAuth("users"));
+
+// ---------- two-step sign-in (gtg_2fa.js) ----------
+// A login that needs two-step but has not set it up can't use the API at all: its page signs out and the next sign-in
+// sets it up. Covers logins made before two-step existed and people moved into an office role.
+routerUse((e) => {
+  const a = e.auth;
+  if (a && a.collection().name === "users" && !a.getBool("mfaOn") && (a.getBool("mfaWant") || ["superadmin", "admin", "manager", "accountant"].indexOf(a.getString("role")) >= 0))
+    throw new UnauthorizedError("Sign in again to set up two-step sign-in.");
+  return e.next();
+});
+// Admins: turn two-step off for a login (lost phone). It is set up again at their next sign-in; they are signed out now.
+routerAdd("POST", "/api/gtg/users/{id}/2fa-reset", (e) => {
+  const me = e.auth.getString("role"); if (me !== "superadmin" && me !== "admin") throw new ForbiddenError("Admins only");
+  const r = $app.findRecordById("users", e.request.pathValue("id"));
+  if (r.id === e.auth.id) throw new BadRequestError("Use “Two-step sign-in” in your own menu for your own login.");
+  if (me !== "superadmin" && (r.getString("role") === "superadmin" || r.getString("role") === "admin")) throw new ForbiddenError("Only the super admin can reset two-step sign-in for an admin.");
+  const T = require(`${__hooks}/gtg_2fa.js`);
+  T.reset(r); $app.save(r);
+  const L = require(`${__hooks}/gtg_lib.js`);
+  try { L.audit(L.me(e.auth), "change", "", "Two-step sign-in reset for the login " + r.email()) } catch (_) { }
+  return e.json(200, T.status(r));
+}, $apis.requireAuth("users"));
+// My own two-step sign-in: what is on, new backup codes, start again on a new phone, turn on or off where optional.
+routerAdd("GET", "/api/gtg/2fa", (e) => {
+  const r = $app.findRecordById("users", e.auth.id);
+  return e.json(200, require(`${__hooks}/gtg_2fa.js`).status(r));
+}, $apis.requireAuth("users"));
+routerAdd("POST", "/api/gtg/2fa/backup", (e) => {
+  const T = require(`${__hooks}/gtg_2fa.js`);
+  const r = $app.findRecordById("users", e.auth.id), b = e.requestInfo().body || {};
+  if (!r.getBool("mfaOn")) throw new BadRequestError("Two-step sign-in is not on for your login.");
+  const s = T.checkCode(r.getString("mfaSecret"), b.otp, r.getInt("mfaLast"));
+  if (s < 0) throw new BadRequestError("That code is not right. Use the newest code from your app.");
+  const codes = T.newBackupCodes(); T.setBackups(r, codes); r.set("mfaLast", s); $app.save(r);
+  return e.json(200, { backup: codes });
+}, $apis.requireAuth("users"));
+routerAdd("POST", "/api/gtg/2fa/again", (e) => {
+  const T = require(`${__hooks}/gtg_2fa.js`);
+  const r = $app.findRecordById("users", e.auth.id), b = e.requestInfo().body || {};
+  if (!r.validatePassword(String(b.password || ""))) throw new BadRequestError("Your password is wrong.");
+  const on = b.on === undefined ? true : !!b.on;
+  if (!on && T.required(r)) throw new BadRequestError("Two-step sign-in can't be turned off for office logins.");
+  T.reset(r); r.set("mfaWant", on && !T.required(r)); $app.save(r);
+  return e.json(200, { ok: true, signedOut: true });
+}, $apis.requireAuth("users"));
+// Last resort on the server itself, when nobody who can reset it can sign in (for example the only super admin lost
+// their phone and their backup codes): docker exec <app container> /pb/pocketbase gtg-2fa-reset <email> --dir=/pb/pb_data --hooksDir=/pb/pb_hooks --migrationsDir=/pb/pb_migrations
+$app.rootCmd.addCommand(new Command({
+  use: "gtg-2fa-reset",
+  short: "Turn two-step sign-in off for one GTG login so it is set up again at the next sign-in",
+  run: (cmd, args) => {
+    const em = String(args[0] || "").trim().toLowerCase();
+    if (!em) { console.log("usage: gtg-2fa-reset <email>"); return }
+    let r = null; try { r = $app.findAuthRecordByEmail("users", em) } catch (_) { }
+    if (!r) { console.log("No login with that email."); return }
+    require(`${__hooks}/gtg_2fa.js`).reset(r); $app.save(r);
+    console.log("Two-step sign-in reset for " + em + ". It is set up again at the next sign-in.");
+  },
+}));
 
 // First run: create the super admin with the setup code printed by install.sh.
 routerAdd("GET", "/api/gtg/setup", (e) => {
@@ -618,6 +679,21 @@ onRecordAuthWithPasswordRequest((e) => {
   let m = load();
   const known = !!ip && ((m[gk] || {}).ips || []).indexOf(ip) >= 0;
   if (id && ((m[pk] && m[pk].until > now) || (!known && m[ek] && m[ek].until > now))) throw new ApiError(429, "Too many wrong passwords. Try again in 10 minutes.", {});
+  // Two-step sign-in (gtg_2fa.js): when the password is right and the login needs it, the authenticator code decides.
+  // A missing code is not a wrong password, so it is not counted; wrong codes have their own counter per login.
+  const rec = e.record;
+  if (id && rec && !rec.getBool("disabled") && rec.validatePassword(String(e.password || ""))) {
+    const T = require(`${__hooks}/gtg_2fa.js`);
+    if (T.needs(rec)) {
+      const g = T.gate(rec, String((e.requestInfo().body || {}).otp || "").trim().slice(0, 40));
+      if (g && g.status) return e.json(g.status, g.body);
+      m = load(); delete m[pk];
+      if (ip) { const gg = m[gk] || { ips: [] }; gg.ips = [ip].concat(gg.ips.filter(x => x !== ip)).slice(0, 8); m[gk] = gg }
+      save(m);
+      // Set-up finished, or a backup code was used: the answer carries what the page must show once.
+      if (g && (g.done || g.backupUsed)) return e.json(200, { token: rec.newAuthToken(), record: { id: rec.id, email: rec.email() }, backup: g.backup || null, backupUsed: !!g.backupUsed, backupLeft: g.backupLeft === undefined ? null : g.backupLeft });
+    }
+  }
   try { e.next() } catch (err) {
     if (id) { m = load(); bump(m, pk, MAX); bump(m, ek, MAXALL); save(m) }
     throw err;
