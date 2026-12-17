@@ -1426,6 +1426,7 @@
 "Net {n} + VAT {n} is not the total {n} on the bill": "Suma be PVM {0} + PVM {1} nesutampa su sąskaitos suma {2}",
 "Never, only when HR sends it": "Niekada, tik kai siunčia personalas",
 "New backup codes": "Nauji atsarginiai kodai",
+"New client (saved to your client list)": "Naujas klientas (bus įrašytas į klientų sąrašą)",
 "New client, not registered yet": "Naujas klientas, dar neužregistruotas",
 "New client:": "Naujas klientas:",
 "New document template": "Naujas dokumento šablonas",
