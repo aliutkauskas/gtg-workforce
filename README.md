@@ -62,6 +62,13 @@ Then open http://localhost:8090/_/. The first time, create a panel account on th
 - `python3 build.py` joins them into `app/index.html` (the beta, one file) and `pb_public/index.html` (what the server serves). Do not edit those two by hand.
 - `python3 build.py --check` says whether the saved pages match the sources. CI runs it on every push.
 - `web/shim.js` connects the page to this server. `pb_hooks/` is the server code.
+
+## Two-step sign-in
+
+Office logins (super admin, admin, HR manager, accountant) type a code from an authenticator app (Microsoft Authenticator, Google Authenticator, Apple Passwords...) after their password. They set it up at their first sign-in by scanning a QR code, and get ten backup codes. Clients and workers can turn it on under Security. A lost phone: sign in with a backup code and use "Move to a new phone", or an admin presses "Reset two-step sign-in" on the login (only the super admin can do that for admins). If nobody can sign in (the only super admin lost the phone and the backup codes), on the server:
+
+    docker exec <app container> /pb/pocketbase gtg-2fa-reset <email> --dir=/pb/pb_data --hooksDir=/pb/pb_hooks --migrationsDir=/pb/pb_migrations
+
 - `node tools/same-program.cjs before.html after.html` proves that moving or re-formatting code changed nothing.
 
 ## Tests
