@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qfPDtFGhCqlQBA2CGn/5LEcoViG/qawKruZ71D7RCT0=' 'sha256-NlIPViALwvNXrUbl8O/kOrXWVcQzqr8tRsN7x5eIDMk=' 'sha256-3SrtgELXQ2JUr2diTpCvN15KuH9KZRlqcP7VA2+OEiU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qfPDtFGhCqlQBA2CGn/5LEcoViG/qawKruZ71D7RCT0=' 'sha256-NlIPViALwvNXrUbl8O/kOrXWVcQzqr8tRsN7x5eIDMk=' 'sha256-PQfII0pVk/Ew1gI6yPXnGdlN3zdAswqXDprXauULV3g='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GTG Workforce</title>
@@ -21946,6 +21946,13 @@ document.addEventListener('submit', async ev => {
       }
     ];
   } else IE.history = [{ at: now, by: by_, what: 'Created as draft' }];
+  // A flagged difference is settled once the lines add up to what the invoice says, with no difference line left.
+  if (
+    IE.check &&
+    !IE.lines.some(l => l.desc === 'Difference to the invoice total') &&
+    Math.abs(invCalc(IE).net - +IE.check.printed) <= 0.02
+  )
+    delete IE.check;
   const inv = IE;
   IE = null;
   close();
@@ -23575,10 +23582,7 @@ Object.assign(A, {
     const { check, ...rest } = i;
     await putOk('invoices', {
       ...rest,
-      history: [
-        ...(i.history || []),
-        { at: new Date().toISOString(), by: whoName(), what: 'Difference marked as checked' }
-      ]
+      history: [...(i.history || []), { at: new Date().toISOString(), by: whoName(), what: 'Difference marked as checked' }]
     });
     close();
     toast('Marked as checked');
@@ -23654,7 +23658,11 @@ Object.assign(A, {
     close();
     toast(
       `${pl(body.lines.length, 'line', 'lines')} taken from the file` +
-        (diff ? ' · a difference line keeps the invoice total' : '')
+        (diff
+          ? body.kind === 'items'
+            ? ' · a difference line keeps the invoice total'
+            : ' · the claim does not match the total, check it'
+          : '')
     );
     viewInvoice(by('invoices', i.id));
   },

@@ -231,6 +231,13 @@ document.addEventListener('submit', async ev => {
       }
     ];
   } else IE.history = [{ at: now, by: by_, what: 'Created as draft' }];
+  // A flagged difference is settled once the lines add up to what the invoice says, with no difference line left.
+  if (
+    IE.check &&
+    !IE.lines.some(l => l.desc === 'Difference to the invoice total') &&
+    Math.abs(invCalc(IE).net - +IE.check.printed) <= 0.02
+  )
+    delete IE.check;
   const inv = IE;
   IE = null;
   close();
