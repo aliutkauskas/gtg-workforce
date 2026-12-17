@@ -61,6 +61,7 @@ const CCAT = {
   Travel: '6007',
   Insurance: '6120',
   Office: '6110',
+  'Bank fees': '6130',
   Software: '6110',
   Tools: '6190',
   Other: '6190'

@@ -12,7 +12,7 @@ const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 const MAXB = 8 * 1024 * 1024;   // biggest file sent for reading
 const DAYMAX = 300;             // paid reads per day, at most
 const MAXTXT = 60000;           // most text taken from a spreadsheet, Word file or text file
-const CATS = ["Materials", "Housing", "Cars", "Flights", "Subcontractor", "Other"];
+const CATS = ["Materials", "Housing", "Cars", "Flights", "Subcontractor", "Office", "Insurance", "Bank fees", "Other"];
 const READERS = ["superadmin", "admin", "accountant"];
 
 function api() { return String($os.getenv("GTG_AI_API") || API).replace(/\/+$/, "") }
@@ -313,12 +313,15 @@ const SCHEMA = {
     is_invoice: { type: "boolean" },
     doc_type: { type: "string", enum: ["invoice", "credit_note", "receipt", "proforma", "statement", "other"] },
     seller: S, seller_code: S, seller_vat: S, seller_iban: S, buyer: S, buyer_code: S, buyer_vat: S, buyer_address: S,
-    invoice_no: S, date: S, due: S, currency: S, net: S, vat: S, total: S,
+    invoice_no: S, date: S, due: S, payment_days: S, reference: S, attention: S, period: S, period_start: S, currency: S, net: S, vat: S, total: S,
     vat_rate: { type: "string", enum: ["21", "9", "5", "0", "rc", "other", ""] },
     category: { type: "string", enum: CATS },
+    layout: { type: "string", enum: ["lines", "claim"] },
+    lines: { type: "array", items: { type: "object", additionalProperties: false, properties: { desc: S, qty: S, unit: S, price: S, amount: S, contract_value: S, pct: S }, required: ["desc", "qty", "unit", "price", "amount", "contract_value", "pct"] } },
+    claimed_to_date: S, previous_claimed: S, retention_pct: S, retention_amount: S,
     description: S, person: S, note: S
   },
-  required: ["is_invoice", "doc_type", "seller", "seller_code", "seller_vat", "seller_iban", "buyer", "buyer_code", "buyer_vat", "buyer_address", "invoice_no", "date", "due", "currency", "net", "vat", "total", "vat_rate", "category", "description", "person", "note"]
+  required: ["is_invoice", "doc_type", "seller", "seller_code", "seller_vat", "seller_iban", "buyer", "buyer_code", "buyer_vat", "buyer_address", "invoice_no", "date", "due", "payment_days", "reference", "attention", "period", "period_start", "currency", "net", "vat", "total", "vat_rate", "category", "layout", "lines", "claimed_to_date", "previous_claimed", "retention_pct", "retention_amount", "description", "person", "note"]
 };
 // The reader reports both parties exactly as printed. Which side is us is decided afterwards, in tidy(), against the
 // Company details: an invoice we sent to a client and one we received from a supplier both arrive here.
@@ -337,11 +340,17 @@ function system(us) {
     "- seller_iban: the IBAN the money is to be paid to, without spaces.",
     "- buyer, buyer_code, buyer_vat: the same for the buyer. buyer_address: the buyer's address as one line.",
     "- invoice_no: the invoice or receipt number, with its series. For a ticket or booking, the booking reference.",
-    "- date: the invoice date as YYYY-MM-DD. due: the payment due date as YYYY-MM-DD.",
+    "- date: the invoice date as YYYY-MM-DD. due: the payment due date as YYYY-MM-DD, only when a date is printed. payment_days: the number of days to pay when the document says so (\"Payment is due within 30 days\" gives 30), otherwise empty.",
+    "- reference: the customer's reference, order or PO number as printed (Reference, Your reference, PO, Užsakymo nr.). Empty when it says N/A or is blank. attention: the person the invoice is for (Reporting to, Attention, Att.), if any.",
+    "- period: the service period exactly as printed, for example 08/11/26-15/11/26 or November 2026. period_start: the first day of that period as YYYY-MM-DD (dates like 08/11/26 are day/month/year).",
     "- currency: the three-letter currency of the amounts, for example EUR.",
     "- net, vat, total: the amount without VAT, the VAT amount and the amount to pay, as plain numbers with a dot for decimals and no spaces or currency sign, for example 1234.56. A credit note has negative amounts. If only the total is printed, give the total and leave the others empty.",
     "- vat_rate: 21, 9, 5 or 0 for Lithuanian VAT at that rate. rc when the document says reverse charge (atvirkštinis apmokestinimas, 96 straipsnis, Article 196, käännetty verovelvollisuus) or a seller in one EU country charges no VAT to a VAT-registered buyer in another. other when VAT of another country is charged (for example Finnish 25.5 % or Austrian 20 %) or several rates are mixed. Empty when it cannot be told.",
-    "- category: what was sold. Materials (cable, fixings, tools, consumables, workwear, equipment hire), Housing (rent, hotels, apartments, utilities and cleaning for accommodation), Cars (lease, rental, repairs, car insurance, fuel, parking, road tolls), Flights (plane, ferry, train and bus tickets, travel agencies), Subcontractor (labour, works or engineering services), Other (everything else: phone, software, bookkeeping, bank, office, training, certificates).",
+    "- category: what was sold. Materials (cable, fixings, tools, consumables, workwear, equipment hire), Housing (rent, hotels, apartments, utilities and cleaning for accommodation), Cars (lease, rental, repairs, car insurance, fuel, parking, road tolls), Flights (plane, ferry, train and bus tickets, travel agencies), Subcontractor (labour, works or engineering services), Office (office rent, office utilities and cleaning, phone and internet, software and subscriptions, office supplies, bookkeeping and legal services), Insurance (company, liability and worker insurance; car insurance is Cars), Bank fees (bank and payment service charges), Other (everything else: training, certificates, advertising, fees to authorities).",
+    "- layout: claim when the document is a progress or stage claim (each line has a contract value and a percent complete, often with previous claims and retention). Otherwise lines.",
+    "- lines: every line of the table, top to bottom, with the description exactly as printed (names included). Leave out lines with no description and no amount, and the subtotal, VAT and total rows. For each line give qty, unit (h, days, pcs …, if printed), price (unit price) and amount, as plain numbers like the amounts below; empty when not printed. For a claim give contract_value (the line's contract or budget value) and pct (percent complete to date, as a number from 0 to 100: 0.85 or 85% both give 85), and amount (claimed to date for that line); leave qty and price empty. A line with no quantity and an amount of 0 still goes in, with qty empty.",
+    "- claimed_to_date, previous_claimed, retention_pct, retention_amount: for a claim, as printed (retention_pct as a number, 5 for 5 %). Otherwise empty.",
+    "- net, vat and total are always the amounts printed on the document, even when the lines add up to something else.",
     "- description: what was sold, in at most 12 words, in English.",
     "- person: the passenger, guest or driver named on the document, if any.",
     "- note: one short sentence only if the bookkeeper must know something, for example that the document is hard to read, the amounts do not add up, or it is already marked as paid. Otherwise empty."
@@ -424,11 +433,11 @@ function errText(res) {
 // Sends the document. Three shapes are tried in turn if the service refuses the request itself (400):
 // the full one, without the fallback model, and without the answer schema (the instructions still ask for JSON).
 function ask(cfg, block, K) {
-  const base = { model: model(), max_tokens: 8000, system: K.system(), messages: [{ role: "user", content: [block, { type: "text", text: "Read this document and fill in the fields." }] }] };
+  const base = { model: model(), max_tokens: 16000, system: K.system(), messages: [{ role: "user", content: [block, { type: "text", text: "Read this document and fill in the fields." }] }] };
   const shapes = [
     () => ({ body: Object.assign({}, base, { output_config: { effort: effort(), format: { type: "json_schema", schema: K.schema } }, fallbacks: "default" }), beta: FALLBACK_BETA }),
     () => ({ body: Object.assign({}, base, { output_config: { effort: effort(), format: { type: "json_schema", schema: K.schema } } }), beta: "" }),
-    () => ({ body: Object.assign({}, base, { system: base.system + "\nAnswer with one JSON object only, with exactly these keys: " + K.schema.required.join(", ") + "." + (K.schema.properties.journeys ? " journeys is a list of objects with the keys date, time, from, to." : "") + " No other text." }), beta: "" })
+    () => ({ body: Object.assign({}, base, { system: base.system + "\nAnswer with one JSON object only, with exactly these keys: " + K.schema.required.join(", ") + "." + (K.schema.properties.journeys ? " journeys is a list of objects with the keys date, time, from, to." : "") + (K.schema.properties.lines ? " lines is a list of objects with the keys desc, qty, unit, price, amount, contract_value, pct." : "") + " No other text." }), beta: "" })
   ];
   let start = Math.min(shapes.length - 1, Math.max(0, +cfg.shape || 0)), last = "";
   for (let i = start; i < shapes.length; i++) {
@@ -436,7 +445,7 @@ function ask(cfg, block, K) {
     if (sh.beta) headers["anthropic-beta"] = sh.beta;
     let res = null;
     for (let tries = 0; tries < 2; tries++) {
-      try { res = $http.send({ url: api() + "/v1/messages", method: "POST", timeout: 110, headers, body: JSON.stringify(sh.body) }) }
+      try { res = $http.send({ url: api() + "/v1/messages", method: "POST", timeout: 170, headers, body: JSON.stringify(sh.body) }) }
       catch (x) { throw new BadRequestError("Claude could not be reached. Try again in a minute.") }
       if ([429, 500, 502, 503, 529].indexOf(res.statusCode) < 0) break;
       if (!tries) sleep(2500);
@@ -505,6 +514,23 @@ function tidy(raw, us) {
   if (has("total") && !has("net") && !has("vat")) { x.net = x.total; x.vat = 0; x.onlyTotal = true }
   if (has("net") && has("vat") && has("total") && Math.abs(x.net + x.vat - x.total) > 0.02) x.sumOff = true;
   if (!x.vatRate && !x.onlyTotal && has("net") && has("vat") && x.net) { const p = x.vat / x.net * 100; const hit = [21, 9, 5, 0].filter((k) => Math.abs(p - k) < 0.35)[0]; x.vatRate = hit !== undefined ? String(hit) : "other" }
+  // The document's own structure: every line, the period, the reference and the payment terms.
+  const day = okDay(r.period_start), pd = /^\d{1,3}$/.test(String(r.payment_days || "").trim()) ? +String(r.payment_days).trim() : "";
+  x.v = 2; x.custRef = /^(n\/?a|-|—|none)$/i.test(clean(r.reference, 80)) ? "" : clean(r.reference, 80); x.attn = clean(r.attention, 80);
+  x.periodTxt = clean(r.period, 60); x.periodStart = day; x.payDays = pd;
+  if (!x.due && x.date && pd !== "" && pd <= 365) { const t = new Date(Date.parse(x.date + "T00:00:00Z") + pd * 864e5); x.due = t.toISOString().slice(0, 10) }
+  x.layout = r.layout === "claim" ? "claim" : "lines";
+  const pct = (v) => { const n = money(v); return n === "" ? "" : n };
+  x.lines = (Array.isArray(r.lines) ? r.lines : []).slice(0, 200).map((l) => {
+    l = l && typeof l === "object" ? l : {};
+    return { desc: clean(l.desc, 200), qty: money(l.qty), unit: clean(l.unit, 12), price: money(l.price), amount: money(l.amount), value: money(l.contract_value), pct: pct(l.pct) };
+  }).filter((l) => l.desc || (l.amount !== "" && l.amount !== 0));
+  if (x.layout === "claim") {
+    // A percent given as a share (0.85) when the line amount shows it means 85 %.
+    x.lines.forEach((l) => { if (l.pct !== "" && l.value !== "" && l.amount !== "" && l.pct <= 1 && Math.abs(l.value * l.pct - l.amount) < Math.abs(l.value * l.pct / 100 - l.amount)) l.pct = Math.round(l.pct * 1e6) / 1e4 });
+    x.toDate = money(r.claimed_to_date); x.prev = money(r.previous_claimed); x.retPct = money(r.retention_pct); x.retAmt = money(r.retention_amount);
+    if (x.retPct !== "" && x.retPct > 0 && x.retPct < 1) x.retPct = Math.round(x.retPct * 1e4) / 100;
+  }
   if (sellerUs && buyerUs) x.bothUs = true; // our name on both sides: left as a bill, with a note on the page
   return x;
 }
@@ -576,14 +602,14 @@ function read(auth, body) {
   const name = clean(body.fileName || rec.getString("file"), 120) || "bill", now = new Date().toISOString();
   const bill = { status: "new", src: "upload", fileUrl: "/_blob/" + rec.id, fileName: name, fileType: clean(body.fileType, 80), by: clean(auth.getString("name") || auth.email(), 80), at: now, x: {}, err: "" };
   const want = /^b[a-z0-9]{6,30}$/.test(String(body.id || "")) ? String(body.id) : "", was = want ? L.getDoc("bills", want) : null;
-  const again = !!was && was.data.fileUrl === bill.fileUrl && (was.data.status === "failed" || (was.data.status === "new" && !(was.data.x || {}).dir));
+  const again = !!was && was.data.fileUrl === bill.fileUrl && (was.data.status === "failed" || (was.data.status === "new" && (was.data.x || {}).v !== 2));
   const key = want && (!was || again) ? want : newKey(); // a failed one, or one read before sent and received were told apart, is read again in place
   const fail = (msg) => { bill.status = "failed"; bill.err = clean(msg, 240); return saveBill(key, bill) };
   let bytes; try { bytes = fileBytes(rec, MAXB) } catch (_) { return fail("The file could not be opened.") }
   if (bytes.length > MAXB) return fail("This file is bigger than 8 MB, so it was not read automatically.");
   const u = u8(bytes); bill.hash = $security.sha256(String(u.length) + ":" + b64(u.subarray(0, Math.min(u.length, 300000))));
   // The same file again: answer with what is already known, and spend nothing.
-  const same = L.listCol("bills").find((b) => b.hash && b.hash === bill.hash && b.status !== "failed" && (b.x || {}).dir && b.id !== key);
+  const same = L.listCol("bills").find((b) => b.hash && b.hash === bill.hash && b.status !== "failed" && (b.x || {}).v === 2 && b.id !== key);
   if (same && !again) { bill.dupOf = same.id; bill.x = same.x || {}; bill.kind = same.kind || ""; bill.read = same.read || ""; return saveBill(key, bill) }
   let r; try { r = readFile(u, name, KINDS.bill) } catch (x) { return fail(noKey(x) ? "nokey" : (x && x.message) || String(x)) }
   bill.kind = r.kind; bill.x = r.x; bill.read = r.at; bill.model = r.model;
