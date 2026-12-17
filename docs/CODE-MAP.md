@@ -233,11 +233,13 @@ Month-end, GPM and Sodra reports, general ledger, VAT, assets, year-end.
 
 | File | What is in it |
 |---|---|
+| `cash-book-and-expenses.js` | Cash book (KPO/KIO slips, running balance, printable slips, CSV) and expense reports (avansinės apyskaitos: receipts a worker paid, owed on 4486 until paid back in cash or by bank). Both are `journal` records with `kind` 'cash' or 'exp' and their postings in `lines`. |
+| `debts-and-account-card.js` | Debts tab of Accounts (who owes us and whom we owe on a date, by age, checked against 2410/4430/4431), the debt reconciliation act (LT/EN), and the account card (opening and running balance, CSV). |
 | `exports-vat-month-close.js` | CSV exports (payroll, sales, purchases), VAT of a month, and closing a month. |
 | `general-ledger.js` | General ledger: Lithuanian chart of accounts and postings built from invoices, payslips, bills, flights and the bank. |
 | `gpm-sodra.js` | Lithuanian payroll taxes: the monthly GPM and Sodra figures, cards and files. |
 | `month-end-page.js` | The Month-end page, payment reminders, and saving a supplier bill. |
-| `vat-assets-year-end.js` | VAT (i.SAF file), fixed assets and the year-end statements. |
+| `vat-assets-year-end.js` | VAT (i.SAF file), fixed assets, the year-end statements, the profit tax estimate (rates by year in `PTR`) and the FR0600 box figures (`fr0600`). Credit notes go to i.SAF as type KS with a reference to the invoice. |
 
 ### `admin/`
 
