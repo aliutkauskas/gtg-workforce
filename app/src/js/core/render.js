@@ -84,7 +84,7 @@ function render() {
       .map(x => x[0])
       .join('')
       .slice(0, 2)
-  )}</span><div class="mi"><b title="${e(CU() ? CU().name : who)}">${e(CU() ? CU().name : who)}</b><small>${CU() ? (CU().role === 'site' ? 'Site manager' : 'Commercial') + ' · ' + e(cname(S.id)) : e(myRole())}</small></div><div class="mb">${window.GTG_AUTH ? `<button data-a="pwChange">${ic('key')}<span>Password</span></button>` : ''}<button data-a="logout">${ic('out')}<span>Sign out</span></button></div></div>${langSel('side')}</nav><header class="mtop">${brandMini()}<b>${e(navFor().find(x => x[0] === pg)?.[1] || '')}</b><button class="mqs" data-a="qsOpen" aria-label="Quick search">${ic('search')}</button><button class="mav" data-a="mMore" aria-label="Account and more pages" style="background:${S.role === 'superadmin' ? 'linear-gradient(135deg,#22d3ee,#1d4ed8)' : hue(S.role + S.id)}">${e(
+  )}</span><div class="mi"><b title="${e(CU() ? CU().name : who)}">${e(CU() ? CU().name : who)}</b><small>${CU() ? (CU().role === 'site' ? 'Site manager' : 'Commercial') + ' · ' + e(cname(S.id)) : e(myRole())}</small></div><div class="mb">${window.GTG_AUTH ? `<button data-a="secMenu">${ic('key')}<span>Security</span></button>` : ''}<button data-a="logout">${ic('out')}<span>Sign out</span></button></div></div>${langSel('side')}</nav><header class="mtop">${brandMini()}<b>${e(navFor().find(x => x[0] === pg)?.[1] || '')}</b><button class="mqs" data-a="qsOpen" aria-label="Quick search">${ic('search')}</button><button class="mav" data-a="mMore" aria-label="Account and more pages" style="background:${S.role === 'superadmin' ? 'linear-gradient(135deg,#22d3ee,#1d4ed8)' : hue(S.role + S.id)}">${e(
     String(whoName())
       .split(' ')
       .map(x => x[0])
