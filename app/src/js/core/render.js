@@ -59,6 +59,7 @@ function render() {
     S.role !== 'worker' && S.role !== 'client'
       ? D.terms.filter(t => t.status === 'requested').length + sdList().filter(x => x.state !== 'submitted').length
       : 0;
+  appBadge(cnt);
   const banner =
     mode === 'preview'
       ? `<div class="banner">Preview mode: the saved database isn't reachable here, so you're seeing sample data and changes won't be kept.</div>`

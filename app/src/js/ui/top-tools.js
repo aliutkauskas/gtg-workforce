@@ -29,7 +29,7 @@ function topTools() {
     hasBell()
       ? `<button class="tb bell" data-a="bellOpen" aria-label="Alerts" title="Alerts">${ic('bell')}<span class="bn" id="bellN" hidden></span></button>`
       : ''
-  }<button class="tb" data-a="thNext" aria-label="${thLabel(thGet())}" title="${thLabel(thGet())}">${ic(thIcon(thGet()))}</button>`;
+  }<button class="tb" data-a="appOpen" aria-label="Phone app & reminders" title="Phone app & reminders">${ic('phone')}</button><button class="tb" data-a="thNext" aria-label="${thLabel(thGet())}" title="${thLabel(thGet())}">${ic(thIcon(thGet()))}</button>`;
 }
 // The bell's number is worked out just after the page is drawn, so it never slows the drawing down.
 let bellT = 0;
