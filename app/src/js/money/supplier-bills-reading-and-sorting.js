@@ -4,7 +4,7 @@
  * list.
  */
 // ---------- bills to sort: invoices dropped in are read automatically on the server, then confirmed here ----------
-const BCATS = ['Materials', 'Housing', 'Cars', 'Flights', 'Subcontractor', 'Other'];
+const BCATS = ['Materials', 'Housing', 'Cars', 'Flights', 'Subcontractor', 'Office', 'Insurance', 'Bank fees', 'Other'];
 let AIS = null,
   AIT = 0;
 const BQ = [];
@@ -383,6 +383,51 @@ function invMatch(x) {
   );
 }
 const invDupOf = x => (bKey(x.ref) ? D.invoices.find(i => bKey(i.number) === bKey(x.ref)) || null : null);
+// The invoice body as printed on the file: every line (hours × rate, or contract value × % for a progress claim),
+// the period, the reference and retention. When the lines do not add up to the printed amount, a difference line
+// keeps the total as invoiced, and the row says so.
+function invBody(x, vatRate, net) {
+  const L = x.v === 2 ? x.lines || [] : [];
+  const n = v => (v === '' || v == null ? '' : +v);
+  const claim = x.layout === 'claim' && L.some(l => n(l.value) !== '');
+  const rc = vatRate === 'rc',
+    vr = rc ? 0 : +vatRate || 0;
+  let o;
+  if (claim) {
+    const lines = L.map(l => ({
+      desc: l.desc || '',
+      value: n(l.value) === '' ? 0 : n(l.value),
+      pct: n(l.pct) === '' ? 0 : n(l.pct)
+    }));
+    const toDate = lines.reduce((a, l) => a + (l.value * l.pct) / 100, 0),
+      prev = n(x.prev) === '' ? 0 : n(x.prev),
+      sub = toDate - prev;
+    const retention = n(x.retPct) !== '' ? n(x.retPct) : n(x.retAmt) !== '' && sub ? r2((n(x.retAmt) / sub) * 100) : 0;
+    o = { kind: 'claim', lines, prev, retention, claimNo: 1 };
+  } else if (L.length) {
+    const lines = L.map(l => {
+      const a = n(l.amount),
+        pr = n(l.price);
+      let q = n(l.qty);
+      if (q === '') q = pr !== '' && a !== '' && pr ? r2(a / pr) : a !== '' ? 1 : 0;
+      let p2 = pr !== '' ? pr : a !== '' ? a / (q || 1) : 0;
+      if (a !== '' && Math.abs(q * p2 - a) > 0.01) {
+        q = 1;
+        p2 = a;
+      }
+      return { desc: l.desc || '', qty: q, unit: l.unit || '', price: p2 };
+    });
+    o = { kind: 'items', lines };
+  } else o = { kind: 'items', lines: [{ desc: x.desc || 'As per the attached invoice', qty: 1, unit: '', price: +net || 0 }] };
+  const got = invCalc({ ...o, vatRate: vr }).net,
+    diff = net === '' || net == null ? 0 : r2(+net - got);
+  if (Math.abs(diff) > 0.02) {
+    o.diff = diff;
+    o.sum = got;
+    if (o.kind === 'items') o.lines.push({ desc: 'Difference to the invoice total', qty: 1, unit: '', price: diff });
+  }
+  return { ...o, vatRate: vr, rc, periodTxt: x.periodTxt || '', ref: x.custRef || '', attn: x.attn || '' };
+}
 // The client invoice this would become. A client not on the platform yet is added with the details from the invoice.
 function invDraft(b) {
   const x = bx(b),
@@ -430,6 +475,21 @@ function invNotes(b, dr) {
   if (dr.fx) N.push(['a', `Amounts are not in euros: ${x.currency}. Enter the euro amount`]);
   if (x.sumOff) N.push(['a', 'The amounts do not add up. Check them']);
   if (x.onlyTotal) N.push(['a', 'Only the total is on the document. Enter the amount without VAT']);
+  if (x.v !== 2) N.push(['a', 'Read before every line was taken from the file. Read it again']);
+  else if (dr.net !== '' && dr.net != null) {
+    const bd = invBody(x, dr.vatRate, dr.net);
+    N.push([
+      'g',
+      bd.kind === 'claim'
+        ? `Progress claim · ${pl(bd.lines.length, 'line', 'lines')}`
+        : pl(bd.lines.length - (bd.diff ? 1 : 0), 'line', 'lines') + ' as on the file'
+    ]);
+    if (bd.diff)
+      N.push([
+        'a',
+        `The lines add up to ${eur(bd.sum)}, the invoice says ${eur(+dr.net)}. ${bd.kind === 'items' ? 'A difference line keeps the invoice total' : 'Check the claim'}`
+      ]);
+  }
   if (x.vatRate === 'other') N.push(['a', 'Foreign or mixed VAT. Check the VAT']);
   if (x.docType === 'credit_note') N.push(['n', 'Credit note']);
   if (x.note) N.push(['n', x.note]);
@@ -453,23 +513,25 @@ async function invSave(b, o) {
     toast('Pick the client');
     return false;
   }
-  const rc = o.vatRate === 'rc',
-    issued = o.issued || today;
+  const issued = o.issued || today,
+    body = invBody(x, o.vatRate, o.net);
+  const chk = body.diff ? { sum: body.sum, printed: +o.net, at: today } : null;
+  delete body.diff;
+  delete body.sum;
+  if (o.desc && body.lines.length === 1 && !(x.v === 2 && (x.lines || []).length)) body.lines[0].desc = o.desc;
   const i = {
     id: uid('inv'),
-    kind: 'items',
+    ...body,
     number: o.number || '',
     clientId,
     projectId: o.projectId || '',
-    period: issued.slice(0, 7),
+    period: (x.periodStart || issued).slice(0, 7),
     issued,
     due: o.due || '',
     status: o.status === 'paid' ? 'paid' : 'sent',
     ...(o.status === 'paid' ? { paidOn: issued } : {}),
-    vatRate: rc ? 0 : +o.vatRate || 0,
-    rc,
-    lines: [{ desc: o.desc || x.desc || 'As per the attached invoice', qty: 1, unit: '', price: +o.net || 0 }],
     imported: 1,
+    ...(chk ? { check: chk } : {}),
     fileUrl: b.fileUrl || '',
     fileName: b.fileName || '',
     fileType: b.fileType || '',
@@ -500,7 +562,7 @@ function invRow(b, fbtn, rm) {
   <div class="bta">${dr.net !== '' && dr.net != null ? `<b>${eur(dr.net)}</b><small>${vat || 'without VAT'}</small>` : `<b>${x.total !== '' && x.total != null ? e(x.currency || '') + ' ' + num(x.total) : '—'}</b><small>amount to check</small>`}</div>
   ${N.length ? `<div class="btw">${N.map(([c, t]) => `<span class="${c}">${e(t)}</span>`).join('')}</div>` : ''}
   <div class="btc"><select data-bs="clientId" data-id="${e(b.id)}" aria-label="Client">${opt(invCOpts(b), dr.clientId, 'Pick the client')}</select><select data-bs="projectId" data-id="${e(b.id)}" aria-label="Project">${opt(invPOpts(dr.clientId), dr.projectId, 'No project')}</select>
-  <button class="sm pri" data-a="invFromBill" data-id="${e(b.id)}">${ic('check')}${dr.ready && !dup ? 'Add to client invoices' : 'Check and add'}</button><button class="sm" data-a="invBillCheck" data-id="${e(b.id)}">Check</button><button class="sm" data-a="billDir" data-id="${e(b.id)}" data-d="buy" title="The reader took it for an invoice we sent">It's a bill we received</button>${rm}</div></div>`;
+  <button class="sm pri" data-a="invFromBill" data-id="${e(b.id)}">${ic('check')}${dr.ready && !dup ? 'Add to client invoices' : 'Check and add'}</button>${x.v !== 2 && aiSrv() && AIS && AIS.configured ? `<button class="sm" data-a="billRetry" data-id="${e(b.id)}">Read again</button>` : ''}<button class="sm" data-a="invBillCheck" data-id="${e(b.id)}">Check</button><button class="sm" data-a="billDir" data-id="${e(b.id)}" data-d="buy" title="The reader took it for an invoice we sent">It's a bill we received</button>${rm}</div></div>`;
 }
 const billImg = b =>
   (/^image\//.test(b.fileType || '') || /\.(jpe?g|png|webp|gif)$/i.test(b.fileName || '')) &&
@@ -607,6 +669,14 @@ async function billSave(b, o) {
     status: o.status || 'unpaid',
     projectId: o.projectId || '',
     sectionId: o.projectId ? o.sectionId || '' : '',
+    ...((b.x || {}).sumOff && b.status === 'new'
+      ? {
+          check: {
+            note: `Net ${eur((b.x || {}).net)} + VAT ${eur((b.x || {}).vat)} is not the total ${eur((b.x || {}).total)} on the bill`,
+            at: today
+          }
+        }
+      : {}),
     receiptUrl: b.fileUrl || '',
     receiptName: b.fileName || '',
     receiptType: b.fileType || '',
@@ -847,6 +917,97 @@ Object.assign(A, {
     if (await invSave(b, dr))
       toast('Added to client invoices · ' + (dr.number || '') + (dr.projectId ? ' · ' + pname(dr.projectId) : ''));
     else if (btn) btn.disabled = false;
+  },
+  // A flagged difference: keep what the invoice says (the difference line stays), or take the lines as they are.
+  invChkKeep: async d => {
+    const i = by('invoices', d.id);
+    if (!i || !i.check) return;
+    const { check, ...rest } = i;
+    await putOk('invoices', {
+      ...rest,
+      history: [...(i.history || []), { at: new Date().toISOString(), by: whoName(), what: 'Difference marked as checked' }]
+    });
+    close();
+    toast('Marked as checked');
+    viewInvoice(by('invoices', i.id));
+  },
+  invChkLines: async d => {
+    const i = by('invoices', d.id);
+    if (!i || !i.check) return;
+    const { check, ...rest } = i;
+    const lines = (i.lines || []).filter(l => l.desc !== 'Difference to the invoice total');
+    await putOk('invoices', {
+      ...rest,
+      lines,
+      history: [
+        ...(i.history || []),
+        { at: new Date().toISOString(), by: whoName(), what: 'Difference checked: the lines total is used' }
+      ]
+    });
+    close();
+    toast('Checked. The total now follows the lines');
+    viewInvoice(by('invoices', i.id));
+  },
+  costChkOk: async d => {
+    const c = by('costs', d.id);
+    if (!c || !c.check) return;
+    const { check, ...rest } = c;
+    await putOk('costs', rest);
+    toast('Checked');
+  },
+  // An invoice added from a file before every line was read: read the file again and take its lines, period and
+  // reference. Client, project, number, dates, status and payments stay as they are.
+  invReread: async (d, btn) => {
+    const i = by('invoices', d.id);
+    if (!i || !i.fileUrl) return;
+    if (btn) btn.disabled = true;
+    toast('Reading…');
+    let r;
+    try {
+      r = await GTG_SERVER.api('/api/gtg/bills/read', {
+        method: 'POST',
+        json: { fileUrl: i.fileUrl, fileName: i.fileName || 'invoice', fileType: i.fileType || '' }
+      });
+    } catch (er) {
+      toast((er && er.message) || 'It could not be read');
+      if (btn) btn.disabled = false;
+      return;
+    }
+    billUp(r);
+    const x = r.x || {};
+    if (r.status !== 'new' || x.v !== 2 || !(x.lines || []).length) {
+      if (r.status === 'new') await putOk('bills', { ...r, status: 'skipped', doneBy: whoName(), doneAt: today });
+      toast(r.err || 'No lines were found on the file');
+      if (btn) btn.disabled = false;
+      return;
+    }
+    const body = invBody(x, i.rc ? 'rc' : String(i.vatRate ?? ''), x.onlyTotal ? '' : x.net);
+    const diff = body.diff,
+      chk = diff ? { sum: body.sum, printed: r2(body.sum + diff), at: today } : null;
+    delete body.diff;
+    delete body.sum;
+    if (
+      !(await putOk('invoices', {
+        ...Object.fromEntries(Object.entries(i).filter(([k]) => k !== 'check')),
+        ...body,
+        vatRate: i.vatRate,
+        rc: i.rc,
+        ...(chk ? { check: chk } : {}),
+        history: [...(i.history || []), { at: new Date().toISOString(), by: whoName(), what: 'Lines read again from the file' }]
+      }))
+    )
+      return;
+    await putOk('bills', { ...r, status: 'done', invoiceId: i.id, doneBy: whoName(), doneAt: today });
+    close();
+    toast(
+      `${pl(body.lines.length, 'line', 'lines')} taken from the file` +
+        (diff
+          ? body.kind === 'items'
+            ? ' · a difference line keeps the invoice total'
+            : ' · the claim does not match the total, check it'
+          : '')
+    );
+    viewInvoice(by('invoices', i.id));
   },
   invBillCheck: d => {
     const b = by('bills', d.id);
