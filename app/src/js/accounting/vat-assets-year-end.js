@@ -385,8 +385,39 @@ function glYear() {
     [!!st.sent, 'Send to the accountant', 'Statements and journal for the year-end check and the profit tax return', 'yeSent', '']
   ];
   return `<div class="card sec gs"><div class="ch"><h2>Year-end ${y}</h2><span class="pill ${steps.every(s => s[0]) ? 'g' : 'a'}">${steps.filter(s => s[0]).length} of ${steps.length} done</span></div><ol class="gsl">${steps.map(([ok, t, d, a, p]) => `<li class="${ok ? 'ok' : ''}"><span class="gsn">${ok ? ic('check') : ''}</span><div><b>${t}</b><small>${e(d)}</small></div>${ok ? '<span class="pill g">Done</span>' : `<button class="sm pri" data-a="${a}"${p ? ` data-p="${p}" data-t="${p}"` : ''} data-y="${y}">${a === 'yeBank' ? 'Enter balance' : a === 'yeSent' ? 'Mark sent' : 'Open'}</button>`}</li>`).join('')}</ol></div>
+ ${ptCard(y, inc, exp, st)}
  <div class="acts sec"><button class="pri" data-a="yeDl" data-y="${y}">${ic('down')}Financial statements ${y} (HTML)</button><button data-a="glCsv">${ic('down')}Journal (CSV)</button></div>
  <p class="note">The statements follow the short form for small companies (balance sheet and profit and loss). Profit tax (PLN204) and the filing to the Registry Centre are done by your accountant from these.</p>`;
+}
+// Profit tax (pelno mokestis) for the year: an estimate for the PLN204 return. Rates by year: standard and small company.
+const PTR = y => (+y >= 2026 ? [17, 7] : +y === 2025 ? [16, 6] : [15, 5]);
+function ptCalc(y, inc, exp, st) {
+  const [std, small] = PTR(y);
+  const rate = st.ptRate != null && st.ptRate !== '' ? +st.ptRate : inc < 30000000 ? small : std;
+  const profit = inc - exp;
+  const nd = ct(st.ptNonDed);
+  const base = profit + nd;
+  // Losses of earlier years reduce the taxable profit by at most 70%, except for companies on the small rate.
+  const cap = base > 0 ? (rate < std ? base : Math.round(base * 0.7)) : 0;
+  const loss = Math.min(ct(st.ptLoss), cap);
+  const taxable = Math.max(0, base - loss);
+  return {
+    std,
+    small,
+    rate,
+    profit,
+    nd,
+    loss,
+    taxable,
+    tax: Math.round((taxable * rate) / 100),
+    set: st.ptRate != null && st.ptRate !== ''
+  };
+}
+function ptCard(y, inc, exp, st) {
+  const T = ptCalc(y, inc, exp, st);
+  return `<div class="card sec"><div class="ch"><h2>Profit tax ${y}</h2><button class="sm" data-a="ptEdit" data-y="${y}">Adjust</button></div>
+ <dl class="dl"><dt>Profit before tax by the books</dt><dd>${gEur(T.profit)}</dd><dt>Plus costs that are not deductible</dt><dd>${gEur(T.nd)} <small class="note">fines, half of entertainment, gifts over the limit…</small></dd><dt>Less tax losses of earlier years</dt><dd>${gEur(T.loss)}</dd><dt>Taxable profit</dt><dd>${gEur(T.taxable)}</dd><dt>Rate</dt><dd>${T.rate}% <small class="note">${T.rate === T.std ? 'standard rate' : T.rate === T.small ? 'small company rate' : ''}${T.set ? '' : ', guessed from the income'}</small></dd><dt>Profit tax</dt><dd><b>${gEur(T.tax)}</b></dd></dl>
+ <p class="note" style="margin-top:8px">An estimate for the PLN204 return, due by ${fd(+y + 1 + '-06-15')}. The ${T.small}% rate is for companies with income under €300,000 and fewer than 10 employees, owned by people. Check the figures with your accountant before filing.</p></div>`;
 }
 function yeHtml(y) {
   const E = glBuild();
@@ -452,6 +483,33 @@ Object.assign(A, {
     const c = by('settings', 'ye-' + d.y) || { id: 'ye-' + d.y };
     put('settings', { ...c, id: 'ye-' + d.y, sent: today });
     toast('Marked sent');
+  },
+  ptEdit: d => {
+    const c = by('settings', 'ye-' + d.y) || { id: 'ye-' + d.y };
+    const [std, small] = PTR(d.y);
+    form(
+      'Profit tax ' + d.y,
+      [
+        {
+          k: 'ptRate',
+          t: 'select',
+          l: 'Rate',
+          o: [
+            [String(std), std + '% standard rate'],
+            [String(small), small + '% small company'],
+            ['0', '0% first two years of a small company']
+          ],
+          blank: 'Guess from the income'
+        },
+        { k: 'ptNonDed', t: 'number', l: 'Costs that are not deductible €', step: '0.01' },
+        { k: 'ptLoss', t: 'number', l: 'Tax losses of earlier years to use €', step: '0.01' }
+      ],
+      c,
+      async o => {
+        await put('settings', { ...c, id: 'ye-' + d.y, ptRate: o.ptRate, ptNonDed: o.ptNonDed, ptLoss: o.ptLoss });
+        toast('Saved');
+      }
+    );
   },
   yeDl: d => saveText('Financial_statements_' + d.y + '.html', yeHtml(d.y), 'text/html')
 });
