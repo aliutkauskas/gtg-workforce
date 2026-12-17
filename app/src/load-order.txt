@@ -88,4 +88,5 @@ projects/variation-signoff.js
 accounting/general-ledger.js
 accounting/vat-assets-year-end.js
 accounting/debts-and-account-card.js
+accounting/cash-book-and-expenses.js
 core/boot.js

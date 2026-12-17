@@ -30,26 +30,34 @@ function dbDocs(kind, asof) {
     if (Math.abs(open) >= 0.01) L.push({ key, name, info, ...doc, open });
   };
   if (kind === 'r') {
-    D.invoices
-      .filter(i => i.status && i.status !== 'draft' && i.issued && i.issued <= asof)
-      .forEach(i => {
-        const c = invCalc(i);
-        const cl = by('clients', i.clientId) || {};
-        add(
-          'c:' + (i.clientId || dbKey(cl.name)),
-          cl.name || '—',
-          { code: cl.code, vat: cl.vat, address: cl.address },
-          {
-            type: 'Sales invoice',
-            no: i.number || '',
-            date: i.issued,
-            due: i.due || i.issued,
-            total: c.total,
-            paid: dbPaid(i.status, i.paidOn, i.paidAmt, c.total, asof),
-            id: i.id
-          }
-        );
-      });
+    const R = D.invoices.filter(i => i.status && i.status !== 'draft' && i.issued && i.issued <= asof);
+    // A credit note that is not refunded yet lowers what is open on the invoice it corrects.
+    const cred = {};
+    R.forEach(i => {
+      if (!i.creditOf || !R.some(x => x.id === i.creditOf)) return;
+      const c = invCalc(i);
+      if (dbPaid(i.status, i.paidOn, i.paidAmt, c.total, asof)) return;
+      cred[i.creditOf] = r2((cred[i.creditOf] || 0) - c.total);
+      cred[i.id] = c.total;
+    });
+    R.forEach(i => {
+      const c = invCalc(i);
+      const cl = by('clients', i.clientId) || {};
+      add(
+        'c:' + (i.clientId || dbKey(cl.name)),
+        cl.name || '—',
+        { code: cl.code, vat: cl.vat, address: cl.address },
+        {
+          type: i.creditOf ? 'Credit note' : 'Sales invoice',
+          no: i.number || '',
+          date: i.issued,
+          due: i.due || i.issued,
+          total: c.total,
+          paid: r2(dbPaid(i.status, i.paidOn, i.paidAmt, c.total, asof) + (cred[i.id] || 0)),
+          id: i.id
+        }
+      );
+    });
     return L;
   }
   D.costs
@@ -89,6 +97,26 @@ function dbDocs(kind, asof) {
         total: c,
         paid: f.paid && !(f.paidOn && f.paidOn > asof) ? c : 0,
         id: f.id
+      }
+    );
+  });
+  expJ().forEach(j => {
+    if (j.date > asof) return;
+    const c = expCash(j);
+    const pd = c ? c.date : j.paidOn;
+    const w = by('workers', j.workerId) || {};
+    add(
+      'w:' + j.workerId,
+      w.id ? wn(w) : '—',
+      {},
+      {
+        type: 'Expense report',
+        no: j.no,
+        date: j.date,
+        due: j.date,
+        total: expTot(j),
+        paid: pd && pd <= asof ? expTot(j) : 0,
+        id: j.id
       }
     );
   });
@@ -139,7 +167,7 @@ function glDebts() {
   // What the books say on the same date, as a check.
   const C = glBal(glBuild(), '', asof);
   const bv = a => (C[a] ? C[a].dr - C[a].cr : 0);
-  const books = kind === 'r' ? bv('2410') : -(bv('4430') + bv('4431'));
+  const books = kind === 'r' ? bv('2410') : -(bv('4430') + bv('4431') + bv('4486'));
   const diff = ct(all) - books;
   const ctl = `<div class="acts" style="margin-bottom:12px;align-items:center;flex-wrap:wrap"><div class="tabs" role="tablist" style="margin:0">${[
     ['r', 'Clients owe us'],
@@ -154,11 +182,11 @@ function glDebts() {
     )}</div><label class="note" style="display:flex;gap:6px;align-items:center;margin-left:auto">On <input type="date" data-f="dbd" id="f-dbd" value="${e(asof)}"></label><button data-a="dbCsv">${ic('down')}Export (CSV)</button></div>`;
   const rows = G.map(
     g =>
-      `<tr><td><b>${e(g.name)}</b><small>${pl(g.docs.length, 'open document', 'open documents')}</small></td>${g.age
+      `<tr><td><button class="link" data-a="dbOpen" data-k="${e(g.key)}"><b>${e(g.name)}</b></button><small>${pl(g.docs.length, 'open document', 'open documents')}</small></td>${g.age
         .map((v, i) => `<td class="num${i && v ? ' neg' : ''}">${v ? eur(v) : ''}</td>`)
         .join(
           ''
-        )}<td class="num"><b>${eur(g.open)}</b></td><td><div class="acts"><button class="sm" data-a="dbOpen" data-k="${e(g.key)}">Documents</button><button class="sm" data-a="dbAct" data-k="${e(g.key)}" title="Debt reconciliation act">${ic('down')}Act</button></div></td></tr>`
+        )}<td class="num"><b>${eur(g.open)}</b></td><td><div class="acts"><button class="sm" data-a="dbAct" data-k="${e(g.key)}" title="Debt reconciliation act">${ic('down')}Act</button></div></td></tr>`
   );
   const table = tbl(
     ['Who', ...DAGE.map(a => '#' + a[0]), '#Total', ''],
@@ -175,9 +203,9 @@ function glDebts() {
   );
   return (
     ctl +
-    `<div class="grid k4">${kpi(kind === 'r' ? 'Clients owe us' : 'We owe', eur(all), fd(asof), 0, 'coins')}${kpi('Of it late', eur(late), all ? Math.round((late / all) * 100) + '%' : '', late > 0, 'clock')}${kpi('Over 90 days late', eur(tot[4]), pl(G.filter(g => g.age[4]).length, kind === 'r' ? 'client' : 'supplier', kind === 'r' ? 'clients' : 'suppliers'), tot[4] > 0, 'alert')}${kpi(kind === 'r' ? 'By the books (2410)' : 'By the books (4430, 4431)', gEur(books), Math.abs(diff) < 1 ? 'agrees' : 'differs by ' + gEur(Math.abs(diff)), Math.abs(diff) >= 1, 'chart')}</div>` +
+    `<div class="grid k4">${kpi(kind === 'r' ? 'Clients owe us' : 'We owe', eur(all), fd(asof), 0, 'coins')}${kpi('Of it late', eur(late), all ? Math.round((late / all) * 100) + '%' : '', late > 0, 'clock')}${kpi('Over 90 days late', eur(tot[4]), pl(G.filter(g => g.age[4]).length, kind === 'r' ? 'client' : 'supplier', kind === 'r' ? 'clients' : 'suppliers'), tot[4] > 0, 'alert')}${kpi(kind === 'r' ? 'By the books (2410)' : 'By the books (4430, 4431, 4486)', gEur(books), Math.abs(diff) < 1 ? 'agrees' : 'differs by ' + gEur(Math.abs(diff)), Math.abs(diff) >= 1, 'chart')}</div>` +
     table +
-    `<p class="note sec">Built from invoices${kind === 'p' ? ', supplier bills, flights and self-billing invoices' : ''} and their payments up to ${fd(asof)}. ${Math.abs(diff) >= 1 ? `The books differ: a bank line sorted to a category instead of matched to its ${kind === 'r' ? 'invoice' : 'bill'}, or a manual entry, is the usual reason.` : ''} The reconciliation act is in Lithuanian and English, ready to send for signing.</p>`
+    `<p class="note sec">Built from invoices${kind === 'p' ? ', supplier bills, flights, expense reports and self-billing invoices' : ' and credit notes'} and their payments up to ${fd(asof)}. ${Math.abs(diff) >= 1 ? `The books differ: a bank line sorted to a category instead of matched to its ${kind === 'r' ? 'invoice' : 'bill'}, or a manual entry, is the usual reason.` : ''} The reconciliation act is in Lithuanian and English, ready to send for signing.</p>`
   );
 }
 function dbCsv() {
@@ -235,6 +263,8 @@ function dbActHtml(key) {
   const us = { code: co.code, vat: co.vat, address: co.address };
   const docs = g.docs.sort((a, b) => (a.date < b.date ? -1 : 1));
   const ty = {
+    'Credit note': 'Kreditinė sąskaita faktūra',
+    'Expense report': 'Avansinė apyskaita',
     'Sales invoice': 'PVM sąskaita faktūra',
     'Supplier bill': 'Gauta sąskaita',
     Flight: 'Skrydis',
