@@ -86,4 +86,5 @@ projects/quotes.js
 projects/variation-signoff.js
 accounting/general-ledger.js
 accounting/vat-assets-year-end.js
+accounting/debts-and-account-card.js
 core/boot.js
