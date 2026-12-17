@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-FNku+QqrycER0GiPsnmc09d2kfrbTjA500jajJCJbco=' 'sha256-NlIPViALwvNXrUbl8O/kOrXWVcQzqr8tRsN7x5eIDMk=' 'sha256-O6VvWcQ+Yvm5l5nuUonsNpvaKaacqjuHzQIRr3qiqJ0='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-FNku+QqrycER0GiPsnmc09d2kfrbTjA500jajJCJbco=' 'sha256-NlIPViALwvNXrUbl8O/kOrXWVcQzqr8tRsN7x5eIDMk=' 'sha256-H/y56saTU5FyHdtxTajUyVWAgQ58PfX2kyDnL6CY8NU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GTG Workforce</title>
@@ -16902,6 +16902,18 @@ const latin = v =>
 const prRef = p => latin(isInvP(p) ? 'Invoice ' + docNoOf(p) : 'Salary ' + fm(p.period)).slice(0, 140);
 const prType = w => (w.selfReg === 'co' ? 'COMPANY' : 'PERSON');
 const prOpen = r => r.status === 'approved' || r.status === 'sent';
+// Someone who can edit a worker could put their own bank account on the profile just before a pay run is made, and the
+// approver would only see a name and an IBAN. So a bank account changed in the last 31 days is flagged on the run
+// (the change log is visible to the owner and admins, who are the ones approving).
+const prIbanNews = wid => {
+  const since = new Date(Date.now() - 31 * 864e5).toISOString();
+  const c = (D.audit || [])
+    .filter(a => a.workerId === wid && a.act === 'change' && /\biban\b/.test(a.what || '') && String(a.at || '') >= since)
+    .sort((a, b) => String(b.at).localeCompare(String(a.at)))[0];
+  return c
+    ? `Bank account changed ${fd(String(c.at).slice(0, 10))} by ${c.byName || 'someone'}. Check it with the worker before approving.`
+    : '';
+};
 const prRuns = per =>
   (D.payruns || [])
     .filter(r => !per || r.period === per)
@@ -17039,7 +17051,9 @@ Object.assign(A, {
           ? `The payslip now says ${eur(now)}`
           : r.status === 'draft' && ibanN(w.iban) !== x.iban
             ? 'The IBAN on the profile changed'
-            : '';
+            : r.status === 'draft'
+              ? prIbanNews(x.workerId)
+              : '';
       return `<tr><td><b>${e(x.name)}</b><small>${e(x.ref)}</small></td><td><span class="nw">${e(x.iban)}</span><small>${e(x.type === 'COMPANY' ? 'Company' : 'Person')}</small></td><td class="num"><b>${eur(x.amount)}</b>${warn ? `<small class="warn r">${e(warn)}</small>` : ''}</td><td>${p ? pill(p.status) : '—'}</td></tr>`;
     });
     const st = r.status;

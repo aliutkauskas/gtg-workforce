@@ -1,6 +1,20 @@
 /// <reference path="../pb_data/types.d.ts" />
 // GTG Workforce API. All data access goes through these routes so the role rules in gtg_lib.js always apply.
 
+// The database's own admin accounts (superusers) are never reachable from the internet. The web server already hides
+// /_/ and /api/collections/_superusers, but PocketBase also answers to the collection's id (pbc_...), so that address is
+// closed here too. A request that came through the web server carries X-Forwarded-For; an admin who opens the panel
+// over an SSH tunnel to 127.0.0.1:8090 does not, so that way still works. (Outside security test, 17 Dec 2026.)
+routerUse((e) => {
+  let path = ""; try { path = decodeURIComponent(String(e.request.url.path || "")).toLowerCase() } catch (_) { path = String(e.request.url.path || "").toLowerCase() }
+  if (path.indexOf("/api/collections/") === 0 && String(e.request.header.get("X-Forwarded-For") || "")) {
+    let ids = ["_superusers"]; try { ids.push(String($app.findCollectionByNameOrId("_superusers").id).toLowerCase()) } catch (_) { ids.push("pbc_3142635823") }
+    const name = path.slice("/api/collections/".length).split("/")[0];
+    if (ids.indexOf(name) >= 0) throw new NotFoundError("Not found");
+  }
+  return e.next();
+});
+
 // Everything this person may see, grouped by collection.
 routerAdd("GET", "/api/gtg/all", (e) => {
   const L = require(`${__hooks}/gtg_lib.js`);
@@ -392,8 +406,12 @@ routerAdd("POST", "/api/gtg/audit", (e) => {
   const L = require(`${__hooks}/gtg_lib.js`);
   const u = L.me(e.auth), b = e.requestInfo().body || {};
   if (u.role === "client") return e.json(200, { ok: true });
+  // The page may only log what a person looked at, exported or asked for. Changes, deletions and erasures are logged by
+  // the server itself where they happen, so nobody can write a made-up "erased" line into the personal-data log.
+  const act = String(b.act || ""), OK = u.role === "worker" ? ["ack", "request", "mydata", "view"] : ["view", "export", "download", "ack", "request", "mydata"];
+  if (OK.indexOf(act) < 0) throw new BadRequestError("This can't be logged from the page.");
   const wid = u.role === "worker" ? u.workerId : String(b.workerId || "");
-  L.audit(u, String(b.act || ""), wid, String(b.what || ""));
+  L.audit(u, act, wid, String(b.what || "").replace(/[\u0000-\u001f\u007f<>]/g, " "));
   return e.json(200, { ok: true });
 }, $apis.requireAuth("users"));
 
