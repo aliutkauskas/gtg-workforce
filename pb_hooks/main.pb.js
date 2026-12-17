@@ -670,7 +670,9 @@ routerAdd("POST", "/api/gtg/bills/read", (e) => {
   const X = require(`${__hooks}/gtg_bills.js`);
   if (X.READERS.indexOf(e.auth.getString("role")) < 0) throw new ForbiddenError("Admin or accountant only");
   if (e.auth.getBool("disabled")) throw new UnauthorizedError("This login is switched off.");
-  return e.json(200, X.read(e.auth, e.requestInfo().body || {}));
+  const out = X.read(e.auth, e.requestInfo().body || {});
+  require(`${__hooks}/gtg_push.js`).billRead(e.auth, out); // the other people who sort bills hear about it on their phones
+  return e.json(200, out);
 }, $apis.requireAuth("users"));
 // A file being attached in a form (flight ticket, worker document, bill): the fields found on it, nothing stored.
 routerAdd("POST", "/api/gtg/read", (e) => {
