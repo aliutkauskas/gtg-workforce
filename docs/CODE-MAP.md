@@ -181,12 +181,13 @@ Project budgets: costs, sections, variations, purchase orders, claims.
 
 ### `logistics/`
 
-Cars, housing, flights.
+Cars, housing, flights, workwear.
 
 | File | What is in it |
 |---|---|
 | `cars-and-housing.js` | The Logistics page: cars and housing. |
 | `flights-page.js` | The Flights page. |
+| `workwear.js` | Workwear: sizes per worker (`wsizes`, id `sz-<workerId>`), hand-outs and worker requests (`workwear`), sizes to order. Workers see it as My workwear: they set their own sizes, ask for items and cancel an unanswered request; the server rules are in `canWrite` in `pb_hooks/gtg_lib.js`. |
 
 ### `documents/`
 

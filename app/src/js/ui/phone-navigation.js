@@ -24,6 +24,7 @@ const SHORT = {
   payslips: 'Pay',
   flights: 'Flights',
   tools: 'Tools',
+  workwear: 'Workwear',
   logins: 'Logins',
   email: 'Email',
   perms: 'Permissions',
