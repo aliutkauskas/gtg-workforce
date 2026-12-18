@@ -54,6 +54,7 @@ const PAGES = [
   ['leave', 'Rotations & holidays', [...CO, 'worker'], [...CO, 'worker']],
   ['progress', 'Project progress', [...CO, 'client'], [...CO, 'client']],
   ['tools', 'Tools', CO, ['admin', 'manager']],
+  ['workwear', 'Workwear', [...CO, 'worker'], ['admin', 'manager', 'worker']],
   ['diary', 'Site diary', [...CO, 'client'], [...CO, 'client']],
   ['docs', 'Documents', [...CO, 'worker'], ['admin', 'manager', 'worker']],
   ['quotes', 'Quotes', CO, ['admin', 'manager']],
@@ -102,6 +103,7 @@ const ACTS = [
     ['admin', 'manager']
   ],
   ['tools.edit', 'Add, issue and return tools', CO, ['admin', 'manager']],
+  ['workwear.edit', 'Hand out workwear and edit sizes', CO, ['admin', 'manager']],
   ['diary.edit', 'Write the daily site diary', [...CO, 'client'], ['admin', 'manager']]
 ];
 const DEFP = Object.fromEntries([...PAGES, ...ACTS].map(x => [x[0], x[3]]));
@@ -145,7 +147,8 @@ const LBLR = {
   docs: { worker: 'My documents' },
   invoices: { client: 'Invoices' },
   flights: { worker: 'My flights' },
-  leave: { worker: 'My time off' }
+  leave: { worker: 'My time off' },
+  workwear: { worker: 'My workwear' }
 };
 const navFor0 = () =>
   PAGES.filter(([k, , ap]) =>
@@ -156,7 +159,7 @@ const navFor0 = () =>
     .filter(([k]) => (k !== 'logins' && k !== 'email') || (!!window.GTG_SERVER && (k !== 'email' || S.role === 'superadmin')))
     .map(([k, l]) => [k, LBLR[k]?.[S.role] || l]);
 const NGRP = {
-  ops: ['Logistics', ['cars', 'housing', 'flights', 'leave', 'tools']],
+  ops: ['Logistics', ['cars', 'housing', 'flights', 'leave', 'tools', 'workwear']],
   money: ['Money', ['quotes', 'budget', 'invoices', 'payslips', 'costs', 'bank', 'ledger', 'close']]
 };
 const gOf = k => Object.keys(NGRP).find(g => NGRP[g][1].includes(k));
