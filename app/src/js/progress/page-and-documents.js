@@ -44,7 +44,8 @@ P.progress = () => {
                 ? tab === 'docs'
                   ? `<button class="pri" data-a="pdocEdit" data-p="${e(p.id)}">${ic('up')}Upload document</button>`
                   : `<button data-a="stgEdit" data-p="${e(p.id)}">Stages and weights</button><button class="pri" data-a="cirBulk" data-p="${e(p.id)}">${ic('plus')}Add circuits</button>`
-                : '')
+                : '') +
+      (tab === 'prog' ? `<button data-a="prgRep" data-p="${e(p.id)}">${ic('down')}Export report</button>` : '')
   );
   const ws = wkStart(today);
   const wt = g.feed.filter(l => !l.undo && (l.d || '') >= ws).length;
