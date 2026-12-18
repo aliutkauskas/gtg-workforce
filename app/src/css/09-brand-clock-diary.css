@@ -171,3 +171,131 @@ button.big {
   background: var(--ab);
   color: var(--a);
 }
+/* Clock in / out page: site maps, week cells, the worker's week strip */
+.smap {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  border-radius: 12px;
+  background: #e8ecef;
+  border: 1px solid var(--line);
+  margin-top: 10px;
+  user-select: none;
+}
+.smap.pick {
+  cursor: crosshair;
+}
+.smap img {
+  position: absolute;
+  width: 256px;
+  height: 256px;
+  max-width: none;
+  pointer-events: none;
+}
+.smap .marea {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(34, 160, 90, 0.16);
+  border: 2px solid rgba(34, 160, 90, 0.75);
+  pointer-events: none;
+}
+.smap .mpin {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  background: var(--acc, #f97316);
+  border: 3px solid #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+.smap .mdot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  min-width: 26px;
+  height: 26px;
+  border-radius: 13px;
+  background: #1f6feb;
+  color: #fff;
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+.smap .mdot.off,
+.smap .mdot.none {
+  background: #d1242f;
+}
+.smap .mattr {
+  position: absolute;
+  right: 4px;
+  bottom: 2px;
+  font-size: 10px;
+  color: #333;
+  background: rgba(255, 255, 255, 0.75);
+  padding: 0 4px;
+  border-radius: 4px;
+  pointer-events: none;
+}
+.clkd {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+.clkd small {
+  color: var(--mute);
+  font-size: 11px;
+}
+.clkd.open b {
+  color: var(--a, #b26b00);
+}
+.clkd.off b::after {
+  content: ' •';
+  color: #d1242f;
+}
+.clkt tr.tot td {
+  border-top: 2px solid var(--line);
+}
+.clkwk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  margin-top: 8px;
+}
+.clkwk span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 30px;
+  padding: 3px 4px;
+  border-radius: 8px;
+  background: var(--bg2, rgba(0, 0, 0, 0.04));
+  font-size: 12px;
+}
+.clkwk span.on {
+  background: var(--gb);
+  font-weight: 700;
+}
+.clkwk span i {
+  font-style: normal;
+  font-size: 10px;
+  color: var(--mute);
+}
+.clkwk b {
+  margin-left: 6px;
+  font-size: 13px;
+}
+@media print {
+  .smap {
+    display: none;
+  }
+}
+.clkt .acts button,
+.clkd b,
+.clkd small {
+  white-space: nowrap;
+}
