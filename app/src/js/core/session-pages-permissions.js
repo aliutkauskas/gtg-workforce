@@ -132,12 +132,14 @@ const HRNO = [
   'cvar'
 ];
 const isHR = () => S && S.role === 'manager';
+// A read-only login (outside accountant) sees its pages but none of the buttons that change something.
 const perm = k =>
-  S.role === 'superadmin' ||
-  (!(isSite() && FINK.includes(k)) &&
-    !(S.role === 'manager' && HRNO.includes(k)) &&
-    Array.isArray(matrix()[k] ?? DEFP[k]) &&
-    (matrix()[k] ?? DEFP[k]).includes(S.role));
+  !(S.ro && k.includes('.')) &&
+  (S.role === 'superadmin' ||
+    (!(isSite() && FINK.includes(k)) &&
+      !(S.role === 'manager' && HRNO.includes(k)) &&
+      Array.isArray(matrix()[k] ?? DEFP[k]) &&
+      (matrix()[k] ?? DEFP[k]).includes(S.role)));
 const LBLR = {
   hours: { client: 'Approve timesheets', worker: 'My timesheets' },
   workers: { client: 'Workers on site' },

@@ -16,7 +16,7 @@ function pick(o, keys) { const x = {}; keys.forEach(k => { if (o[k] !== undefine
 // Who is asking: role plus the worker / client-user links on the login.
 function me(auth) {
   if (auth.getBool && auth.getBool("disabled")) throw new UnauthorizedError("This login is switched off.");
-  const u = { id: auth.id, role: auth.getString("role"), name: auth.getString("name"), workerId: auth.getString("workerId"), cuserId: auth.getString("cuserId") };
+  const u = { id: auth.id, role: auth.getString("role"), name: auth.getString("name"), workerId: auth.getString("workerId"), cuserId: auth.getString("cuserId"), ro: !!(auth.getBool && auth.getBool("readOnly")) };
   if (u.role === "worker") {
     const w = getDoc("workers", u.workerId); u.pid = w ? w.data.projectId : "";
     u.houses = listCol("stays").filter(s => s.workerId === u.workerId).map(s => s.houseId);
@@ -109,6 +109,7 @@ function view(u, col, d) {
 
 // May this person write (or delete, when nw is null) this document?
 function canWrite(u, col, old, nw) {
+  if (u.ro) return false; // a read-only login (outside accountant) changes nothing
   if (col === "audit") return false; // the access log is written by the server only
   if (STAFF.indexOf(u.role) >= 0) {
     if (col === "settings") {
