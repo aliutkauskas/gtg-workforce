@@ -74,33 +74,75 @@ function tick() {
   const n = sendWeeks(mon);
   if (n) console.log("clock: sent " + n + " clocked days as weekly timesheets");
 }
-// Address search for the site pin. OpenStreetMap does not know every house number, so when the full address finds
-// nothing it tries again without the postcode, without the house number, and then only the town; the answer says
-// when it is only near the place (approx), so the office clicks the exact building on the map.
-function nomi(q) {
-  const res = $http.send({ url: "https://nominatim.openstreetmap.org/search?format=json&addressdetails=0&limit=5&q=" + encodeURIComponent(q), method: "GET", timeout: 15, headers: { "User-Agent": "GTG-workforce/1.0", "Accept-Language": "en,lt,fi" } });
-  if (res.statusCode !== 200) throw new BadRequestError("The address search is busy. Try again in a minute, or click the map.");
-  let j = []; try { j = JSON.parse(toString(res.body)) } catch (_) { j = [] }
-  return (Array.isArray(j) ? j : []).map(r => ({ lat: +(+r.lat).toFixed(6), lng: +(+r.lon).toFixed(6), name: String(r.display_name || "").slice(0, 200) })).filter(r => isFinite(r.lat) && isFinite(r.lng));
+// Address search for the site pin, from two free OpenStreetMap services: Photon (komoot) first, Nominatim second.
+// Nominatim allows one search a second from the whole server and blocks it for a while after too many, so its calls
+// are spaced and a block is remembered; Photon is tried on its own then. OpenStreetMap does not know every house
+// number, so when the full address finds nothing the search tries the street, then postcode and town, then the town,
+// and says that the pin is only near the place (approx) so the office clicks the exact building on the map.
+const GEO_UA = "GTG-workforce/1.0 (site map)";
+const norm = q => String(q || "").replace(/[\u2013\u2014]/g, "-").replace(/(\d+[a-zA-Z]?)\s*-\s*\d+[a-zA-Z]?/g, "$1").replace(/\s+/g, " ").trim();
+const low = x => String(x || "").toLowerCase();
+const sget = k => { try { return JSON.parse($app.store().get(k) || "null") } catch (_) { return null } };
+const sset = (k, v) => $app.store().set(k, JSON.stringify(v));
+function getJson(url) {
+  let res; try { res = $http.send({ url: url, method: "GET", timeout: 12, headers: { "User-Agent": GEO_UA, "Accept-Language": "en,lt,fi" } }) } catch (_) { return { status: 0, j: null } }
+  let j = null; try { j = JSON.parse(toString(res.body)) } catch (_) { }
+  return { status: res.statusCode, j: j };
+}
+function photon(q) {
+  const r = getJson("https://photon.komoot.io/api/?limit=6&q=" + encodeURIComponent(q));
+  const F = r.j && Array.isArray(r.j.features) ? r.j.features : [];
+  return F.map(f => {
+    const p = f.properties || {}, c = (f.geometry || {}).coordinates || [];
+    const street = p.street || (p.type === "street" ? p.name : "");
+    const name = [p.name && p.name !== street ? p.name : "", [street, p.housenumber].filter(Boolean).join(" "), [p.postcode, p.city || p.town || p.village || p.county].filter(Boolean).join(" "), p.country].filter(Boolean).join(", ");
+    return { lat: +(+c[1]).toFixed(6), lng: +(+c[0]).toFixed(6), name: name.slice(0, 200), street: street, num: p.housenumber || "", city: p.city || p.town || p.village || p.district || "", post: p.postcode || "" };
+  }).filter(x => isFinite(x.lat) && isFinite(x.lng));
+}
+function nominatim(q) {
+  const now = Date.now();
+  if ((sget("geoNomiBlock") || 0) > now) return [];
+  const wait = (sget("geoNomiAt") || 0) + 1100 - now; if (wait > 0) sleep(Math.min(wait, 1500));
+  sset("geoNomiAt", Date.now());
+  const r = getJson("https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=5&q=" + encodeURIComponent(q));
+  if (r.status !== 200) { sset("geoNomiBlock", Date.now() + 15 * 60000); return [] }
+  return (Array.isArray(r.j) ? r.j : []).map(x => { const a = x.address || {}; return { lat: +(+x.lat).toFixed(6), lng: +(+x.lon).toFixed(6), name: String(x.display_name || "").slice(0, 200), street: a.road || "", num: a.house_number || "", city: a.city || a.town || a.village || a.municipality || "", post: a.postcode || "", nomi: 1 } }).filter(x => isFinite(x.lat) && isFinite(x.lng));
 }
 function geoTries(q) {
+  q = norm(q);
   const parts = q.split(",").map(x => x.trim()).filter(Boolean);
   const noPost = parts.map(x => x.replace(/\b(LT-?)?\d{4,6}\b/gi, "").replace(/\s+/g, " ").trim()).filter(Boolean);
   const noNum = noPost.map((x, i) => (i === 0 ? x.replace(/\s*\d+[a-zA-Z]?(\s*[-\/]\s*\d+)?\s*$/, "").replace(/^\d+[a-zA-Z]?\s+/, "").trim() : x)).filter(Boolean);
   const town = noPost.length > 1 ? noPost.slice(1) : [];
   const post = parts.map(x => (/\b\d{4,6}\b/.exec(x) || [""])[0]).filter(Boolean)[0];
-  const T = [[q, 0], [noPost.join(", "), 0], [noNum.join(", "), 1], [post && town.length ? post + ", " + town.join(", ") : "", 1], [town.join(", "), 1]];
-  const seen = {}; return T.filter(t => t[0] && !seen[t[0].toLowerCase()] && (seen[t[0].toLowerCase()] = 1));
+  const T = [[q, 0], [noPost.join(", "), 0], [noNum.join(", "), 1], [post && town.length ? post + ", " + town.join(", ") : "", 2], [town.join(", "), 2]];
+  const seen = {}; return T.filter(t => t[0] && !seen[low(t[0])] && (seen[low(t[0])] = 1));
+}
+// How well a found place fits what was typed: 3 = street and number, 2 = street, 1 = town or postcode, 0 = not at all.
+function fit(r, q) {
+  const qn = low(norm(q)), first = low(norm(q).split(",")[0]);
+  const st = low(r.street), stOk = !!st && (qn.indexOf(st) >= 0 || st.split(" ")[0].length > 3 && qn.indexOf(st.split(" ")[0]) >= 0);
+  const numOk = !!r.num && new RegExp("(^|\\D)" + String(r.num).toLowerCase().replace(/[^0-9a-z]/g, "") + "($|\\D)").test(first);
+  const townOk = (!!r.city && qn.indexOf(low(r.city)) >= 0) || (!!r.post && qn.indexOf(low(r.post)) >= 0);
+  return stOk && numOk ? 3 : stOk ? 2 : townOk ? 1 : 0;
 }
 function geocode(q) {
   q = String(q || "").trim().slice(0, 200);
   if (!q) return null;
+  const ck = "geo:" + low(norm(q)), hit = sget(ck);
+  if (hit && hit.at > Date.now() - 864e5) return hit.r;
   const T = geoTries(q);
-  for (let i = 0; i < T.length; i++) {
-    if (i) sleep(1100); // OpenStreetMap asks for at most one search a second
-    const L2 = nomi(T[i][0]);
-    if (L2.length) return { lat: L2[0].lat, lng: L2[0].lng, name: L2[0].name, approx: !!T[i][1], used: T[i][0], list: L2 };
-  }
-  return null;
+  let best = null, list = [];
+  const take = (L, t, minFit) => {
+    L.forEach(r => { const f = fit(r, q); if (f >= minFit && !list.some(x => x.lat === r.lat && x.lng === r.lng)) list.push(Object.assign({ f: f, t: t }, r)) });
+    list.sort((a, b) => b.f - a.f); best = list[0] || null;
+  };
+  take(photon(T[0][0]), T[0][0], 2);
+  if (!(best && best.f === 3)) take(nominatim(T[0][0]), T[0][0], 1);
+  for (let i = 1; i < T.length && !(best && best.f >= 2); i++) take(photon(T[i][0]), T[i][0], T[i][1] === 2 ? 1 : 2);
+  if (!best) { const N = nominatim(T[T.length - 1][0]); take(N, T[T.length - 1][0], 0) }
+  const r = best ? { lat: best.lat, lng: best.lng, name: best.name, approx: best.f < 3 && !(best.nomi && best.t === T[0][0]), used: best.f >= 2 ? [best.street, best.num].filter(Boolean).join(" ") || best.name : best.t, list: list.slice(0, 5).map(x => ({ lat: x.lat, lng: x.lng, name: x.name })) } : null;
+  if (r) sset(ck, { at: Date.now(), r: r }); // a miss is not kept: the services may only have been busy
+  return r;
 }
-module.exports = { clockInRefusal, distM, weekDays, sendWeeks, tick, geocode, geoTries };
+module.exports = { clockInRefusal, distM, weekDays, sendWeeks, tick, geocode, geoTries, fit, norm };

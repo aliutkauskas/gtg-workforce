@@ -598,8 +598,10 @@ Object.assign(A, {
       Object.assign(MP, ll, { z: zFor(ll.lat, MP.r, 90), hits: [], msg: '' });
       return siteMapForm();
     }
-    toast('Searching the map…');
+    if (MP.busy) return;
     if (!window.GTG_SERVER) return toast('Finding an address works on the server version. Click the map instead.', 'bad');
+    MP.busy = 1;
+    toast('Searching the map…');
     try {
       const r = await GTG_SERVER.api('/api/gtg/geocode?q=' + encodeURIComponent(MP.q.trim()));
       if (!r || r.lat === undefined) {
@@ -618,7 +620,10 @@ Object.assign(A, {
       MP.z = r.approx ? 15 : zFor(MP.lat, MP.r, 90);
       siteMapForm();
     } catch (x) {
-      toast('Address search did not work: ' + (x && x.message ? x.message : 'try again'), 'bad');
+      MP.msg = 'The map search did not answer. Click the site on the map, or paste the coordinates or a Google Maps link.';
+      siteMapForm();
+    } finally {
+      if (MP) MP.busy = 0;
     }
   },
   mapClear: async () => {
