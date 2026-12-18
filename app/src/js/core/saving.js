@@ -44,6 +44,10 @@ const saveMsg = er => {
   return m ? 'Not saved. ' + m : 'Not saved: ' + ((er && er.code) || 'error') + '. Check the connection and try again.';
 };
 async function put(col, obj) {
+  if (S && S.ro) {
+    toast('This login can only look. Ask the owner if something needs changing.', 'bad');
+    return;
+  }
   const ov = obj._override;
   if (ov) {
     obj = { ...obj };

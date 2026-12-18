@@ -21,10 +21,12 @@ const COA = [
   [3, '3420', 'Retained earnings'],
   [4, '4210', 'Loans'],
   [4, '4430', 'Payables to suppliers'],
+  [4, '4460', 'Profit shares (dividends) payable'],
   [4, '4431', 'Payables to self-employed and subcontractors'],
   [4, '4481', 'Salaries payable'],
   [4, '4482', 'Income tax (GPM) payable'],
   [4, '4483', 'Sodra payable'],
+  [4, '4484', 'Holiday pay reserve'],
   [4, '4485', 'Foreign taxes and insurance payable'],
   [4, '4486', 'Owed to workers for expense reports'],
   [4, '4492', 'VAT payable'],
@@ -33,6 +35,7 @@ const COA = [
   [5, '5001', 'Revenue: workforce services'],
   [5, '5002', 'Revenue: subcontracted works'],
   [5, '5800', 'Other income'],
+  [5, '5803', 'Currency exchange gains'],
   [6, '6001', 'Wages'],
   [6, '6002', 'Employer social insurance'],
   [6, '6003', 'Secondment daily allowances'],
@@ -41,11 +44,14 @@ const COA = [
   [6, '6006', 'Housing'],
   [6, '6007', 'Flights and travel'],
   [6, '6008', 'Cars, leases and fuel'],
+  [6, '6009', 'Holiday pay reserve'],
+  [6, '6011', 'Payouts to MB members'],
   [6, '6110', 'Office, phone and software'],
   [6, '6120', 'Insurance'],
   [6, '6130', 'Bank fees'],
   [6, '6190', 'Other costs'],
-  [6, '6300', 'Depreciation']
+  [6, '6300', 'Depreciation'],
+  [6, '6803', 'Currency exchange losses']
 ];
 const GCLS = { 1: 'Non-current assets', 2: 'Current assets', 3: 'Equity', 4: 'Liabilities', 5: 'Income', 6: 'Expenses' };
 const accN = c => {
@@ -101,7 +107,10 @@ const GSRC = {
   cash: 'Cash slip',
   exp: 'Expense report',
   fa: 'Fixed asset',
-  dep: 'Depreciation'
+  dep: 'Depreciation',
+  hol: 'Holiday reserve',
+  fx: 'Currency',
+  own: 'Owner payout'
 };
 const ct = x => Math.round((+x || 0) * 100);
 const gAcc = a =>
@@ -269,11 +278,12 @@ function glBuild() {
       );
     });
   glAssetE(E);
+  glMoreE(E); // holiday reserve and currencies
   (D.journal || []).forEach(j =>
     E.push(
       glEntry(
         j.date,
-        j.kind === 'cash' || j.kind === 'exp' ? j.kind : 'man',
+        ['cash', 'exp', 'own'].includes(j.kind) ? j.kind : 'man',
         j.id,
         j.memo || '',
         (j.lines || []).map(l => [l.acc, +l.dr || 0, +l.cr || 0])
@@ -339,10 +349,16 @@ P.ledger = () => {
     ['tb', 'Trial balance'],
     ['pl', 'Profit and loss'],
     ['bs', 'Balance sheet'],
+    ['cf', 'Cash flow'],
+    ['bud', 'Budget'],
     ['jr', 'Journal'],
     ['debt', 'Debts'],
     ['cash', 'Cash book'],
     ['exp', 'Expense reports'],
+    ['rec', 'Repeating'],
+    ['hol', 'Holiday reserve'],
+    ['own', 'Owner payouts'],
+    ['fx', 'Currencies'],
     ['vat', 'VAT and i.SAF'],
     ['fa', 'Fixed assets'],
     ['ye', 'Year-end'],
@@ -468,6 +484,12 @@ P.ledger = () => {
   if (tab === 'debt') body = glDebts();
   if (tab === 'cash') body = glCash();
   if (tab === 'exp') body = glExp();
+  if (tab === 'cf') body = glCf();
+  if (tab === 'bud') body = glBud();
+  if (tab === 'rec') body = glRec();
+  if (tab === 'hol') body = glHol();
+  if (tab === 'own') body = glOwn();
+  if (tab === 'fx') body = glFx();
   if (tab === 'vat') body = glVat();
   if (tab === 'fa') body = glAssets();
   if (tab === 'ye') body = glYear();
@@ -488,6 +510,12 @@ P.ledger = () => {
       `Double-entry books built from your invoices, payslips, bills, flights and bank. ${e(lbl)}.`,
       `${ctl}<button data-a="glCsv">${ic('down')}Export (CSV)</button>${perm('payslips.manage') ? `<button class="pri" data-a="glNew">${ic('plus')}Manual entry</button>` : ''}`
     ) +
+    (S.ro
+      ? `<div class="banner sec">Read-only login: you can look at everything and download, but not change anything.</div>`
+      : '') +
+    (perm('payslips.manage') && tab !== 'rec' && recAllDue().length
+      ? `<div class="banner sec">${pl(recAllDue().length, 'repeating invoice or bill is', 'repeating invoices or bills are')} due. <button class="sm pri" data-a="recMakeAll">Make them now</button> <button class="sm" data-a="glTab" data-t="rec">Show</button></div>`
+      : '') +
     `<div class="grid k4">${kpi('Income this year', eur(inc / 100), y, 0, 'up')}${kpi('Expenses this year', eur(exp / 100), y, 0, 'coins')}${kpi(inc - exp >= 0 ? 'Profit this year' : 'Loss this year', eur((inc - exp) / 100), 'before profit tax', 0, 'chart')}${kpi('Bank by the books', eur(bank / 100), toRev || (rv && rv.dr !== rv.cr) ? pl(toRev, 'bank item to sort', 'bank items to sort') : 'all bank items sorted', !!toRev, 'wallet')}</div>` +
     tabs +
     body

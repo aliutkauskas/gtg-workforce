@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-eW/RXV20GAKcC7TyH7/Ni88BENyrXcDwuqSdMB5cV1w=' 'sha256-NlIPViALwvNXrUbl8O/kOrXWVcQzqr8tRsN7x5eIDMk=' 'sha256-FrVBZ3tk1pl1jSnqq1TP73j5uGH1rtPvb13XI3Tt4Kw='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-eW/RXV20GAKcC7TyH7/Ni88BENyrXcDwuqSdMB5cV1w=' 'sha256-NlIPViALwvNXrUbl8O/kOrXWVcQzqr8tRsN7x5eIDMk=' 'sha256-07ogZQv9+fSPs2PXKpWtPxM+sE/0ikjUS79u7nL4v/M='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GTG Workforce</title>
@@ -9238,12 +9238,14 @@ const HRNO = [
   'cvar'
 ];
 const isHR = () => S && S.role === 'manager';
+// A read-only login (outside accountant) sees its pages but none of the buttons that change something.
 const perm = k =>
-  S.role === 'superadmin' ||
-  (!(isSite() && FINK.includes(k)) &&
-    !(S.role === 'manager' && HRNO.includes(k)) &&
-    Array.isArray(matrix()[k] ?? DEFP[k]) &&
-    (matrix()[k] ?? DEFP[k]).includes(S.role));
+  !(S.ro && k.includes('.')) &&
+  (S.role === 'superadmin' ||
+    (!(isSite() && FINK.includes(k)) &&
+      !(S.role === 'manager' && HRNO.includes(k)) &&
+      Array.isArray(matrix()[k] ?? DEFP[k]) &&
+      (matrix()[k] ?? DEFP[k]).includes(S.role)));
 const LBLR = {
   hours: { client: 'Approve timesheets', worker: 'My timesheets' },
   workers: { client: 'Workers on site' },
@@ -19937,7 +19939,7 @@ P.logins = () => {
       ['Person', 'Role', 'Linked to', 'Status', 'Two-step', ''],
       L.map(
         u =>
-          `<tr><td><b>${e(u.name || '—')}</b><small>${e(u.email)}</small></td><td>${e((u.role === 'worker' && by('workers', u.workerId)?.position) || RLBL[u.role] || u.role)}${u.role === 'worker' && by('workers', u.workerId)?.position ? '<small>Worker login</small>' : ''}</td><td>${e(lgLink(u))}</td><td>${u.disabled ? '<span class="pill n">Disabled</span>' : '<span class="pill g">Active</span>'}</td><td>${mfaPill(u.mfa)}</td><td><button class="sm" data-a="lgEdit" data-id="${e(u.id)}">Edit</button></td></tr>`
+          `<tr><td><b>${e(u.name || '—')}</b><small>${e(u.email)}</small></td><td>${e((u.role === 'worker' && by('workers', u.workerId)?.position) || RLBL[u.role] || u.role)}${u.role === 'worker' && by('workers', u.workerId)?.position ? '<small>Worker login</small>' : ''}</td><td>${e(lgLink(u))}</td><td>${u.disabled ? '<span class="pill n">Disabled</span>' : '<span class="pill g">Active</span>'}${u.readOnly ? ' <span class="pill b">Read only</span>' : ''}</td><td>${mfaPill(u.mfa)}</td><td><button class="sm" data-a="lgEdit" data-id="${e(u.id)}">Edit</button></td></tr>`
       )
     ) +
     `</div><p class="note">People sign in with their email and password. Office logins (super admin, admin, HR manager, accountant) also type a code from an authenticator app such as Microsoft Authenticator; they set it up at their first sign-in. If someone forgets their password, open their login and set a new one. If someone loses their phone and backup codes, open their login and press “Reset two-step sign-in”.</p>`
@@ -19975,6 +19977,15 @@ function lgForm(u) {
           ]
         : [{ k: 'password', l: 'New password (leave empty to keep)' }]),
       {
+        k: 'readOnly',
+        t: 'select',
+        l: 'Accountant access (accountant logins only)',
+        o: [
+          ['', 'Full: can book and change'],
+          ['1', 'Read only: can look and download, changes nothing']
+        ]
+      },
+      {
         k: 'disabled',
         t: 'select',
         l: 'Status',
@@ -19984,13 +19995,19 @@ function lgForm(u) {
         ]
       }
     ],
-    u ? { ...u, disabled: u.disabled ? '1' : '' } : { role: 'worker', welcome: '1' },
+    u ? { ...u, disabled: u.disabled ? '1' : '', readOnly: u.readOnly ? '1' : '' } : { role: 'worker', welcome: '1' },
     async o => {
       if (isNew && !o.welcome && !o.password) o.password = genPw();
       try {
         const r = await GTG_SERVER.api('/api/gtg/users', {
           method: 'POST',
-          json: { ...o, welcome: !!o.welcome, id: u ? u.id : '', disabled: !!o.disabled }
+          json: {
+            ...o,
+            welcome: !!o.welcome,
+            id: u ? u.id : '',
+            disabled: !!o.disabled,
+            readOnly: o.role === 'accountant' && !!o.readOnly
+          }
         });
         lgLoad();
         if (!isNew) toast('Login saved');
@@ -20638,6 +20655,10 @@ const saveMsg = er => {
   return m ? 'Not saved. ' + m : 'Not saved: ' + ((er && er.code) || 'error') + '. Check the connection and try again.';
 };
 async function put(col, obj) {
+  if (S && S.ro) {
+    toast('This login can only look. Ask the owner if something needs changing.', 'bad');
+    return;
+  }
   const ov = obj._override;
   if (ov) {
     obj = { ...obj };
@@ -26209,10 +26230,12 @@ const COA = [
   [3, '3420', 'Retained earnings'],
   [4, '4210', 'Loans'],
   [4, '4430', 'Payables to suppliers'],
+  [4, '4460', 'Profit shares (dividends) payable'],
   [4, '4431', 'Payables to self-employed and subcontractors'],
   [4, '4481', 'Salaries payable'],
   [4, '4482', 'Income tax (GPM) payable'],
   [4, '4483', 'Sodra payable'],
+  [4, '4484', 'Holiday pay reserve'],
   [4, '4485', 'Foreign taxes and insurance payable'],
   [4, '4486', 'Owed to workers for expense reports'],
   [4, '4492', 'VAT payable'],
@@ -26221,6 +26244,7 @@ const COA = [
   [5, '5001', 'Revenue: workforce services'],
   [5, '5002', 'Revenue: subcontracted works'],
   [5, '5800', 'Other income'],
+  [5, '5803', 'Currency exchange gains'],
   [6, '6001', 'Wages'],
   [6, '6002', 'Employer social insurance'],
   [6, '6003', 'Secondment daily allowances'],
@@ -26229,11 +26253,14 @@ const COA = [
   [6, '6006', 'Housing'],
   [6, '6007', 'Flights and travel'],
   [6, '6008', 'Cars, leases and fuel'],
+  [6, '6009', 'Holiday pay reserve'],
+  [6, '6011', 'Payouts to MB members'],
   [6, '6110', 'Office, phone and software'],
   [6, '6120', 'Insurance'],
   [6, '6130', 'Bank fees'],
   [6, '6190', 'Other costs'],
-  [6, '6300', 'Depreciation']
+  [6, '6300', 'Depreciation'],
+  [6, '6803', 'Currency exchange losses']
 ];
 const GCLS = { 1: 'Non-current assets', 2: 'Current assets', 3: 'Equity', 4: 'Liabilities', 5: 'Income', 6: 'Expenses' };
 const accN = c => {
@@ -26289,7 +26316,10 @@ const GSRC = {
   cash: 'Cash slip',
   exp: 'Expense report',
   fa: 'Fixed asset',
-  dep: 'Depreciation'
+  dep: 'Depreciation',
+  hol: 'Holiday reserve',
+  fx: 'Currency',
+  own: 'Owner payout'
 };
 const ct = x => Math.round((+x || 0) * 100);
 const gAcc = a =>
@@ -26457,11 +26487,12 @@ function glBuild() {
       );
     });
   glAssetE(E);
+  glMoreE(E); // holiday reserve and currencies
   (D.journal || []).forEach(j =>
     E.push(
       glEntry(
         j.date,
-        j.kind === 'cash' || j.kind === 'exp' ? j.kind : 'man',
+        ['cash', 'exp', 'own'].includes(j.kind) ? j.kind : 'man',
         j.id,
         j.memo || '',
         (j.lines || []).map(l => [l.acc, +l.dr || 0, +l.cr || 0])
@@ -26527,10 +26558,16 @@ P.ledger = () => {
     ['tb', 'Trial balance'],
     ['pl', 'Profit and loss'],
     ['bs', 'Balance sheet'],
+    ['cf', 'Cash flow'],
+    ['bud', 'Budget'],
     ['jr', 'Journal'],
     ['debt', 'Debts'],
     ['cash', 'Cash book'],
     ['exp', 'Expense reports'],
+    ['rec', 'Repeating'],
+    ['hol', 'Holiday reserve'],
+    ['own', 'Owner payouts'],
+    ['fx', 'Currencies'],
     ['vat', 'VAT and i.SAF'],
     ['fa', 'Fixed assets'],
     ['ye', 'Year-end'],
@@ -26656,6 +26693,12 @@ P.ledger = () => {
   if (tab === 'debt') body = glDebts();
   if (tab === 'cash') body = glCash();
   if (tab === 'exp') body = glExp();
+  if (tab === 'cf') body = glCf();
+  if (tab === 'bud') body = glBud();
+  if (tab === 'rec') body = glRec();
+  if (tab === 'hol') body = glHol();
+  if (tab === 'own') body = glOwn();
+  if (tab === 'fx') body = glFx();
   if (tab === 'vat') body = glVat();
   if (tab === 'fa') body = glAssets();
   if (tab === 'ye') body = glYear();
@@ -26676,6 +26719,12 @@ P.ledger = () => {
       `Double-entry books built from your invoices, payslips, bills, flights and bank. ${e(lbl)}.`,
       `${ctl}<button data-a="glCsv">${ic('down')}Export (CSV)</button>${perm('payslips.manage') ? `<button class="pri" data-a="glNew">${ic('plus')}Manual entry</button>` : ''}`
     ) +
+    (S.ro
+      ? `<div class="banner sec">Read-only login: you can look at everything and download, but not change anything.</div>`
+      : '') +
+    (perm('payslips.manage') && tab !== 'rec' && recAllDue().length
+      ? `<div class="banner sec">${pl(recAllDue().length, 'repeating invoice or bill is', 'repeating invoices or bills are')} due. <button class="sm pri" data-a="recMakeAll">Make them now</button> <button class="sm" data-a="glTab" data-t="rec">Show</button></div>`
+      : '') +
     `<div class="grid k4">${kpi('Income this year', eur(inc / 100), y, 0, 'up')}${kpi('Expenses this year', eur(exp / 100), y, 0, 'coins')}${kpi(inc - exp >= 0 ? 'Profit this year' : 'Loss this year', eur((inc - exp) / 100), 'before profit tax', 0, 'chart')}${kpi('Bank by the books', eur(bank / 100), toRev || (rv && rv.dr !== rv.cr) ? pl(toRev, 'bank item to sort', 'bank items to sort') : 'all bank items sorted', !!toRev, 'wallet')}</div>` +
     tabs +
     body
@@ -27228,8 +27277,8 @@ function glYear() {
   ];
   return `<div class="card sec gs"><div class="ch"><h2>Year-end ${y}</h2><span class="pill ${steps.every(s => s[0]) ? 'g' : 'a'}">${steps.filter(s => s[0]).length} of ${steps.length} done</span></div><ol class="gsl">${steps.map(([ok, t, d, a, p]) => `<li class="${ok ? 'ok' : ''}"><span class="gsn">${ok ? ic('check') : ''}</span><div><b>${t}</b><small>${e(d)}</small></div>${ok ? '<span class="pill g">Done</span>' : `<button class="sm pri" data-a="${a}"${p ? ` data-p="${p}" data-t="${p}"` : ''} data-y="${y}">${a === 'yeBank' ? 'Enter balance' : a === 'yeSent' ? 'Mark sent' : 'Open'}</button>`}</li>`).join('')}</ol></div>
  ${ptCard(y, inc, exp, st)}
- <div class="acts sec"><button class="pri" data-a="yeDl" data-y="${y}">${ic('down')}Financial statements ${y} (HTML)</button><button data-a="glCsv">${ic('down')}Journal (CSV)</button></div>
- <p class="note">The statements follow the short form for small companies (balance sheet and profit and loss). Profit tax (PLN204) and the filing to the Registry Centre are done by your accountant from these.</p>`;
+ <div class="acts sec"><button class="pri" data-a="yeDl" data-y="${y}">${ic('down')}Financial statements ${y} (HTML)</button><button data-a="glCsv">${ic('down')}Journal (CSV)</button><button class="pri" data-a="packDl" data-y="${y}">${ic('down')}Year-end pack ${y} (ZIP)</button></div>
+ <p class="note">The statements follow the short form for small companies (balance sheet and profit and loss). Profit tax (PLN204) and the filing to the Registry Centre are done by your accountant from these. The year-end pack holds everything the accountant needs in one file; you can also give them a read-only login (Logins, accountant, “Read only”).</p>`;
 }
 // Profit tax (pelno mokestis) for the year: an estimate for the PLN204 return. Rates by year: standard and small company.
 const PTR = y => (+y >= 2026 ? [17, 7] : +y === 2025 ? [16, 6] : [15, 5]);
@@ -27411,7 +27460,12 @@ function dbDocs(kind, asof) {
           date: i.issued,
           due: i.due || i.issued,
           total: c.total,
-          paid: r2(dbPaid(i.status, i.paidOn, i.paidAmt, c.total, asof) + (cred[i.id] || 0)),
+          // In another currency and paid: the difference to the euros received is an exchange gain or loss, not a debt.
+          paid: r2(
+            (i.fxCur && +i.fxAmt && i.status === 'paid' && !(i.paidOn && i.paidOn > asof)
+              ? c.total
+              : dbPaid(i.status, i.paidOn, i.paidAmt, c.total, asof)) + (cred[i.id] || 0)
+          ),
           id: i.id
         }
       );
@@ -28095,6 +28149,1165 @@ Object.assign(A, {
     close();
     toast('Marked as paid back by bank');
   }
+});
+
+/*
+ * accounting/holiday-reserve-currency-owners.js
+ * Three parts of the books that are worked out from other records (Alan, 18 Dec 2026):
+ * - Holiday reserve (atostoginių kaupiniai): every month each employee earns holiday days; their value is booked as a
+ *   cost and a reserve, and holiday pay that is paid out uses the reserve up again.
+ * - Currencies: an invoice or bill in another currency keeps its euro amount from the day it was issued; at each
+ *   month-end with rates entered, what is still open is valued again and the difference booked (and turned back the
+ *   next day). When it is paid, the difference to what really came in or went out is booked.
+ * - Owner payouts: profit shares (dividends) with 15% income tax held back, payouts to MB members, and the owner's
+ *   loan paid back.
+ * The postings go into the general ledger through glMoreE(), called from glBuild().
+ */
+// ---------- holiday reserve ----------
+// Employees on the Lithuanian payroll (LT and A1 posted workers) earn holidays. 20 working days a year (5-day week),
+// or the worker's own number of days a year.
+const HOLP = ['lt', 'a1'];
+const holYear = w => +(w && w.holDays) || 20;
+let HOLC = null;
+// One line per payslip: days earned and taken, the value earned, the value used, employer Sodra included.
+function holRows() {
+  const key = D.payslips.length + ':' + D.workers.length + ':' + (D.payslips[D.payslips.length - 1] || {}).id;
+  if (HOLC && HOLC.key === key && Date.now() - HOLC.t < 800) return HOLC.rows; // glBuild runs a few times for one page
+  const rows = [];
+  D.payslips.forEach(p => {
+    const w = by('workers', p.workerId);
+    if (!w || !p.period) return;
+    const c = pay(p);
+    if (!HOLP.includes(c.prof)) return;
+    const er = 1 + (empRate(w) || 0);
+    const base = c.lt ? c.lt.base : (c.a1 && c.a1.base) || c.gross;
+    const vdu = (c.lv && c.lv.vdu) || vduDay(w, p.period, base);
+    const days = holYear(w) / 12;
+    const taken = (c.lv && +c.lv.hd) || 0;
+    rows.push({
+      id: p.id,
+      workerId: w.id,
+      name: wn(w),
+      per: p.period,
+      date: mEnd(p.period),
+      days,
+      taken,
+      vdu,
+      earn: r2(days * vdu * er),
+      used: r2(((c.lv && c.lv.holPay) || 0) * er)
+    });
+  });
+  HOLC = { key, t: Date.now(), rows };
+  return rows;
+}
+function holE(E) {
+  holRows().forEach(r => {
+    const n = r2(r.earn - r.used);
+    if (n)
+      E.push(
+        glEntry(r.date, 'hol', r.id, `Holiday reserve ${fm(r.per)} · ${r.name}`, [
+          ['6009', n, 0],
+          ['4484', 0, n]
+        ])
+      );
+  });
+}
+function glHol() {
+  const [from, to, lbl] = glRange();
+  const R = holRows().filter(r => r.date <= to);
+  const W = {};
+  R.forEach(r => {
+    const x = (W[r.workerId] = W[r.workerId] || { name: r.name, days: 0, taken: 0, val: 0, vdu: 0, per: '', inP: 0 });
+    x.days += r.days;
+    x.taken += r.taken;
+    x.val = r2(x.val + r.earn - r.used);
+    if (r.date >= from) x.inP = r2(x.inP + r.earn - r.used);
+    if (r.per > x.per) {
+      x.per = r.per;
+      x.vdu = r.vdu;
+    }
+  });
+  const L = Object.values(W).sort((a, b) => a.name.localeCompare(b.name));
+  const tot = r2(sum(L, x => x.val));
+  const rows = L.map(
+    x =>
+      `<tr><td><b>${e(x.name)}</b><small>last payslip ${e(fm(x.per))}</small></td><td class="num">${holN(x.days)}</td><td class="num">${holN(x.taken)}</td><td class="num"><b class="${x.days - x.taken < 0 ? 'neg' : ''}">${holN(x.days - x.taken)}</b></td><td class="num">${eur(x.vdu)}</td><td class="num">${eur(x.inP)}</td><td class="num"><b>${eur(x.val)}</b></td></tr>`
+  );
+  return (
+    `<div class="card sec glres"><span>Holiday pay owed to employees on ${fd(to > today ? today : to)}<small class="note" style="display:block">Atostoginių kaupiniai: holidays earned and not taken yet, with employer Sodra.</small></span><b>${eur(tot)}</b></div>` +
+    tbl(
+      ['Employee', '#Days earned', '#Days taken', '#Days left', '#Daily pay (VDU)', '#Booked in ' + lbl, '#Owed now'],
+      rows,
+      'stack',
+      'No payslips for employees on the Lithuanian payroll yet.'
+    ) +
+    `<div class="acts sec"><button data-a="holCsv">${ic('down')}Holiday reserve (CSV)</button></div>` +
+    `<p class="note sec">Booked by itself at the end of every month from the payslips: each employee earns ${holN(20 / 12)} days a month (20 a year, or the days set on the worker), valued at their average daily pay plus employer Sodra. Holiday pay on a payslip uses the reserve up. Days carried over from before the app are not counted.</p>`
+  );
+}
+const holN = x => (Math.round(x * 10) / 10).toLocaleString('en-GB');
+function holCsv() {
+  const rows = [['Employee', 'Month', 'Days earned', 'Days taken', 'Daily pay (VDU)', 'Earned €', 'Used €', 'Booked €']];
+  holRows()
+    .slice()
+    .sort((a, b) => (a.name + a.per < b.name + b.per ? -1 : 1))
+    .forEach(r => rows.push([r.name, r.per, n2(r.days), n2(r.taken), n2(r.vdu), n2(r.earn), n2(r.used), n2(r.earn - r.used)]));
+  return rows;
+}
+
+// ---------- currencies ----------
+const FXC = ['USD', 'GBP', 'NOK', 'SEK', 'DKK', 'PLN', 'CHF', 'CZK'];
+const fxSet = () => by('settings', 'ye-fx') || { id: 'ye-fx', rates: {} };
+// Units of the currency for 1 euro at the end of the month (as the ECB and the Bank of Lithuania give them).
+const fxRate = (m, cur) => +(((fxSet().rates || {})[m] || {})[cur] || 0);
+// Documents in another currency: client invoices (r) and supplier bills (p), with the euro amount booked when issued.
+function fxDocs() {
+  const L = [];
+  D.invoices
+    .filter(i => i.fxCur && +i.fxAmt && i.status && i.status !== 'draft' && i.issued)
+    .forEach(i => {
+      const c = invCalc(i);
+      L.push({
+        k: 'r',
+        id: i.id,
+        col: 'invoices',
+        no: i.number || '',
+        who: cname(i.clientId),
+        date: i.issued,
+        cur: i.fxCur,
+        amt: +i.fxAmt,
+        eur: c.total,
+        paid: i.status === 'paid',
+        paidOn: i.paidOn || '',
+        got: i.status === 'paid' ? +i.paidAmt || c.total : 0,
+        acc: '2410'
+      });
+    });
+  D.costs
+    .filter(x => x.fxCur && +x.fxAmt && x.date)
+    .forEach(x => {
+      const v = cVat(x);
+      L.push({
+        k: 'p',
+        id: x.id,
+        col: 'costs',
+        no: x.ref || '',
+        who: x.supplier || '',
+        date: x.date,
+        cur: x.fxCur,
+        amt: +x.fxAmt,
+        eur: r2(v.net + v.vat),
+        paid: x.status === 'paid',
+        paidOn: x.paidOn || '',
+        got: x.status === 'paid' ? +x.fxEur || r2(v.net + v.vat) : 0,
+        acc: x.category === 'Subcontractor' ? '4431' : '4430'
+      });
+    });
+  return L.sort((a, b) => (a.date < b.date ? 1 : -1));
+}
+// The euro value of what is still open at the month-end rate, against the euro amount in the books.
+function fxRevalue(d, m) {
+  const end = mEnd(m);
+  if (d.date > end || (d.paid && (d.paidOn || d.date) <= end)) return null;
+  const r = fxRate(m, d.cur);
+  if (!r) return null;
+  const now = r2(d.amt / r);
+  return { now, diff: r2(now - d.eur) };
+}
+function fxE(E) {
+  const ms = Object.keys(fxSet().rates || {}).sort();
+  fxDocs().forEach(d => {
+    ms.forEach(m => {
+      const v = fxRevalue(d, m);
+      if (!v || !v.diff) return;
+      // A receivable worth more is a gain, a payable worth more is a loss.
+      const gain = d.k === 'r' ? v.diff > 0 : v.diff < 0;
+      const a = Math.abs(v.diff);
+      const L =
+        d.k === 'r'
+          ? gain
+            ? [
+                [d.acc, a, 0],
+                ['5803', 0, a]
+              ]
+            : [
+                ['6803', a, 0],
+                [d.acc, 0, a]
+              ]
+          : gain
+            ? [
+                [d.acc, a, 0],
+                ['5803', 0, a]
+              ]
+            : [
+                ['6803', a, 0],
+                [d.acc, 0, a]
+              ];
+      const memo = `${d.no} · ${d.who} · ${d.cur} at ${fxRate(m, d.cur)}`;
+      E.push(glEntry(mEnd(m), 'fx', d.id + '@' + m, 'Revalued ' + memo, L));
+      // Turned back on the first day of the next month, so the next valuation starts from the booked amount again.
+      E.push(
+        glEntry(
+          addDays(mEnd(m), 1),
+          'fx',
+          d.id + '@' + m + '-back',
+          'Turned back: ' + memo,
+          L.map(([x, dr, cr]) => [x, cr, dr])
+        )
+      );
+    });
+    // Paid: what really came in (or went out) against the booked euro amount.
+    if (d.paid && d.got && Math.abs(d.got - d.eur) >= 0.01) {
+      const diff = r2(d.got - d.eur),
+        a = Math.abs(diff),
+        on = d.paidOn || d.date;
+      if (d.k === 'r')
+        E.push(
+          glEntry(
+            on,
+            'fx',
+            d.id + '@paid',
+            `Exchange difference · ${d.no} · ${d.who}`,
+            diff > 0
+              ? [
+                  [d.acc, a, 0],
+                  ['5803', 0, a]
+                ]
+              : [
+                  ['6803', a, 0],
+                  [d.acc, 0, a]
+                ]
+          )
+        );
+      else
+        E.push(
+          glEntry(
+            on,
+            'fx',
+            d.id + '@paid',
+            `Exchange difference · ${d.no} · ${d.who}`,
+            diff > 0
+              ? [
+                  ['6803', a, 0],
+                  ['2710', 0, a]
+                ]
+              : [
+                  ['2710', a, 0],
+                  ['5803', 0, a]
+                ]
+          )
+        );
+    }
+  });
+}
+function glFx() {
+  const L = fxDocs();
+  const S_ = fxSet().rates || {};
+  const ms = Object.keys(S_).sort().reverse();
+  const curs = [...new Set(L.map(d => d.cur))];
+  const last = cur => {
+    const m = ms.find(x => +(S_[x] || {})[cur]);
+    return m ? [m, +S_[m][cur]] : null;
+  };
+  const rateRows = ms.map(
+    m =>
+      `<tr><td><b>${e(fm(m))}</b></td><td>${Object.entries(S_[m] || {})
+        .filter(([, v]) => +v)
+        .map(([c, v]) => `${e(c)} ${e(String(v))}`)
+        .join(
+          ' · '
+        )}</td><td>${perm('payslips.manage') && !closeDoc(m).closedAt ? `<div class="acts"><button class="sm" data-a="fxRate" data-m="${e(m)}">Edit</button></div>` : ''}</td></tr>`
+  );
+  const docRows = L.map(d => {
+    const lr = last(d.cur);
+    const v = lr && !d.paid ? { now: r2(d.amt / lr[1]) } : null;
+    const diff = d.paid ? r2(d.got - d.eur) * (d.k === 'r' ? 1 : -1) : v ? r2(v.now - d.eur) * (d.k === 'r' ? 1 : -1) : 0;
+    return `<tr><td class="nw">${fd(d.date)}</td><td><b>${e(d.no || '—')}</b><small>${d.k === 'r' ? 'Client invoice' : 'Supplier bill'} · ${e(d.who)}</small></td><td class="num">${e(d.cur)} ${n2(d.amt)}</td><td class="num">${eur(d.eur)}<small>rate ${n4(d.amt / (d.eur || 1))}</small></td><td class="num">${d.paid ? `${eur(d.got)}<small>paid ${fd(d.paidOn || d.date)}</small>` : v ? `${eur(v.now)}<small>at ${fm(lr[0])} rate</small>` : '<small>no rate yet</small>'}</td><td class="num"><b class="${diff < 0 ? 'neg' : ''}">${diff ? (diff > 0 ? '+' : '') + eur(diff) : '—'}</b></td><td>${perm('payslips.manage') ? `<div class="acts"><button class="sm" data-a="fxDoc" data-col="${d.col}" data-id="${e(d.id)}">Edit</button></div>` : ''}</td></tr>`;
+  });
+  const need = curs.filter(c => !fxRate(prevMo(thisMonth), c));
+  return (
+    (need.length
+      ? `<div class="banner sec">Enter the ${fm(prevMo(thisMonth))} month-end rate for ${need.join(', ')} so open documents are valued again.</div>`
+      : '') +
+    (perm('payslips.manage')
+      ? `<div class="acts sec"><button class="pri" data-a="fxDoc">${ic('plus')}Invoice or bill in another currency</button><button data-a="fxRate">${ic('plus')}Month-end rates</button></div>`
+      : '') +
+    `<div class="card sec"><h2>Documents in other currencies</h2>${tbl(['Date', 'Document', '#Amount', '#Booked in €', '#Now in €', '#Gain or loss', ''], docRows, 'stack', 'None yet. Everything is in euros.')}</div>` +
+    `<div class="card sec"><h2>Month-end rates</h2>${tbl(['Month', 'Units for 1 euro', ''], rateRows, 'stack', 'No rates entered yet.')}</div>` +
+    `<p class="note sec">Valiutų perkainojimas. Invoices and bills are booked in euros at the rate of the day they were issued. At each month-end with a rate, what is still unpaid is valued again and the gain or loss booked; it is turned back the next day. When it is paid, the difference to the euros that really came in or went out is booked. Take the rates from the Bank of Lithuania (lb.lt) or the ECB for the last day of the month.</p>`
+  );
+}
+const n4 = x => (Math.round(x * 10000) / 10000).toLocaleString('en-GB', { maximumFractionDigits: 4 });
+function fxRateForm(m) {
+  const cur = fxSet();
+  const mm = m || prevMo(thisMonth);
+  const used = [...new Set([...fxDocs().map(d => d.cur), ...Object.values(cur.rates || {}).flatMap(o => Object.keys(o || {}))])];
+  const list = [...new Set([...used, ...FXC])];
+  const v = { m: mm, ...((cur.rates || {})[mm] || {}) };
+  form(
+    'Month-end rates',
+    [
+      { k: 'm', t: 'month', l: 'Month', req: 1 },
+      { t: 'h', l: 'Units of the currency for 1 euro on the last day (leave empty if not used)' },
+      ...list.map(c => ({ k: c, t: 'number', l: c, step: '0.0001' }))
+    ],
+    v,
+    async o => {
+      if (closeDoc(o.m).closedAt) {
+        toast(fm(o.m) + ' is closed');
+        return false;
+      }
+      const r = {};
+      list.forEach(c => {
+        if (+o[c] > 0) r[c] = +o[c];
+      });
+      const rates = { ...(cur.rates || {}) };
+      if (Object.keys(r).length) rates[o.m] = r;
+      else delete rates[o.m];
+      await put('settings', { ...cur, id: 'ye-fx', rates });
+      toast('Rates saved');
+    }
+  );
+}
+function fxDocForm(col, id) {
+  const x = id ? by(col, id) : null;
+  const ds = [
+    ...D.invoices
+      .filter(i => i.status && i.status !== 'draft')
+      .slice(-150)
+      .map(i => ['invoices:' + i.id, `Invoice ${i.number} · ${cname(i.clientId)} · ${eur(invCalc(i).total)}`]),
+    ...D.costs
+      .slice(-150)
+      .map(c => ['costs:' + c.id, `Bill ${c.ref || ''} · ${c.supplier || ''} · ${eur(r2(cVat(c).net + cVat(c).vat))}`])
+  ];
+  const v = x ? { doc: col + ':' + id, fxCur: x.fxCur, fxAmt: x.fxAmt, fxEur: x.fxEur } : { fxCur: 'USD' };
+  form(
+    'Invoice or bill in another currency',
+    [
+      { k: 'doc', t: 'select', l: 'Which document', o: ds, req: 1, full: 1 },
+      { k: 'fxCur', t: 'select', l: 'Currency', o: FXC.map(c => [c, c]), req: 1 },
+      { k: 'fxAmt', t: 'number', l: 'Total in that currency (with VAT)', req: 1 },
+      {
+        k: 'fxEur',
+        t: 'number',
+        l: 'Bills only: euros that really left the bank',
+        hint: 'Fill in once it is paid. For client invoices, the euros received are the paid amount on the invoice.'
+      }
+    ],
+    v,
+    async o => {
+      const [c, i] = String(o.doc).split(':');
+      const d = by(c, i);
+      if (!d) return false;
+      const dt = c === 'invoices' ? d.issued : d.date;
+      if (dt && closeDoc(dt.slice(0, 7)).closedAt) {
+        toast(fm(dt.slice(0, 7)) + ' is closed');
+        return false;
+      }
+      const amt = r2(+o.fxAmt || 0);
+      const nw = { ...d };
+      if (amt > 0) {
+        nw.fxCur = o.fxCur;
+        nw.fxAmt = amt;
+        if (c === 'costs') nw.fxEur = +o.fxEur > 0 ? r2(+o.fxEur) : '';
+      } else ['fxCur', 'fxAmt', 'fxEur'].forEach(k => delete nw[k]);
+      await put(c, nw);
+      toast(amt > 0 ? 'Saved' : 'Back to euros');
+    },
+    x ? `<p class="note" style="margin:0 auto 0 0">Set the amount to 0 to treat it as euros again.</p>` : ''
+  );
+}
+
+// ---------- owner payouts: profit shares (dividends), payouts to MB members, owner's loan paid back ----------
+const OWNT = {
+  div: ['Profit share (dividends)', 'Pelno paskirstymas / dividendai'],
+  mb: ['Payout to an MB member', 'Išmoka MB nariui'],
+  loan: ["Owner's loan paid back", 'Savininko paskolos grąžinimas'],
+  in: ['Owner put money in (loan)', 'Savininko paskola įmonei']
+};
+const DIVGPM = 15;
+const ownJ = () => (D.journal || []).filter(j => j.kind === 'own').sort((a, b) => (a.date < b.date ? 1 : -1));
+function ownLines(t, amt, gpm, from) {
+  if (t === 'div')
+    return [
+      { acc: '3420', dr: amt, cr: 0 },
+      { acc: from, dr: 0, cr: r2(amt - gpm) },
+      { acc: '4482', dr: 0, cr: gpm }
+    ];
+  if (t === 'mb')
+    return [
+      { acc: '6011', dr: amt, cr: 0 },
+      { acc: from, dr: 0, cr: amt }
+    ];
+  if (t === 'in')
+    return [
+      { acc: from, dr: amt, cr: 0 },
+      { acc: '4495', dr: 0, cr: amt }
+    ];
+  return [
+    { acc: '4495', dr: amt, cr: 0 },
+    { acc: from, dr: 0, cr: amt }
+  ];
+}
+// What an MB member pays themselves on a payout (2026): income tax 20%, Sodra 12.52% and health 6.98% on half of it
+// until 30 June 2026 and on 90% from 1 July 2026. An estimate to put money aside; the member declares it.
+function mbTax(amt, date) {
+  const b = r2(amt * (String(date) >= '2026-07-01' ? 0.9 : 0.5));
+  return { gpm: r2(amt * 0.2), vsd: r2(b * 0.1252), psd: r2(b * 0.0698) };
+}
+function ownForm(j) {
+  const x = j || { date: today, t: 'div', from: '2710', gpmRate: DIVGPM };
+  form(
+    j ? 'Edit owner payout' : 'Owner payout',
+    [
+      {
+        k: 't',
+        t: 'select',
+        l: 'What it is',
+        o: Object.entries(OWNT).map(([k, v]) => [k, v[0] + ' · ' + v[1]]),
+        req: 1,
+        full: 1
+      },
+      { k: 'date', t: 'date', l: 'Date paid', req: 1 },
+      { k: 'who', l: 'To or from (owner or member)', req: 1 },
+      { k: 'amount', t: 'number', l: 'Amount before tax €', req: 1 },
+      {
+        k: 'gpmRate',
+        t: 'number',
+        l: 'Income tax held back % (profit share only)',
+        hint: '15% for dividends and MB profit shares'
+      },
+      {
+        k: 'from',
+        t: 'select',
+        l: 'Paid from',
+        o: [
+          ['2710', 'Bank'],
+          ['2720', 'Cash']
+        ]
+      },
+      { k: 'what', l: 'Decision or note', full: 1, hint: "For a profit share: the members' decision and the year of the profit" }
+    ],
+    x,
+    async o => {
+      const amt = r2(+o.amount || 0);
+      if (amt <= 0) {
+        toast('Type an amount above zero');
+        return false;
+      }
+      if (closeDoc(o.date.slice(0, 7)).closedAt) {
+        toast(fm(o.date.slice(0, 7)) + ' is closed');
+        return false;
+      }
+      const gpm = o.t === 'div' ? r2((amt * (+o.gpmRate || 0)) / 100) : 0;
+      await put('journal', {
+        ...(j || {}),
+        id: j ? j.id : uid('je'),
+        kind: 'own',
+        t: o.t,
+        date: o.date,
+        who: o.who,
+        amount: amt,
+        gpmRate: o.t === 'div' ? +o.gpmRate || 0 : 0,
+        gpm,
+        from: o.from || '2710',
+        what: o.what || '',
+        memo: `${OWNT[o.t][0]} · ${o.who}${o.what ? ' · ' + o.what : ''}`,
+        lines: ownLines(o.t, amt, gpm, o.from || '2710'),
+        by: whoName(),
+        at: new Date().toISOString()
+      });
+      toast(gpm ? `Saved. Pay ${eur(gpm)} income tax to VMI by ${fd(addDays(mEnd(o.date.slice(0, 7)), 15))}.` : 'Saved');
+    },
+    j
+      ? `<button type="button" class="no" data-a="del" data-col="journal" data-id="${e(j.id)}" style="margin-right:auto">Delete</button>`
+      : ''
+  );
+}
+function glOwn() {
+  const [from, to, lbl] = glRange();
+  const L = ownJ().filter(j => j.date >= from && j.date <= to);
+  const out = L.filter(j => j.t !== 'in');
+  const rows = L.map(j => {
+    const t = mbTax(+j.amount || 0, j.date);
+    const tax =
+      j.t === 'div'
+        ? `${eur(j.gpm)} held back (${j.gpmRate}%)<small>pay to VMI by ${fd(addDays(mEnd(j.date.slice(0, 7)), 15))}, GPM313</small>`
+        : j.t === 'mb'
+          ? `<small>The member pays about ${eur(t.gpm)} income tax, ${eur(t.vsd)} Sodra and ${eur(t.psd)} health</small>`
+          : '<small>No tax</small>';
+    return `<tr><td class="nw">${fd(j.date)}</td><td><b>${e(OWNT[j.t] ? OWNT[j.t][0] : j.t)}</b><small>${e(j.who || '')}${j.what ? ' · ' + e(j.what) : ''}</small></td><td class="num">${j.t === 'in' ? '+' : ''}${eur(j.amount)}</td><td>${tax}</td><td class="num">${eur(j.t === 'div' ? r2(j.amount - j.gpm) : j.amount)}</td><td>${perm('payslips.manage') ? `<div class="acts"><button class="sm" data-a="ownEdit" data-id="${e(j.id)}">Edit</button></div>` : ''}</td></tr>`;
+  });
+  const E = glBuild();
+  const C = glBal(E, '', to);
+  const v = a => (C[a] ? (C[a].cr - C[a].dr) / 100 : 0);
+  return (
+    `<div class="grid k4 sec">${kpi('Paid out in ' + lbl, eur(sum(out, j => +j.amount || 0)), pl(out.length, 'payout', 'payouts'), 0, 'wallet')}${kpi('Income tax held back', eur(sum(L, j => +j.gpm || 0)), 'on profit shares', 0, 'coins')}${kpi("Owner's loan to the company", eur(v('4495')), 'on ' + fd(to > today ? today : to), 0, 'chart')}${kpi('Retained earnings', eur(v('3420') + v('3410')), 'before this year', 0, 'up')}</div>` +
+    (perm('payslips.manage')
+      ? `<div class="acts sec"><button class="pri" data-a="ownNew">${ic('plus')}Owner payout</button></div>`
+      : '') +
+    tbl(['Date', 'What', '#Amount', 'Tax', '#Paid out', ''], rows, 'stack', 'No owner payouts in this period.') +
+    `<p class="note sec">Profit shares (dividends) come only from profit of a year whose statements are approved; the company holds back ${DIVGPM}% income tax and pays it to VMI by the 15th of the next month. A payout to an MB member (not from profit) is a cost of the company; the member pays income tax 20% and Sodra on it in their own return (on 50% of it until 30 June 2026, 90% from 1 July). Paying back the owner's loan has no tax. Check each payout with your accountant.</p>`
+  );
+}
+
+// ---------- into the ledger ----------
+function glMoreE(E) {
+  holE(E);
+  fxE(E);
+}
+
+// ---------- actions: what the buttons of this section do ----------
+Object.assign(A, {
+  holCsv: () => saveText('holiday_reserve.csv', csv(holCsv())),
+  fxRate: d => fxRateForm(d.m),
+  fxDoc: d => fxDocForm(d.col, d.id),
+  ownNew: () => ownForm(null),
+  ownEdit: d => ownForm((D.journal || []).find(j => j.id === d.id))
+});
+
+/*
+ * accounting/recurring-budget-cashflow-pack.js
+ * Four more parts of the books (Alan, 18 Dec 2026):
+ * - Repeating invoices and bills (for example the monthly rent): kept in settings "ye-recur"; when one is due, a draft
+ *   invoice or an unpaid bill is made with one press, and marked with recurId and recurPer so it is never made twice.
+ * - Cash flow statement (pinigų srautų ataskaita), direct method: every bank and cash movement sorted by what is on the
+ *   other side of the entry into day-to-day business, investing and financing.
+ * - Company budget against actual, by month: plans per group of accounts in settings "ye-budget-<year>".
+ * - Year-end pack: one ZIP with the statements, journal, trial balance, cash flow, debts, holiday reserve, owner
+ *   payouts, budget and the i.SAF files, for the accountant.
+ */
+// ---------- repeating invoices and bills ----------
+const recSet = () => by('settings', 'ye-recur') || { id: 'ye-recur', items: [] };
+const recItems = () => recSet().items || [];
+const mAdd = (m, n) => {
+  let [y, mo] = m.split('-').map(Number);
+  mo += n;
+  y += Math.floor((mo - 1) / 12);
+  mo = ((((mo - 1) % 12) + 12) % 12) + 1;
+  return y + '-' + String(mo).padStart(2, '0');
+};
+const recMade = (r, m) => (r.kind === 'bill' ? D.costs : D.invoices).find(x => x.recurId === r.id && x.recurPer === m);
+// Months up to this one that should have a document and do not yet.
+function recDue(r) {
+  if (r.off || !r.from) return [];
+  const L = [];
+  for (let m = r.from, i = 0; m <= thisMonth && i < 60; m = mAdd(m, +r.every || 1), i++) {
+    if (r.to && m > r.to) break;
+    if (!recMade(r, m)) L.push(m);
+  }
+  return L;
+}
+const recAllDue = () => recItems().flatMap(r => recDue(r).map(m => [r, m]));
+const recDay = (r, m) => m + '-' + String(Math.min(+r.day || 1, dim(m))).padStart(2, '0');
+const recNet = r => r2(sum(r.lines || [], l => (+l.qty || 0) * (+l.price || 0)));
+async function recMake(r, m) {
+  const d = recDay(r, m);
+  if (closeDoc(m).closedAt) return false;
+  if (r.kind === 'bill') {
+    await put('costs', {
+      id: uid('c'),
+      supplier: r.supplier || r.name,
+      supplierCode: r.supplierCode || '',
+      supplierVat: r.supplierVat || '',
+      category: r.category || 'Other',
+      ref: `${r.name} · ${fm(m)}`,
+      date: d,
+      due: addDays(d, +r.terms || 14),
+      amount: r2(+r.amount || 0),
+      vatRate: r.vatRate ?? '21',
+      status: 'unpaid',
+      projectId: r.projectId || '',
+      recurId: r.id,
+      recurPer: m
+    });
+    return true;
+  }
+  const c = by('clients', r.clientId);
+  if (!c) return false;
+  const rc = rcDef(c);
+  await put('invoices', {
+    id: uid('inv'),
+    kind: 'items',
+    number: nextInvNo(),
+    clientId: r.clientId,
+    projectId: r.projectId || '',
+    period: m,
+    issued: d,
+    due: addDays(d, +c.terms || 30),
+    periodTxt: fm(m),
+    status: 'draft',
+    vatRate: rc ? 0 : r.vatRate != null && r.vatRate !== '' ? +r.vatRate : 21,
+    rc,
+    lines: (r.lines || []).map(l => ({ desc: l.desc, qty: +l.qty || 1, unit: l.unit || '', price: +l.price || 0 })),
+    attn: c.contact || '',
+    recurId: r.id,
+    recurPer: m
+  });
+  return true;
+}
+async function recMakeAll() {
+  const L = recAllDue();
+  let n = 0;
+  for (const [r, m] of L) if (await recMake(r, m)) n++;
+  toast(
+    n
+      ? `Made ${pl(n, 'document', 'documents')}. Invoices are drafts: check them and send.`
+      : 'Nothing made: the month is closed or the client is missing'
+  );
+  render();
+}
+function recForm(r, kind) {
+  const x = r || { kind: kind || 'inv', from: thisMonth, day: 1, every: 1, vatRate: '21', lines: [{ qty: 1 }] };
+  const k = x.kind;
+  const v = { ...x };
+  (x.lines || []).forEach((l, i) => {
+    v['d' + i] = l.desc;
+    v['q' + i] = l.qty;
+    v['p' + i] = l.price;
+  });
+  const lines =
+    k === 'bill'
+      ? [
+          { k: 'supplier', l: 'Supplier', req: 1 },
+          { k: 'category', t: 'select', l: 'Category', o: BCATS.map(c => [c, c]) },
+          { k: 'amount', t: 'number', l: 'Amount € excl. VAT', req: 1 },
+          { k: 'vatRate', t: 'select', l: 'VAT', o: VATR },
+          { k: 'terms', t: 'number', l: 'Days to pay', d: 14 },
+          { k: 'supplierCode', l: 'Supplier company code' }
+        ]
+      : [
+          { k: 'clientId', t: 'select', l: 'Client', o: D.clients.map(c => [c.id, c.name]), req: 1 },
+          { k: 'vatRate', t: 'select', l: 'VAT (reverse charge is set by the client)', o: VATR },
+          ...[0, 1, 2].flatMap(i => [
+            { t: 'h', l: 'Line ' + (i + 1) },
+            { k: 'd' + i, l: 'Description', full: 1, req: !i },
+            { k: 'q' + i, t: 'number', l: 'Qty' },
+            { k: 'p' + i, t: 'number', l: 'Unit price €' }
+          ])
+        ];
+  form(
+    r ? 'Edit repeating ' + (k === 'bill' ? 'bill' : 'invoice') : 'Repeating ' + (k === 'bill' ? 'bill' : 'invoice'),
+    [
+      { k: 'name', l: 'Name', req: 1, hint: k === 'bill' ? 'For example: Office rent' : 'For example: Monthly service fee' },
+      {
+        k: 'every',
+        t: 'select',
+        l: 'How often',
+        o: [
+          ['1', 'Every month'],
+          ['3', 'Every 3 months'],
+          ['12', 'Every year']
+        ]
+      },
+      { k: 'day', t: 'number', l: 'Day of the month', req: 1 },
+      { k: 'from', t: 'month', l: 'First month', req: 1 },
+      { k: 'to', t: 'month', l: 'Last month (empty: no end)' },
+      { k: 'projectId', t: 'select', l: 'Project', o: pOpts(), blank: 'No project', full: 1 },
+      ...lines,
+      {
+        k: 'off',
+        t: 'select',
+        l: 'Status',
+        o: [
+          ['', 'On'],
+          ['1', 'Paused']
+        ]
+      }
+    ],
+    v,
+    async o => {
+      const day = Math.round(+o.day || 0);
+      if (day < 1 || day > 31) {
+        toast('Day of the month: 1 to 31');
+        return false;
+      }
+      if (o.to && o.to < o.from) {
+        toast('The last month is before the first');
+        return false;
+      }
+      const it = {
+        id: r ? r.id : uid('rc'),
+        kind: k,
+        name: o.name,
+        every: +o.every || 1,
+        day,
+        from: o.from,
+        to: o.to || '',
+        projectId: o.projectId || '',
+        off: !!o.off,
+        vatRate: o.vatRate
+      };
+      if (k === 'bill')
+        Object.assign(it, {
+          supplier: o.supplier,
+          category: o.category,
+          amount: r2(+o.amount || 0),
+          terms: +o.terms || 14,
+          supplierCode: o.supplierCode || ''
+        });
+      else {
+        it.clientId = o.clientId;
+        it.lines = [0, 1, 2]
+          .map(i => ({
+            desc: String(o['d' + i] || '').trim(),
+            qty: o['q' + i] === '' ? 1 : +o['q' + i] || 0,
+            price: +o['p' + i] || 0
+          }))
+          .filter(l => l.desc);
+        if (!it.lines.length) {
+          toast('Add at least one line');
+          return false;
+        }
+      }
+      const cur = recSet();
+      const items = (cur.items || []).filter(z => z.id !== it.id).concat(it);
+      await put('settings', { ...cur, id: 'ye-recur', items });
+      toast('Saved');
+    },
+    r ? `<button type="button" class="no" data-a="recDel" data-id="${e(r.id)}" style="margin-right:auto">Delete</button>` : '',
+    k === 'inv'
+  );
+}
+function glRec() {
+  const L = recItems();
+  const due = recAllDue();
+  const ed = perm('payslips.manage');
+  const nextOf = r => {
+    if (r.off) return 'Paused';
+    let m = r.from;
+    for (let i = 0; i < 400 && (m <= thisMonth || recMade(r, m)); i++) m = mAdd(m, +r.every || 1);
+    return r.to && m > r.to ? 'Ended' : fd(recDay(r, m));
+  };
+  const rows = L.map(r => {
+    const amt = r.kind === 'bill' ? +r.amount || 0 : recNet(r);
+    const dn = recDue(r).length;
+    return `<tr><td><b>${e(r.name)}</b><small>${r.kind === 'bill' ? 'Bill from ' + e(r.supplier || '') : 'Invoice to ' + e(cname(r.clientId))}</small></td><td>${{ 1: 'Every month', 3: 'Every 3 months', 12: 'Every year' }[+r.every || 1]}<small>on day ${+r.day || 1}</small></td><td class="num">${eur(amt)}<small>excl. VAT</small></td><td>${dn ? `<span class="pill a">${pl(dn, 'due now', 'due now')}</span>` : e(nextOf(r))}</td><td>${ed ? `<div class="acts"><button class="sm" data-a="recEdit" data-id="${e(r.id)}">Edit</button></div>` : ''}</td></tr>`;
+  });
+  return (
+    (due.length && ed
+      ? `<div class="banner sec">${pl(due.length, 'repeating document is', 'repeating documents are')} due: ${due
+          .slice(0, 6)
+          .map(([r, m]) => e(r.name) + ' ' + fm(m))
+          .join(', ')}${due.length > 6 ? '…' : ''}. <button class="sm pri" data-a="recMakeAll">Make them now</button></div>`
+      : '') +
+    (ed
+      ? `<div class="acts sec"><button class="pri" data-a="recNew" data-k="inv">${ic('plus')}Repeating invoice</button><button class="pri" data-a="recNew" data-k="bill">${ic('plus')}Repeating bill</button></div>`
+      : '') +
+    tbl(
+      ['Name', 'How often', '#Amount', 'Next', ''],
+      rows,
+      'stack',
+      'Nothing repeats yet. Add the monthly rent, leases or a fixed monthly fee.'
+    ) +
+    `<p class="note sec">Periodinės sąskaitos. When one is due, press “Make them now”: invoices are made as drafts for you to check and send, bills as unpaid bills. Each month is made only once.</p>`
+  );
+}
+
+// ---------- cash flow statement (direct method) ----------
+const CASHA = ['2710', '2720'];
+// [group, label, test on the other account]
+const CFL = [
+  ['op', 'Received from clients', a => ['2410', '2412'].includes(a) || a[0] === '5'],
+  [
+    'op',
+    'Paid to suppliers',
+    a => ['4430', '2441'].includes(a) || (a[0] === '6' && !['6001', '6002', '6003', '6004', '6011'].includes(a))
+  ],
+  ['op', 'Paid to subcontractors and the self-employed', a => ['4431', '6004'].includes(a)],
+  ['op', 'Wages paid', a => ['4481', '6001', '6002', '6003'].includes(a)],
+  ['op', 'Expense reports paid back to workers', a => a === '4486'],
+  ['op', 'Taxes paid (income tax, Sodra, VAT)', a => ['4482', '4483', '4485', '4492'].includes(a)],
+  ['op', 'Payouts to MB members', a => a === '6011'],
+  ['inv', 'Fixed assets bought or sold', a => a[0] === '1'],
+  ['fin', 'Loans', a => a === '4210'],
+  ['fin', "Owner's money in and out", a => ['4495', '3010'].includes(a)],
+  ['fin', 'Profit shares (dividends) paid', a => ['3420', '3410', '4460'].includes(a)],
+  ['op', 'Other', () => true]
+];
+const CFG = { op: 'Day-to-day business', inv: 'Investing', fin: 'Financing' };
+function cfCalc(E, from, to) {
+  const T = CFL.map(() => ({ in: 0, out: 0 }));
+  E.forEach(x => {
+    if (x.date < from || x.date > to) return;
+    if (!x.lines.some(l => CASHA.includes(l[0]))) return;
+    x.lines.forEach(([a, dr, cr]) => {
+      if (CASHA.includes(a)) return;
+      const n = cr - dr; // the other side's credit is cash coming in
+      if (!n) return;
+      const i = CFL.findIndex(z => z[2](a));
+      if (n > 0) T[i].in += n;
+      else T[i].out -= n;
+    });
+  });
+  const B = glBal(E, '', prevDay(from)),
+    C = glBal(E, '', to);
+  const cash = Z => sum(CASHA, a => (Z[a] ? Z[a].dr - Z[a].cr : 0));
+  return { T, open: cash(B), close: cash(C) };
+}
+function glCf() {
+  const [from, to, lbl] = glRange();
+  const E = glBuild();
+  const { T, open, close } = cfCalc(E, from, to);
+  const sec = g => {
+    const ix = CFL.map((z, i) => i).filter(i => CFL[i][0] === g && (T[i].in || T[i].out));
+    const net = sum(ix, i => T[i].in - T[i].out);
+    return (
+      `<tr class="grp"><td colspan="4"><b>${CFG[g]}</b></td></tr>` +
+      ix
+        .map(
+          i =>
+            `<tr><td>${e(CFL[i][1])}</td><td class="num">${T[i].in ? gEur(T[i].in) : ''}</td><td class="num">${T[i].out ? gEur(-T[i].out) : ''}</td><td class="num">${gEur(T[i].in - T[i].out)}</td></tr>`
+        )
+        .join('') +
+      `<tr class="tot"><td><b>Net cash from ${CFG[g].toLowerCase()}</b></td><td></td><td></td><td class="num"><b class="${net < 0 ? 'neg' : ''}">${gEur(net)}</b></td></tr>`
+    );
+  };
+  const net = sum(T, t => t.in - t.out);
+  return (
+    `<div class="card sec"><div class="tbl"><table class="fs"><thead><tr><th>Cash flow ${e(lbl)}</th><th class="num">In</th><th class="num">Out</th><th class="num">Net</th></tr></thead><tbody>
+ <tr><td><b>Bank and cash at the start</b></td><td></td><td></td><td class="num"><b>${gEur(open)}</b></td></tr>${sec('op')}${sec('inv')}${sec('fin')}
+ <tr class="tot"><td><b>Change in bank and cash</b></td><td></td><td></td><td class="num"><b class="${net < 0 ? 'neg' : ''}">${gEur(net)}</b></td></tr>
+ <tr class="tot"><td><b>Bank and cash at the end</b> ${open + net === close ? '<span class="pill g">Agrees with the books</span>' : '<span class="pill r">Differs from the books</span>'}</td><td></td><td></td><td class="num"><b>${gEur(close)}</b></td></tr></tbody></table></div></div>` +
+    `<div class="acts sec"><button data-a="cfCsv">${ic('down')}Cash flow (CSV)</button></div>` +
+    `<p class="note sec">Pinigų srautų ataskaita (direct method): every bank and cash movement, sorted by what it was for. Day-to-day business should bring cash in over the year; investing is equipment and vehicles; financing is loans, owner money and profit shares.</p>`
+  );
+}
+function cfRows(E, from, to, lbl) {
+  const { T, open, close } = cfCalc(E, from, to);
+  const rows = [
+    ['Cash flow ' + lbl, 'Group', 'In', 'Out', 'Net'],
+    ['Bank and cash at the start', '', '', '', n2(open / 100)]
+  ];
+  CFL.forEach((z, i) => {
+    if (T[i].in || T[i].out) rows.push([z[1], CFG[z[0]], n2(T[i].in / 100), n2(T[i].out / 100), n2((T[i].in - T[i].out) / 100)]);
+  });
+  rows.push(['Bank and cash at the end', '', '', '', n2(close / 100)]);
+  return rows;
+}
+
+// ---------- company budget against actual ----------
+const BGR = [
+  ['inc', 'Income', a => a[0] === '5', 1],
+  ['wage', 'Wages and Sodra', a => ['6001', '6002', '6003', '6009'].includes(a)],
+  ['sub', 'Subcontractors and self-employed', a => a === '6004'],
+  ['mat', 'Materials', a => a === '6005'],
+  ['house', 'Housing', a => a === '6006'],
+  ['trav', 'Flights and travel', a => a === '6007'],
+  ['car', 'Cars, leases and fuel', a => a === '6008'],
+  ['off', 'Office, insurance and bank fees', a => ['6110', '6120', '6130'].includes(a)],
+  ['oth', 'Other costs', a => a[0] === '6']
+];
+const budSet = y => by('settings', 'ye-budget-' + y) || { id: 'ye-budget-' + y, rows: {} };
+const bgOf = a => BGR.find(g => g[2](a));
+// Actual by group and month (euros) for the year.
+function budActual(E, y) {
+  const R = {};
+  BGR.forEach(g => (R[g[0]] = Array(12).fill(0)));
+  E.forEach(x => {
+    if (!x.date.startsWith(y)) return;
+    const mi = +x.date.slice(5, 7) - 1;
+    x.lines.forEach(([a, dr, cr]) => {
+      const g = '56'.includes(a[0]) && bgOf(a);
+      if (g) R[g[0]][mi] += ((g[3] ? cr - dr : dr - cr) || 0) / 100;
+    });
+  });
+  return R;
+}
+function glBud() {
+  const y = F.gly || today.slice(0, 4);
+  const m = F.glm || '';
+  const E = glBuild();
+  const A_ = budActual(E, y);
+  const B_ = budSet(y).rows || {};
+  const mi = m ? +m.slice(5, 7) - 1 : 11;
+  const pick = (arr, only) => (only ? +(arr || [])[mi] || 0 : sum((arr || []).slice(0, mi + 1), v => +v || 0));
+  const cols = only =>
+    BGR.map(g => {
+      const b = pick(B_[g[0]], only),
+        a = pick(A_[g[0]], only);
+      return { g, b, a, d: g[3] ? a - b : b - a };
+    });
+  const row = (x, ed) =>
+    `<tr><td><b>${e(x.g[1])}</b></td><td class="num">${eur(x.b)}</td><td class="num">${eur(x.a)}</td><td class="num"><b class="${x.d < -0.004 ? 'neg' : ''}">${x.d >= 0 ? '+' : ''}${eur(x.d)}</b></td>${ed ? `<td><div class="acts"><button class="sm" data-a="budEdit" data-g="${x.g[0]}" data-y="${y}">Plan</button></div></td>` : ''}</tr>`;
+  const res = L => {
+    const b = sum(L, x => (x.g[3] ? x.b : -x.b)),
+      a = sum(L, x => (x.g[3] ? x.a : -x.a));
+    return `<tr class="tot"><td><b>Profit</b></td><td class="num"><b>${eur(b)}</b></td><td class="num"><b>${eur(a)}</b></td><td class="num"><b class="${a - b < 0 ? 'neg' : ''}">${a - b >= 0 ? '+' : ''}${eur(a - b)}</b></td>${perm('payslips.manage') ? '<td></td>' : ''}</tr>`;
+  };
+  const ed = perm('payslips.manage');
+  const one = L =>
+    tbl(['', '#Plan', '#Actual', '#Better (+) or worse (−)', ...(ed ? [''] : [])], [...L.map(x => row(x, ed)), res(L)], 'stack');
+  const any = Object.values(B_).some(v => (v || []).some(Number));
+  // Month by month: actual profit against planned profit.
+  const pm = Array.from({ length: 12 }, (_, i) => {
+    const p = sum(BGR, g => (g[3] ? 1 : -1) * (+(B_[g[0]] || [])[i] || 0)),
+      a = sum(BGR, g => (g[3] ? 1 : -1) * (A_[g[0]][i] || 0));
+    return `<tr><td>${fm(y + '-' + String(i + 1).padStart(2, '0'))}</td><td class="num">${eur(p)}</td><td class="num">${eur(a)}</td><td class="num"><b class="${a - p < -0.004 ? 'neg' : ''}">${a - p >= 0 ? '+' : ''}${eur(a - p)}</b></td></tr>`;
+  });
+  return (
+    (!any && ed
+      ? `<div class="banner sec">No plan for ${y} yet. Start from last year's figures and change what will be different. <button class="sm pri" data-a="budCopy" data-y="${y}">Use ${+y - 1} actual as the plan</button></div>`
+      : '') +
+    `<div class="grid c2"><div class="card"><h2>${m ? e(fm(m)) : 'Whole year ' + y}</h2>${one(cols(!!m))}</div>${m ? `<div class="card"><h2>Year to date, January to ${e(fm(m))}</h2>${one(cols(false))}</div>` : `<div class="card"><h2>Profit by month</h2>${tbl(['Month', '#Plan', '#Actual', '#Difference'], pm, 'stack')}</div>`}</div>` +
+    `<div class="acts sec"><button data-a="budCsv" data-y="${y}">${ic('down')}Budget against actual (CSV)</button>${ed && any ? `<button data-a="budCopy" data-y="${y}">Use ${+y - 1} actual as the plan</button>` : ''}</div>` +
+    `<p class="note sec">Biudžetas ir faktas. Plan income and costs for each month; the actual comes from the books. Pick a month above to see it and the year to date.</p>`
+  );
+}
+function budForm(g, y) {
+  const G = BGR.find(x => x[0] === g);
+  if (!G) return;
+  const cur = budSet(y);
+  const v = { all: '' };
+  (cur.rows[g] || []).forEach((x, i) => (v['m' + i] = x || ''));
+  form(
+    `Plan: ${G[1]} ${y}`,
+    [
+      { k: 'all', t: 'number', l: 'Same every month € (fills all 12)', full: 1 },
+      ...Array.from({ length: 12 }, (_, i) => ({
+        k: 'm' + i,
+        t: 'number',
+        l: fm(y + '-' + String(i + 1).padStart(2, '0')) + ' €'
+      }))
+    ],
+    v,
+    async o => {
+      const arr = Array.from({ length: 12 }, (_, i) => r2(o.all !== '' && o.all != null ? +o.all || 0 : +o['m' + i] || 0));
+      await put('settings', { ...cur, id: 'ye-budget-' + y, rows: { ...(cur.rows || {}), [g]: arr } });
+      toast('Plan saved');
+    },
+    '',
+    1
+  );
+}
+async function budCopy(y) {
+  const A_ = budActual(glBuild(), String(+y - 1));
+  const rows = {};
+  BGR.forEach(g => (rows[g[0]] = A_[g[0]].map(v => Math.round(v))));
+  const cur = budSet(y);
+  await put('settings', { ...cur, id: 'ye-budget-' + y, rows });
+  toast(`Plan ${y} filled from ${+y - 1}. Change what will be different.`);
+}
+function budRows(E, y) {
+  const A_ = budActual(E, y),
+    B_ = budSet(y).rows || {};
+  const rows = [['Group', 'Month', 'Plan', 'Actual', 'Difference']];
+  BGR.forEach(g =>
+    A_[g[0]].forEach((a, i) => {
+      const b = +(B_[g[0]] || [])[i] || 0;
+      rows.push([g[1], y + '-' + String(i + 1).padStart(2, '0'), n2(b), n2(a), n2(g[3] ? a - b : b - a)]);
+    })
+  );
+  return rows;
+}
+
+// ---------- year-end pack: one ZIP for the accountant ----------
+// A plain ZIP (stored, not compressed) made in the browser: no outside library.
+const CRCT = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+const crc32 = b => {
+  let c = 0xffffffff;
+  for (let i = 0; i < b.length; i++) c = CRCT[(c ^ b[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+};
+function zipMake(files) {
+  const te = new TextEncoder();
+  const parts = [],
+    cen = [];
+  let off = 0;
+  const d = new Date();
+  const dt = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate(),
+    tm = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+  files.forEach(([name, text]) => {
+    const nb = te.encode(name),
+      db = typeof text === 'string' ? te.encode(text) : text,
+      crc = crc32(db);
+    const h = new DataView(new ArrayBuffer(30));
+    [
+      [0, 0x04034b50, 4],
+      [4, 20, 2],
+      [6, 0x0800, 2],
+      [8, 0, 2],
+      [10, tm, 2],
+      [12, dt, 2],
+      [14, crc, 4],
+      [18, db.length, 4],
+      [22, db.length, 4],
+      [26, nb.length, 2],
+      [28, 0, 2]
+    ].forEach(([o, v, s]) => (s === 4 ? h.setUint32(o, v, true) : h.setUint16(o, v, true)));
+    const c = new DataView(new ArrayBuffer(46));
+    [
+      [0, 0x02014b50, 4],
+      [4, 20, 2],
+      [6, 20, 2],
+      [8, 0x0800, 2],
+      [10, 0, 2],
+      [12, tm, 2],
+      [14, dt, 2],
+      [16, crc, 4],
+      [20, db.length, 4],
+      [24, db.length, 4],
+      [28, nb.length, 2],
+      [30, 0, 2],
+      [32, 0, 2],
+      [34, 0, 2],
+      [36, 0, 2],
+      [38, 0, 4],
+      [42, off, 4]
+    ].forEach(([o, v, s]) => (s === 4 ? c.setUint32(o, v, true) : c.setUint16(o, v, true)));
+    parts.push(new Uint8Array(h.buffer), nb, db);
+    cen.push(new Uint8Array(c.buffer), nb);
+    off += 30 + nb.length + db.length;
+  });
+  const cl = sum(cen, b => b.length);
+  const z = new DataView(new ArrayBuffer(22));
+  [
+    [0, 0x06054b50, 4],
+    [4, 0, 2],
+    [6, 0, 2],
+    [8, files.length, 2],
+    [10, files.length, 2],
+    [12, cl, 4],
+    [16, off, 4],
+    [20, 0, 2]
+  ].forEach(([o, v, s]) => (s === 4 ? z.setUint32(o, v, true) : z.setUint16(o, v, true)));
+  return new Blob([...parts, ...cen, new Uint8Array(z.buffer)], { type: 'application/zip' });
+}
+function packFiles(y) {
+  const E = glBuild();
+  const from = y + '-01-01',
+    to = y + '-12-31';
+  const B = glBal(E, from, to);
+  const tb = [['Account', 'Name', 'Debit', 'Credit', 'Balance']];
+  Object.keys(B)
+    .sort()
+    .forEach(a => tb.push([a, accN(a), n2(B[a].dr / 100), n2(B[a].cr / 100), n2((B[a].dr - B[a].cr) / 100)]));
+  const jr = [['Date', 'Entry', 'Reference', 'Description', 'Account', 'Account name', 'Debit', 'Credit']];
+  E.filter(x => x.date >= from && x.date <= to).forEach(x =>
+    x.lines.forEach(l =>
+      jr.push([
+        x.date,
+        GSRC[x.src] || x.src,
+        x.ref,
+        x.memo,
+        l[0],
+        accN(l[0]),
+        l[1] ? n2(l[1] / 100) : '',
+        l[2] ? n2(l[2] / 100) : ''
+      ])
+    )
+  );
+  const debts = kind => {
+    const rows = [['Who', 'Company code', 'Document', 'Number', 'Date', 'Due', 'Total', 'Paid', 'Open']];
+    dbGroups(kind, to).forEach(g =>
+      g.docs.forEach(x =>
+        rows.push([g.name, g.info.code || '', x.type, x.no, x.date, x.due, n2(x.total), n2(x.paid), n2(x.open)])
+      )
+    );
+    return rows;
+  };
+  const own = [['Date', 'What', 'To or from', 'Amount', 'Income tax held back', 'Paid out', 'Note']];
+  ownJ()
+    .filter(j => j.date.startsWith(y))
+    .reverse()
+    .forEach(j =>
+      own.push([
+        j.date,
+        OWNT[j.t] ? OWNT[j.t][0] : j.t,
+        j.who || '',
+        n2(j.amount),
+        n2(j.gpm || 0),
+        n2(j.t === 'div' ? j.amount - (j.gpm || 0) : j.amount),
+        j.what || ''
+      ])
+    );
+  const fa = [['Asset', 'Bought', 'Cost', 'Account']];
+  (D.assets || []).forEach(a => fa.push([a.name || '', a.date || a.bought || '', n2(+a.cost || 0), a.acc || '']));
+  const hol = holCsv().filter((r, i) => !i || String(r[1]).startsWith(y));
+  const ms = Array.from({ length: 12 }, (_, i) => y + '-' + String(i + 1).padStart(2, '0')).filter(
+    m =>
+      D.invoices.some(i => (i.issued || '').startsWith(m) && i.status !== 'draft') ||
+      D.costs.some(c => (c.date || '').startsWith(m))
+  );
+  const co = COMP();
+  const files = [
+    [
+      'README.txt',
+      `Year-end pack ${y}\r\n${co.name || ''} (company code ${co.code || ''})\r\nMade in GTG Workforce on ${today}.\r\n\r\n` +
+        `financial_statements_${y}.html  balance sheet and profit and loss (open in a browser, print to PDF)\r\n` +
+        `trial_balance_${y}.csv, journal_${y}.csv  every posting of the year\r\n` +
+        `cash_flow_${y}.csv  cash flow statement (direct method)\r\n` +
+        `receivables_${y}-12-31.csv, payables_${y}-12-31.csv  open debts on 31 December\r\n` +
+        `holiday_reserve_${y}.csv  holidays earned and taken, the reserve booked\r\n` +
+        `owner_payouts_${y}.csv  profit shares, member payouts, owner's loan\r\n` +
+        `fixed_assets.csv  the asset register\r\n` +
+        `budget_${y}.csv  plan against actual by month\r\n` +
+        `isaf/  i.SAF VAT files by month\r\n\r\nCSV files use ; between columns and a comma for decimals (open in Excel).\r\n`
+    ],
+    [`financial_statements_${y}.html`, yeHtml(y)],
+    [`trial_balance_${y}.csv`, csv(tb)],
+    [`journal_${y}.csv`, csv(jr)],
+    [`cash_flow_${y}.csv`, csv(cfRows(E, from, to, y))],
+    [`receivables_${y}-12-31.csv`, csv(debts('r'))],
+    [`payables_${y}-12-31.csv`, csv(debts('p'))],
+    [`holiday_reserve_${y}.csv`, csv(hol)],
+    [`owner_payouts_${y}.csv`, csv(own)],
+    ['fixed_assets.csv', csv(fa)],
+    [`budget_${y}.csv`, csv(budRows(E, y))],
+    ...ms.map(m => [`isaf/iSAF_${m}.xml`, isafXml(m)])
+  ];
+  return files;
+}
+async function packDl(y) {
+  const name = `year_end_pack_${y}.zip`;
+  let blob;
+  try {
+    blob = zipMake(packFiles(y));
+  } catch (er) {
+    toast('Could not make the pack: ' + ((er && er.message) || er), 'bad');
+    return;
+  }
+  audit('export', '', name);
+  const dl = await getDl();
+  if (!dl) {
+    toast("Downloads aren't available here. Open the app in a browser to download the pack.", 'bad');
+    return;
+  }
+  try {
+    await dl.save({ filename: name, data: blob });
+    toast('Saved ' + name);
+  } catch (er) {
+    toast('Download cancelled or not allowed');
+  }
+}
+
+// ---------- actions: what the buttons of this section do ----------
+Object.assign(A, {
+  recNew: d => recForm(null, d.k),
+  recEdit: d => recForm(recItems().find(r => r.id === d.id)),
+  recDel: async d => {
+    const cur = recSet();
+    await put('settings', { ...cur, id: 'ye-recur', items: (cur.items || []).filter(r => r.id !== d.id) });
+    close();
+    toast('Deleted. Documents already made stay.');
+  },
+  recMakeAll: () => recMakeAll(),
+  cfCsv: () => {
+    const [from, to, lbl] = glRange();
+    saveText('cash_flow_' + String(lbl).replace(/\W+/g, '_') + '.csv', csv(cfRows(glBuild(), from, to, lbl)));
+  },
+  budEdit: d => budForm(d.g, d.y),
+  budCopy: d => budCopy(d.y),
+  budCsv: d => saveText('budget_' + d.y + '.csv', csv(budRows(glBuild(), d.y))),
+  packDl: d => packDl(d.y || F.gly || today.slice(0, 4))
 });
 
 /*

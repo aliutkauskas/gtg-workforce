@@ -15,6 +15,16 @@ routerUse((e) => {
   return e.next();
 });
 
+// A read-only login (an outside accountant, Alan 18 Dec 2026) may look and download but never change anything. Only
+// signing in, two-step sign-in, its own password, language, the file cookie and the access log (its downloads are logged) are let through.
+routerUse((e) => {
+  const a = e.auth, m = String(e.request.method || "GET").toUpperCase();
+  if (!a || m === "GET" || m === "HEAD" || m === "OPTIONS" || !a.getBool || !a.getBool("readOnly")) return e.next();
+  let path = ""; try { path = decodeURIComponent(String(e.request.url.path || "")) } catch (_) { path = String(e.request.url.path || "") }
+  if (/^\/api\/(collections\/users\/(auth-|request-password-reset|confirm-password-reset)|gtg\/(2fa|session$|password$|me\/lang$|audit$)|realtime$)/.test(path)) return e.next();
+  throw new ForbiddenError("This login can only look. Ask the owner if something needs changing.");
+});
+
 // Everything this person may see, grouped by collection.
 routerAdd("GET", "/api/gtg/all", (e) => {
   const L = require(`${__hooks}/gtg_lib.js`);
@@ -148,6 +158,7 @@ onMailerSend((e) => { if (String($os.getenv("GTG_ENV") || "").toLowerCase() === 
 routerAdd("GET", "/api/gtg/me", (e) => {
   const a = e.auth, role = a.getString("role");
   const s = { role: role };
+  if (a.getBool("readOnly")) s.ro = true;
   if (role === "worker") s.id = a.getString("workerId");
   if (role === "client") { s.id = a.getString("clientId"); s.u = a.getString("cuserId"); }
   const L = require(`${__hooks}/gtg_lib.js`), lg = L.getDoc("_sys", "langs");
@@ -203,7 +214,7 @@ routerAdd("GET", "/_blob/{id}", (e) => {
 });
 
 // Uploads are always stamped with who sent them.
-onRecordCreateRequest((e) => { e.record.set("owner", e.auth ? e.auth.id : ""); e.next() }, "files");
+onRecordCreateRequest((e) => { if (e.auth && e.auth.getBool("readOnly")) throw new ForbiddenError("This login can only look."); e.record.set("owner", e.auth ? e.auth.id : ""); e.next() }, "files");
 
 // The file cookie: set by the server as HttpOnly, so page scripts can't read it. Bearer tokens (not cookies) are
 // what the API accepts, so there is nothing for a cross-site request to ride on.
@@ -222,7 +233,7 @@ routerAdd("DELETE", "/api/gtg/session", (e) => {
 // Logins admin (super admin and admin).
 routerAdd("GET", "/api/gtg/users", (e) => {
   const role = e.auth.getString("role"); if (role !== "superadmin" && role !== "admin") throw new ForbiddenError("Admins only");
-  const out = $app.findAllRecords("users").map(r => ({ id: r.id, email: r.email(), name: r.getString("name"), role: r.getString("role"), workerId: r.getString("workerId"), cuserId: r.getString("cuserId"), clientId: r.getString("clientId"), disabled: r.getBool("disabled"), created: r.getString("created"), mfa: require(`${__hooks}/gtg_2fa.js`).status(r) }));
+  const out = $app.findAllRecords("users").map(r => ({ id: r.id, email: r.email(), name: r.getString("name"), role: r.getString("role"), workerId: r.getString("workerId"), cuserId: r.getString("cuserId"), clientId: r.getString("clientId"), disabled: r.getBool("disabled"), readOnly: r.getBool("readOnly"), created: r.getString("created"), mfa: require(`${__hooks}/gtg_2fa.js`).status(r) }));
   return e.json(200, out);
 }, $apis.requireAuth("users"));
 
@@ -248,6 +259,9 @@ routerAdd("POST", "/api/gtg/users", (e) => {
   // Moved to an office role without two-step set up: signed out, and the next sign-in sets it up.
   if (!isNew && r.getString("role") !== b.role && !r.getBool("mfaOn") && require(`${__hooks}/gtg_2fa.js`).REQUIRED.indexOf(b.role) >= 0) r.refreshTokenKey();
   r.set("disabled", !!b.disabled);
+  const ro = !!b.readOnly && b.role === "accountant";
+  if (!isNew && ro && !r.getBool("readOnly")) r.refreshTokenKey(); // made read-only: signed out, so the page knows at the next sign-in
+  r.set("readOnly", ro);
   if (b.password) { if (String(b.password).length < 10) throw new BadRequestError("Passwords need at least 10 characters"); r.setPassword(String(b.password)) }
   $app.save(r);
   let mailed = false, mailError = "";

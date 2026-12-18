@@ -88,4 +88,6 @@ accounting/general-ledger.js
 accounting/vat-assets-year-end.js
 accounting/debts-and-account-card.js
 accounting/cash-book-and-expenses.js
+accounting/holiday-reserve-currency-owners.js
+accounting/recurring-budget-cashflow-pack.js
 core/boot.js
