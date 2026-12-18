@@ -107,6 +107,19 @@ function view(u, col, d) {
   return null;
 }
 
+// A worker's own clock in/out (overnight test 18 Dec): clock in now, on their own site, with no clock-out yet; later set
+// only the clock-out of that open shift, at the time it happens. A worker can't back-date, move to another project,
+// change a closed shift or delete one (the office fixes shifts). Times are the phone's local time with no zone, so
+// "now" allows 14 hours either side of the server's UTC clock (any zone from Finland to Bangkok) plus 15 minutes.
+const CLK_T = /^\d{4}-\d\d-\d\dT\d\d:\d\d$/;
+const clkNear = t => CLK_T.test(String(t || "")) && Math.abs(Date.parse(t + ":00Z") - Date.now()) <= (14 * 60 + 15) * 60000;
+function clockOk(u, old, nw) {
+  if (!nw) return false;
+  if (!old) return nw.projectId === u.pid && !!u.pid && clkNear(nw.in) && !nw.out && !nw.outLoc;
+  if (old.out) return false;
+  const FX = ["out", "outLoc"];
+  return canon(omit(old, FX)) === canon(omit(nw, FX)) && clkNear(nw.out) && String(nw.out) >= String(old.in);
+}
 // May this person write (or delete, when nw is null) this document?
 function canWrite(u, col, old, nw) {
   if (u.ro) return false; // a read-only login (outside accountant) changes nothing
@@ -138,10 +151,10 @@ function canWrite(u, col, old, nw) {
       if (own && !old && nw && nw.type === "Signed agreement" && nw.requestId) { const q = getDoc("requests", nw.requestId); return !!q && q.data.workerId === u.workerId && q.data.status === "signed" }
       return own && (!old || old.status !== "approved") && (!nw || ["pending", undefined].indexOf(nw.status) >= 0);
     }
-    if (col === "clocks") return own;
+    if (col === "clocks") return own && clockOk(u, old, nw);
     // Workwear: a worker keeps their own sizes card, asks for workwear and may cancel a request the office has not answered.
     if (col === "wsizes") return own && !!nw && nw.id === "sz-" + u.workerId;
-    if (col === "workwear") return own && !!nw && nw.workerId === u.workerId && (old ? old.status === "requested" && nw.status === "cancelled" && canon(omit(old, ["status"])) === canon(omit(nw, ["status"])) : nw.status === "requested" && Number(nw.qty || 1) >= 1 && Number(nw.qty || 1) <= 20);
+    if (col === "workwear") return own && !!nw && nw.workerId === u.workerId && (old ? old.status === "requested" && nw.status === "cancelled" && canon(omit(old, ["status"])) === canon(omit(nw, ["status"])) : nw.status === "requested" && (nw.qty === undefined || (Number.isInteger(+nw.qty) && +nw.qty >= 1 && +nw.qty <= 20)));
     if (col === "pack") return own && !old && !!nw;
     if (col === "dsr") return own && (!old || old.status === "open") && (!nw || ["open", "cancelled"].indexOf(nw.status) >= 0);
     if (col === "leave") return own && (!old || old.status === "requested") && (!nw || ["requested", "cancelled"].indexOf(nw.status) >= 0);
