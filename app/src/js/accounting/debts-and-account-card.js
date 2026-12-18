@@ -53,7 +53,12 @@ function dbDocs(kind, asof) {
           date: i.issued,
           due: i.due || i.issued,
           total: c.total,
-          paid: r2(dbPaid(i.status, i.paidOn, i.paidAmt, c.total, asof) + (cred[i.id] || 0)),
+          // In another currency and paid: the difference to the euros received is an exchange gain or loss, not a debt.
+          paid: r2(
+            (i.fxCur && +i.fxAmt && i.status === 'paid' && !(i.paidOn && i.paidOn > asof)
+              ? c.total
+              : dbPaid(i.status, i.paidOn, i.paidAmt, c.total, asof)) + (cred[i.id] || 0)
+          ),
           id: i.id
         }
       );

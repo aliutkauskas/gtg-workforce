@@ -61,7 +61,7 @@ P.logins = () => {
       ['Person', 'Role', 'Linked to', 'Status', 'Two-step', ''],
       L.map(
         u =>
-          `<tr><td><b>${e(u.name || '—')}</b><small>${e(u.email)}</small></td><td>${e((u.role === 'worker' && by('workers', u.workerId)?.position) || RLBL[u.role] || u.role)}${u.role === 'worker' && by('workers', u.workerId)?.position ? '<small>Worker login</small>' : ''}</td><td>${e(lgLink(u))}</td><td>${u.disabled ? '<span class="pill n">Disabled</span>' : '<span class="pill g">Active</span>'}</td><td>${mfaPill(u.mfa)}</td><td><button class="sm" data-a="lgEdit" data-id="${e(u.id)}">Edit</button></td></tr>`
+          `<tr><td><b>${e(u.name || '—')}</b><small>${e(u.email)}</small></td><td>${e((u.role === 'worker' && by('workers', u.workerId)?.position) || RLBL[u.role] || u.role)}${u.role === 'worker' && by('workers', u.workerId)?.position ? '<small>Worker login</small>' : ''}</td><td>${e(lgLink(u))}</td><td>${u.disabled ? '<span class="pill n">Disabled</span>' : '<span class="pill g">Active</span>'}${u.readOnly ? ' <span class="pill b">Read only</span>' : ''}</td><td>${mfaPill(u.mfa)}</td><td><button class="sm" data-a="lgEdit" data-id="${e(u.id)}">Edit</button></td></tr>`
       )
     ) +
     `</div><p class="note">People sign in with their email and password. Office logins (super admin, admin, HR manager, accountant) also type a code from an authenticator app such as Microsoft Authenticator; they set it up at their first sign-in. If someone forgets their password, open their login and set a new one. If someone loses their phone and backup codes, open their login and press “Reset two-step sign-in”.</p>`
@@ -99,6 +99,15 @@ function lgForm(u) {
           ]
         : [{ k: 'password', l: 'New password (leave empty to keep)' }]),
       {
+        k: 'readOnly',
+        t: 'select',
+        l: 'Accountant access (accountant logins only)',
+        o: [
+          ['', 'Full: can book and change'],
+          ['1', 'Read only: can look and download, changes nothing']
+        ]
+      },
+      {
         k: 'disabled',
         t: 'select',
         l: 'Status',
@@ -108,13 +117,19 @@ function lgForm(u) {
         ]
       }
     ],
-    u ? { ...u, disabled: u.disabled ? '1' : '' } : { role: 'worker', welcome: '1' },
+    u ? { ...u, disabled: u.disabled ? '1' : '', readOnly: u.readOnly ? '1' : '' } : { role: 'worker', welcome: '1' },
     async o => {
       if (isNew && !o.welcome && !o.password) o.password = genPw();
       try {
         const r = await GTG_SERVER.api('/api/gtg/users', {
           method: 'POST',
-          json: { ...o, welcome: !!o.welcome, id: u ? u.id : '', disabled: !!o.disabled }
+          json: {
+            ...o,
+            welcome: !!o.welcome,
+            id: u ? u.id : '',
+            disabled: !!o.disabled,
+            readOnly: o.role === 'accountant' && !!o.readOnly
+          }
         });
         lgLoad();
         if (!isNew) toast('Login saved');

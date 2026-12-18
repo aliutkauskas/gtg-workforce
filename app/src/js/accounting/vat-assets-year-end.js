@@ -437,8 +437,8 @@ function glYear() {
   ];
   return `<div class="card sec gs"><div class="ch"><h2>Year-end ${y}</h2><span class="pill ${steps.every(s => s[0]) ? 'g' : 'a'}">${steps.filter(s => s[0]).length} of ${steps.length} done</span></div><ol class="gsl">${steps.map(([ok, t, d, a, p]) => `<li class="${ok ? 'ok' : ''}"><span class="gsn">${ok ? ic('check') : ''}</span><div><b>${t}</b><small>${e(d)}</small></div>${ok ? '<span class="pill g">Done</span>' : `<button class="sm pri" data-a="${a}"${p ? ` data-p="${p}" data-t="${p}"` : ''} data-y="${y}">${a === 'yeBank' ? 'Enter balance' : a === 'yeSent' ? 'Mark sent' : 'Open'}</button>`}</li>`).join('')}</ol></div>
  ${ptCard(y, inc, exp, st)}
- <div class="acts sec"><button class="pri" data-a="yeDl" data-y="${y}">${ic('down')}Financial statements ${y} (HTML)</button><button data-a="glCsv">${ic('down')}Journal (CSV)</button></div>
- <p class="note">The statements follow the short form for small companies (balance sheet and profit and loss). Profit tax (PLN204) and the filing to the Registry Centre are done by your accountant from these.</p>`;
+ <div class="acts sec"><button class="pri" data-a="yeDl" data-y="${y}">${ic('down')}Financial statements ${y} (HTML)</button><button data-a="glCsv">${ic('down')}Journal (CSV)</button><button class="pri" data-a="packDl" data-y="${y}">${ic('down')}Year-end pack ${y} (ZIP)</button></div>
+ <p class="note">The statements follow the short form for small companies (balance sheet and profit and loss). Profit tax (PLN204) and the filing to the Registry Centre are done by your accountant from these. The year-end pack holds everything the accountant needs in one file; you can also give them a read-only login (Logins, accountant, “Read only”).</p>`;
 }
 // Profit tax (pelno mokestis) for the year: an estimate for the PLN204 return. Rates by year: standard and small company.
 const PTR = y => (+y >= 2026 ? [17, 7] : +y === 2025 ? [16, 6] : [15, 5]);
