@@ -159,6 +159,8 @@ function workerData(wid) {
     car: D.cars.filter(own).map(c => ({ plate: c.plate, model: c.model })),
     rates: D.rates.filter(own),
     tools: D.tools.filter(own),
+    workwearSizes: D.wsizes.filter(own),
+    workwear: D.workwear.filter(own),
     dataRequests: D.dsr.filter(own),
     privacyNotice: D.pack.filter(own)
   };

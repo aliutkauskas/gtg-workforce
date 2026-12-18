@@ -2,7 +2,7 @@
 // Every document lives in the "docs" collection as {col, key, data}.
 const STAFF = ["superadmin", "admin", "manager", "accountant"];
 const BUDGET = ["contractValue", "targetMargin", "bWages", "bCars", "bHousing", "bFlights", "bOther", "sections", "retDue1", "retDue2", "retPaid"];
-const COLS = ["settings","clients","projects","workers","hours","cars","houses","stays","flights","docs","invoices","costs","payslips","rates","templates","requests","cusers","tools","diary","clocks","tasks","pdocs","leave","variations","pos","terms","sdn","bank","audit","dsr","pack","journal","assets","quotes","snags","issues","jobs","bills"];
+const COLS = ["settings","clients","projects","workers","hours","cars","houses","stays","flights","docs","invoices","costs","payslips","rates","templates","requests","cusers","tools","diary","clocks","tasks","pdocs","leave","variations","pos","terms","sdn","bank","audit","dsr","pack","journal","assets","quotes","snags","issues","jobs","bills","wsizes","workwear"];
 
 function parse(rec) { try { return JSON.parse(rec.getString("data") || "{}") } catch (_) { return {} } }
 function getDoc(col, key) {
@@ -77,7 +77,7 @@ function view(u, col, d) {
       case "projects": return u.PJ.indexOf(d.id) >= 0 ? omit(d, BUDGET.concat(["rate", "otRate", "mainContractor"])) : null;
       case "clients": return u.CL.indexOf(d.id) >= 0 ? pick(d, ["id", "name", "type"]) : null;
       case "workers": return d.id === u.workerId ? d : null;
-      case "hours": case "flights": case "docs": case "payslips": case "requests": case "clocks": case "stays": case "cars": case "tools": case "leave": case "terms": case "dsr": case "pack": return own ? d : null;
+      case "hours": case "flights": case "docs": case "payslips": case "requests": case "clocks": case "stays": case "cars": case "tools": case "leave": case "terms": case "dsr": case "pack": case "wsizes": case "workwear": return own ? d : null;
       case "houses": return u.houses.indexOf(d.id) >= 0 ? omit(d, ["rent", "landlord"]) : null;
       case "rates": return own ? omit(d, ["bill", "billOt", "payOt"]) : null; // old overtime rates are never sent out (no overtime, 14 Dec)
       case "templates": return d;
@@ -139,6 +139,9 @@ function canWrite(u, col, old, nw) {
       return own && (!old || old.status !== "approved") && (!nw || ["pending", undefined].indexOf(nw.status) >= 0);
     }
     if (col === "clocks") return own;
+    // Workwear: a worker keeps their own sizes card, asks for workwear and may cancel a request the office has not answered.
+    if (col === "wsizes") return own && !!nw && nw.id === "sz-" + u.workerId;
+    if (col === "workwear") return own && !!nw && nw.workerId === u.workerId && (old ? old.status === "requested" && nw.status === "cancelled" && canon(omit(old, ["status"])) === canon(omit(nw, ["status"])) : nw.status === "requested" && Number(nw.qty || 1) >= 1 && Number(nw.qty || 1) <= 20);
     if (col === "pack") return own && !old && !!nw;
     if (col === "dsr") return own && (!old || old.status === "open") && (!nw || ["open", "cancelled"].indexOf(nw.status) >= 0);
     if (col === "leave") return own && (!old || old.status === "requested") && (!nw || ["requested", "cancelled"].indexOf(nw.status) >= 0);
@@ -179,7 +182,7 @@ function canWrite(u, col, old, nw) {
 
 // Field checks for every write, whoever sends it: dates must be dates, numbers must be numbers in range,
 // no HTML or script in text, and no oversized fields.
-const DATES = {"bills":["at","read"],"jobs":["end","created"],"issues":["raisedOn"],"quotes":["date","validUntil","start","end","wonOn","sentOn","lostOn"],"snags":["raisedOn","due","fixedOn","closedOn"],"assets":["inUse"],"terms":["lastDay","created"],"variations":["date","approvedOn","sentOn"],"pos":["date","due"],"leave":["from","to","created","decidedAt"],"tasks":["start","end"],"pdocs":["date"],"tools":["serviceDue","issuedOn"],"diary":["date"],"requests":["due","created","submitted","expires","signedAt","cStart","cEnd"],"rates":["updated"],"clients":["contractStart","contractEnd"],"projects":["start","end","retDue1","retDue2"],"workers":["start","a1Expiry","dob","passportExpiry","valttiExpiry","permitExpiry","sodra1At"],"cars":["insurance","inspection"],"stays":["checkIn","checkOut"],"flights":["date","ticketAt"],"docs":["expires","uploaded"],"hours":["date"],"invoices":["issued","due","certOn"],"payslips":["paidOn","issued"],"costs":["date","due"]};
+const DATES = {"wsizes":["updated"],"workwear":["created","givenOn","returnedOn"],"bills":["at","read"],"jobs":["end","created"],"issues":["raisedOn"],"quotes":["date","validUntil","start","end","wonOn","sentOn","lostOn"],"snags":["raisedOn","due","fixedOn","closedOn"],"assets":["inUse"],"terms":["lastDay","created"],"variations":["date","approvedOn","sentOn"],"pos":["date","due"],"leave":["from","to","created","decidedAt"],"tasks":["start","end"],"pdocs":["date"],"tools":["serviceDue","issuedOn"],"diary":["date"],"requests":["due","created","submitted","expires","signedAt","cStart","cEnd"],"rates":["updated"],"clients":["contractStart","contractEnd"],"projects":["start","end","retDue1","retDue2"],"workers":["start","a1Expiry","dob","passportExpiry","valttiExpiry","permitExpiry","sodra1At"],"cars":["insurance","inspection"],"stays":["checkIn","checkOut"],"flights":["date","ticketAt"],"docs":["expires","uploaded"],"hours":["date"],"invoices":["issued","due","certOn"],"payslips":["paidOn","issued"],"costs":["date","due"]};
 const MONTHS = {"invoices":["period"],"payslips":["period"]};
 const NUMS = {"hours":{"hours":[0,24],"ot":[0,24],"dayFrac":[0,1]},"leave":{"days":[0,366]}};
 const HTML_OK = ["templates", "settings"]; // these hold formatted text written by staff
@@ -229,7 +232,8 @@ const ENUMS = {
   cusers: { role: ["site", "commercial"] },
   flights: { billTo: ["company", "client", "worker"] },
   bank: { status: ["review", "matched", "done"] },
-  sdn: { status: ["prepared", "submitted"] }
+  sdn: { status: ["prepared", "submitted"] },
+  workwear: { status: ["requested", "given", "returned", "cancelled"], item: ["jacket", "tshirt", "trousers", "boots", "hoodie", "hivis", "gloves", "helmet", "glasses", "other"] }
 };
 // Money and count fields (at any depth) must be numbers, or empty.
 const NUMK = {
@@ -239,6 +243,7 @@ const NUMK = {
   payslips: ["days", "deduction", "hours", "ltSalary", "ot", "otPay", "regPay", "wDays", "wage", "wdTotal", "net", "gross", "bonus"],
   projects: ["bCars", "bFlights", "bHousing", "bOther", "bWages", "budget", "contractValue", "defectsMonths", "otRate", "rate", "targetMargin", "value"],
   quotes: ["hours", "labourRate", "materials", "oCars", "oFlights", "oHousing", "oOther", "payDays", "retention", "value"],
+  workwear: ["qty", "cost"],
   variations: ["cost", "hours", "rate", "value"], workers: ["dayRate", "finTaxRate", "salary", "wage"], leave: ["days"], clocks: ["lat", "lng", "acc"]
 };
 const RNUM = /^-?\d+(\.\d+)?$/;
@@ -247,7 +252,7 @@ const REQ = {
   workers: ["first|last"], clients: ["name"], projects: ["name"], invoices: ["clientId"], costs: ["supplier"], cars: ["plate"], houses: ["name|address"],
   tools: ["name"], assets: ["name"], jobs: ["projectId", "stage"], issues: ["projectId", "title"], snags: ["projectId", "title"], variations: ["projectId", "title"],
   pdocs: ["projectId", "title"], cusers: ["name", "clientId"], hours: ["workerId", "projectId", "date"], leave: ["workerId", "from", "to"],
-  payslips: ["workerId", "period"], rates: ["workerId", "projectId"], stays: ["workerId", "houseId"], flights: ["workerId"]
+  payslips: ["workerId", "period"], wsizes: ["workerId"], workwear: ["workerId", "item"], rates: ["workerId", "projectId"], stays: ["workerId", "houseId"], flights: ["workerId"]
 };
 // What a worker may set on their own records. Every other field must stay as it was (or be absent on a new record).
 const WORKER_FIELDS = {
@@ -258,6 +263,8 @@ const WORKER_FIELDS = {
   terms: ["workerId", "by", "ground", "lastDay", "reason", "created", "status"],
   pack: ["workerId", "v", "at"],
   requests: ["status", "fileUrl", "fileId", "fileName", "fileType", "fileSize", "expires", "submitted", "rejectNote", "signedName", "signedAt", "signature"],
+  wsizes: ["workerId", "jacket", "tshirt", "trousers", "boots", "updated", "by"],
+  workwear: ["workerId", "item", "itemName", "size", "qty", "note", "status", "created"],
   issues: ["projectId", "workerId", "taskId", "title", "note", "photos", "status", "raisedBy", "raisedRole", "raisedOn", "at"]
 };
 const isBlank = v => v === undefined || v === null || String(v).trim() === "";
