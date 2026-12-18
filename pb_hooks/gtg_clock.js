@@ -80,8 +80,8 @@ function tick() {
 // number, so when the full address finds nothing the search tries the street, then postcode and town, then the town,
 // and says that the pin is only near the place (approx) so the office clicks the exact building on the map.
 const GEO_UA = "GTG-workforce/1.0 (site map)";
-const norm = q => String(q || "").replace(/[\u2013\u2014]/g, "-").replace(/(\d+[a-zA-Z]?)\s*-\s*\d+[a-zA-Z]?/g, "$1").replace(/\s+/g, " ").trim();
-const low = x => String(x || "").toLowerCase();
+const norm = q => String(q || "").replace(/[\u2013\u2014]/g, "-").replace(/([a-zà-žA-ZÀ-Ž]{3,})(\d+[a-zA-Z]?)\b/g, "$1 $2").replace(/(\d+[a-zA-Z]?)\s*-\s*\d+[a-zA-Z]?/g, "$1").replace(/\bpr\.\s*/gi, "prospektas ").replace(/\b([A-ZĄČĘĖĮŠŲŪŽ][\wąčęėįšųūž]+) g\.\s*/g, "$1 gatvė ").replace(/\s+/g, " ").trim();
+const low = x => { let t = String(x || "").toLowerCase(); try { t = t.normalize("NFD").replace(/[\u0300-\u036f]/g, "") } catch (_) { } return t };
 const sget = k => { try { return JSON.parse($app.store().get(k) || "null") } catch (_) { return null } };
 const sset = (k, v) => $app.store().set(k, JSON.stringify(v));
 function getJson(url) {
@@ -89,14 +89,21 @@ function getJson(url) {
   let j = null; try { j = JSON.parse(toString(res.body)) } catch (_) { }
   return { status: res.statusCode, j: j };
 }
-function photon(q) {
-  const r = getJson("https://photon.komoot.io/api/?limit=6&q=" + encodeURIComponent(q));
+// Photon search; bb = [west, south, east, north] keeps answers inside the typed town or postcode area.
+function photon(q, bb) {
+  const now = Date.now();
+  if ((sget("geoPhotBlock") || 0) > now) return [];
+  const wait = (sget("geoPhotAt") || 0) + 600 - now; if (wait > 0) sleep(Math.min(wait, 700));
+  sset("geoPhotAt", Date.now());
+  const r = getJson("https://photon.komoot.io/api/?limit=8&q=" + encodeURIComponent(q) + (bb ? "&bbox=" + bb.map(x => x.toFixed(4)).join(",") : ""));
+  if (r.status !== 200) { sset("geoPhotBlock", Date.now() + 120000); return [] }
   const F = r.j && Array.isArray(r.j.features) ? r.j.features : [];
   return F.map(f => {
     const p = f.properties || {}, c = (f.geometry || {}).coordinates || [];
     const street = p.street || (p.type === "street" ? p.name : "");
-    const name = [p.name && p.name !== street ? p.name : "", [street, p.housenumber].filter(Boolean).join(" "), [p.postcode, p.city || p.town || p.village || p.county].filter(Boolean).join(" "), p.country].filter(Boolean).join(", ");
-    return { lat: +(+c[1]).toFixed(6), lng: +(+c[0]).toFixed(6), name: name.slice(0, 200), street: street, num: p.housenumber || "", city: p.city || p.town || p.village || p.district || "", post: p.postcode || "" };
+    const town = p.city || p.town || p.village || p.locality || p.district || "";
+    const name = [p.name && p.name !== street ? p.name : "", [street, p.housenumber].filter(Boolean).join(" "), [p.postcode, town].filter(Boolean).join(" "), p.country].filter(Boolean).join(", ");
+    return { lat: +(+c[1]).toFixed(6), lng: +(+c[0]).toFixed(6), name: name.slice(0, 200), street: street, num: p.housenumber || "", city: town, county: p.county || "", post: p.postcode || "", type: p.type || "", pname: p.name || "", ext: p.extent || null };
   }).filter(x => isFinite(x.lat) && isFinite(x.lng));
 }
 function nominatim(q) {
@@ -106,43 +113,91 @@ function nominatim(q) {
   sset("geoNomiAt", Date.now());
   const r = getJson("https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=5&q=" + encodeURIComponent(q));
   if (r.status !== 200) { sset("geoNomiBlock", Date.now() + 15 * 60000); return [] }
-  return (Array.isArray(r.j) ? r.j : []).map(x => { const a = x.address || {}; return { lat: +(+x.lat).toFixed(6), lng: +(+x.lon).toFixed(6), name: String(x.display_name || "").slice(0, 200), street: a.road || "", num: a.house_number || "", city: a.city || a.town || a.village || a.municipality || "", post: a.postcode || "", nomi: 1 } }).filter(x => isFinite(x.lat) && isFinite(x.lng));
+  return (Array.isArray(r.j) ? r.j : []).map(x => { const a = x.address || {}; return { lat: +(+x.lat).toFixed(6), lng: +(+x.lon).toFixed(6), name: String(x.display_name || "").slice(0, 200), street: a.road || "", num: a.house_number || "", city: a.city || a.town || a.village || a.municipality || "", county: a.county || "", post: a.postcode || "", type: x.addresstype || x.type || "", pname: x.name || "", nomi: 1, ext: Array.isArray(x.boundingbox) && x.boundingbox.length === 4 ? [+x.boundingbox[2], +x.boundingbox[1], +x.boundingbox[3], +x.boundingbox[0]] : null } }).filter(x => isFinite(x.lat) && isFinite(x.lng));
 }
-function geoTries(q) {
+const COUNTRY = /^(finland|suomi|lithuania|lietuva|italy|italia|sweden|sverige|norway|norge|estonia|eesti|latvia|latvija|poland|polska|germany|deutschland|austria|österreich|denmark|danmark|netherlands|nederland|belgium|france|spain|españa)$/i;
+// What was typed: the street line, the house number, the postcode, the town words and the country.
+function parseAddr(q) {
   q = norm(q);
   const parts = q.split(",").map(x => x.trim()).filter(Boolean);
-  const noPost = parts.map(x => x.replace(/\b(LT-?)?\d{4,6}\b/gi, "").replace(/\s+/g, " ").trim()).filter(Boolean);
-  const noNum = noPost.map((x, i) => (i === 0 ? x.replace(/\s*\d+[a-zA-Z]?(\s*[-\/]\s*\d+)?\s*$/, "").replace(/^\d+[a-zA-Z]?\s+/, "").trim() : x)).filter(Boolean);
-  const town = noPost.length > 1 ? noPost.slice(1) : [];
-  const post = parts.map(x => (/\b\d{4,6}\b/.exec(x) || [""])[0]).filter(Boolean)[0];
-  const T = [[q, 0], [noPost.join(", "), 0], [noNum.join(", "), 1], [post && town.length ? post + ", " + town.join(", ") : "", 2], [town.join(", "), 2]];
-  const seen = {}; return T.filter(t => t[0] && !seen[low(t[0])] && (seen[low(t[0])] = 1));
+  let country = "";
+  for (let i = parts.length - 1; i > 0; i--) if (COUNTRY.test(parts[i])) { country = country || parts[i]; parts.splice(i, 1) }
+  const post = (/\b(?:LT-?)?(\d{4,6})\b/i.exec(parts.slice(1).join(" ") || "") || /\b(?:LT-?)?(\d{5})\b/i.exec(q) || [])[1] || "";
+  const clean = x => x.replace(/\b(?:LT-?)?\d{4,6}\b/gi, "").replace(/\s+/g, " ").trim();
+  let street = parts.length > 1 ? clean(parts[0]) : "", town = parts.length > 1 ? parts.slice(1).map(clean).filter(Boolean).join(", ") : clean(parts[0] || "");
+  if (!street && parts.length === 1 && /\d/.test(parts[0]) && !post) { street = parts[0]; town = "" }
+  const num = (/(\d+[a-zA-Z]?)\s*$/.exec(street) || /^(\d+[a-zA-Z]?)\s/.exec(street) || [])[1] || "";
+  const sname = street.replace(/\s*\d+[a-zA-Z]?\s*$/, "").replace(/^\d+[a-zA-Z]?\s+/, "").trim();
+  return { q, street, sname, num, post, town, country };
 }
-// How well a found place fits what was typed: 3 = street and number, 2 = street, 1 = town or postcode, 0 = not at all.
-function fit(r, q) {
-  const qn = low(norm(q)), first = low(norm(q).split(",")[0]);
-  const st = low(r.street), stOk = !!st && (qn.indexOf(st) >= 0 || st.split(" ")[0].length > 3 && qn.indexOf(st.split(" ")[0]) >= 0);
-  const numOk = !!r.num && new RegExp("(^|\\D)" + String(r.num).toLowerCase().replace(/[^0-9a-z]/g, "") + "($|\\D)").test(first);
-  const townOk = (!!r.city && qn.indexOf(low(r.city)) >= 0) || (!!r.post && qn.indexOf(low(r.post)) >= 0);
-  return stOk && numOk ? 3 : stOk ? 2 : townOk ? 1 : 0;
+const has = (hay, needle) => !!needle && low(hay).indexOf(low(needle)) >= 0;
+// The town or postcode area as a point and a box around it, so a street of the same name elsewhere is never taken.
+function findArea(A) {
+  const key = "geoA:" + low([A.post, A.town, A.country].join("|")), c = sget(key);
+  if (c && c.at > Date.now() - 7 * 864e5) return c.a;
+  const a = findArea0(A);
+  if (a) sset(key, { at: Date.now(), a: a });
+  return a;
 }
+function findArea0(A) {
+  const tries = [];
+  if (A.post) tries.push([A.post, A.town, A.country].filter(Boolean).join(", "));
+  if (A.post) tries.push([A.post, A.country].filter(Boolean).join(", "));
+  if (A.town) tries.push([A.town, A.country].filter(Boolean).join(", "));
+  const t1 = A.town.split(",")[0].split(" ").slice(0, 2).join(" ");
+  if (t1 && t1 !== A.town) tries.push([t1, A.country].filter(Boolean).join(", "));
+  // Photon first; Nominatim when Photon gives nothing (busy or blocked)
+  const look = t => { const L = photon(t); return L.length ? L : nominatim(t) };
+  let fallback = null;
+  for (const t of tries) {
+    const L = look(t).filter(r => /^(city|town|village|locality|district|postcode|county|state|other)$/.test(r.type) || (!r.street && !r.num));
+    const byPost = A.post && L.find(r => r.post === A.post || (r.pname === A.post));
+    const byTown = A.town && L.find(r => has(A.town, r.pname) || has(A.town, r.city) || has(r.pname, A.town.split(",")[0]));
+    if (!byPost && byTown && !fallback) fallback = { ok: byTown, t: t };
+    const ok = byPost || (!A.post && byTown) || null;
+    if (ok) return box(ok, t);
+  }
+  return fallback ? box(fallback.ok, fallback.t) : null;
+}
+function box(ok, t) {
+  const e = ok.ext; // [west, north, east, south] when the place has an outline
+  const pad = 0.08;
+  const bb = e && e.length === 4 ? [Math.min(e[0], e[2]) - pad, Math.min(e[1], e[3]) - pad, Math.max(e[0], e[2]) + pad, Math.max(e[1], e[3]) + pad] : [ok.lng - 0.35, ok.lat - 0.2, ok.lng + 0.35, ok.lat + 0.2];
+  return { lat: ok.lat, lng: ok.lng, name: ok.name, bb: bb, by: t };
+}
+function fit(r, A) {
+  const stOk = !!r.street && !!A.sname && (low(r.street) === low(A.sname) || has(A.sname, r.street) || has(r.street, A.sname));
+  const numOk = stOk && !!r.num && !!A.num && low(String(r.num).replace(/\s/g, "")) === low(A.num);
+  const townOk = (A.post && r.post === A.post) || (A.town && (has(A.town, r.city) || has(A.town, r.county)));
+  return numOk ? 3 : stOk ? 2 : townOk ? 1 : 0;
+}
+const inBox = (r, bb) => !bb || (r.lng >= bb[0] && r.lng <= bb[2] && r.lat >= bb[1] && r.lat <= bb[3]);
 function geocode(q) {
   q = String(q || "").trim().slice(0, 200);
   if (!q) return null;
-  const ck = "geo:" + low(norm(q)), hit = sget(ck);
+  const ck = "geo2:" + low(norm(q)), hit = sget(ck);
   if (hit && hit.at > Date.now() - 864e5) return hit.r;
-  const T = geoTries(q);
-  let best = null, list = [];
-  const take = (L, t, minFit) => {
-    L.forEach(r => { const f = fit(r, q); if (f >= minFit && !list.some(x => x.lat === r.lat && x.lng === r.lng)) list.push(Object.assign({ f: f, t: t }, r)) });
-    list.sort((a, b) => b.f - a.f); best = list[0] || null;
-  };
-  take(photon(T[0][0]), T[0][0], 2);
-  if (!(best && best.f === 3)) take(nominatim(T[0][0]), T[0][0], 1);
-  for (let i = 1; i < T.length && !(best && best.f >= 2); i++) take(photon(T[i][0]), T[i][0], T[i][1] === 2 ? 1 : 2);
-  if (!best) { const N = nominatim(T[T.length - 1][0]); take(N, T[T.length - 1][0], 0) }
-  const r = best ? { lat: best.lat, lng: best.lng, name: best.name, approx: best.f < 3 && !(best.nomi && best.t === T[0][0]), used: best.f >= 2 ? [best.street, best.num].filter(Boolean).join(" ") || best.name : best.t, list: list.slice(0, 5).map(x => ({ lat: x.lat, lng: x.lng, name: x.name })) } : null;
+  const A = parseAddr(q);
+  const area = A.town || A.post ? findArea(A) : null;
+  const bb = area ? area.bb : null;
+  let list = [];
+  const take = L => L.forEach(r => {
+    if (!inBox(r, bb)) return; // another town: never
+    if (!bb && (A.town || A.post) && !((A.post && r.post === A.post) || has(r.name, A.town.split(",")[0].split(" ")[0]))) return; // no area found: the answer must name the town
+    const f = fit(r, A);
+    if (f >= 2 && !list.some(x => x.lat === r.lat && x.lng === r.lng)) list.push(Object.assign({ f: f }, r));
+  });
+  if (A.sname) {
+    take(photon([A.street, A.town, A.country].filter(Boolean).join(", "), bb));
+    if (!list.some(x => x.f === 3)) take(nominatim([A.street, A.post, A.town, A.country].filter(Boolean).join(", ")));
+    if (!list.length) take(photon([A.sname, A.town].filter(Boolean).join(", "), bb));
+  }
+  list.sort((a, b) => b.f - a.f);
+  const best = list[0];
+  let r = null;
+  if (best) r = { lat: best.lat, lng: best.lng, name: best.name, approx: best.f < 3, used: best.f === 3 ? best.name : [best.street, best.city].filter(Boolean).join(", ") + " (the street; house " + (A.num || "?") + " is not on the map)", list: list.slice(0, 5).map(x => ({ lat: x.lat, lng: x.lng, name: x.name })) };
+  else if (area) r = { lat: area.lat, lng: area.lng, name: area.name, approx: true, used: area.by, list: [] };
   if (r) sset(ck, { at: Date.now(), r: r }); // a miss is not kept: the services may only have been busy
   return r;
 }
-module.exports = { clockInRefusal, distM, weekDays, sendWeeks, tick, geocode, geoTries, fit, norm };
+module.exports = { clockInRefusal, distM, weekDays, sendWeeks, tick, geocode, parseAddr, findArea, fit, norm, photon };
