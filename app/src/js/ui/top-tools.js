@@ -29,7 +29,7 @@ function topTools() {
     hasBell()
       ? `<button class="tb bell" data-a="bellOpen" aria-label="Alerts" title="Alerts">${ic('bell')}<span class="bn" id="bellN" hidden></span></button>`
       : ''
-  }<button class="tb" data-a="appOpen" aria-label="Phone app & reminders" title="Phone app & reminders">${ic('phone')}</button><button class="tb" data-a="thNext" aria-label="${thLabel(thGet())}" title="${thLabel(thGet())}">${ic(thIcon(thGet()))}</button>`;
+  }${xmasBtn()}<button class="tb" data-a="appOpen" aria-label="Phone app & reminders" title="Phone app & reminders">${ic('phone')}</button><button class="tb" data-a="thNext" aria-label="${thLabel(thGet())}" title="${thLabel(thGet())}">${ic(thIcon(thGet()))}</button>`;
 }
 // The bell's number is worked out just after the page is drawn, so it never slows the drawing down.
 let bellT = 0;
@@ -104,7 +104,8 @@ function qsItems(q) {
     ['New timesheet', 'clock', () => perm('hours.edit') || perm('hours.log'), () => A.weekForm({})],
     ['Register worker', 'users', () => perm('workers.edit'), () => A.editWorker({})],
     ['Add project', 'brief', () => perm('projects.edit'), () => A.editProject({})],
-    ['Switch light / dark', 'half', () => true, () => A.thNext()]
+    ['Switch light / dark', 'half', () => true, () => A.thNext()],
+    ['Christmas look on / off', 'snow', () => xmasSeason(), () => A.xmasToggle()]
   ]
     .filter(([t, i, ok]) => has(t + ' ' + i18nT(t)) && ok())
     .forEach(([t, i, ok, run]) => out.push({ g: 'Actions', t, s: '', i, run }));
@@ -258,6 +259,7 @@ Object.assign(A, {
       localStorage.setItem('gtg-theme', t);
     } catch {}
     thApply();
+    XS?.tint();
     toast(thLabel(t));
     render();
   }
