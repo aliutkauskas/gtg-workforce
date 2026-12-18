@@ -99,6 +99,8 @@ routerAdd("PUT", "/api/gtg/doc/{col}/{key}", (e) => {
     const w = L.getDoc("workers", u.workerId), p = w && L.getDoc("projects", nw.projectId || w.data.projectId);
     const miss = w && p ? L.reqMiss(Object.assign(w.data, { id: u.workerId }), Object.assign(p.data, { id: p.rec.getString("key") }), "start") : [];
     if (miss.length) throw new BadRequestError("You can't clock in on this site yet. Missing: " + miss.join(", ") + ".");
+    const why = require(`${__hooks}/gtg_clock.js`).clockInRefusal(p && p.data, nw.inLoc); // clock in only on site
+    if (why) throw new BadRequestError(why);
   }
   let rec = ex ? ex.rec : new Record($app.findCollectionByNameOrId("docs"));
   rec.set("col", col); rec.set("key", key); rec.set("data", L.omit(nw, ["id"]));
@@ -454,6 +456,15 @@ cronAdd("gtg_timesheet_reminders", "0 * * * *", () => { require(`${__hooks}/gtg_
 
 // ----- phone reminders (installed app, Web Push); the how is in gtg_push.js -----
 // Runs on the test copy too: only phones that turned reminders on there get anything.
+// ----- clock in and out: a week of clocked days goes as one timesheet; unsent weeks are sent on Monday 06:00 Vilnius -----
+cronAdd("gtg_clock_weeks", "5 * * * *", () => { try { require(`${__hooks}/gtg_clock.js`).tick() } catch (x) { console.log("clock weeks failed", x) } });
+// Find a site address on the map (office only). Answers { lat, lng, name } or {} when nothing is found.
+routerAdd("GET", "/api/gtg/geocode", (e) => {
+  const L = require(`${__hooks}/gtg_lib.js`), u = L.me(e.auth);
+  if (!u || L.STAFF.indexOf(u.role) < 0 || u.readOnly) throw new ForbiddenError("Only the office can do that");
+  return e.json(200, require(`${__hooks}/gtg_clock.js`).geocode(e.request.url.query().get("q")) || {});
+}, $apis.requireAuth("users"));
+
 cronAdd("gtg_push", "*/15 * * * *", () => { try { require(`${__hooks}/gtg_push.js`).tick() } catch (x) { console.log("phone reminders failed", x) } });
 routerAdd("GET", "/api/gtg/push", (e) => {
   const X = require(`${__hooks}/gtg_push.js`);

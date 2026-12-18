@@ -45,6 +45,7 @@ const PAGES = [
   ['wdash', 'My overview', ['worker'], ['worker']],
   ['mywork', 'My work', ['worker'], ['worker']],
   ['hours', 'Timesheets', ALLR, ALLR],
+  ['clock', 'Clock in / out', CO, ['admin', 'manager']],
   ['workers', 'Workers', [...CO, 'client'], [...CO, 'client']],
   ['projects', 'Projects & clients', CO, ['admin', 'manager']],
   ['rates', 'Rates', CO, CO],
@@ -155,8 +156,12 @@ const LBLR = {
 const navFor0 = () =>
   PAGES.filter(([k, , ap]) =>
     S.role === 'superadmin'
-      ? ap.some(r => CO.includes(r)) || k === 'perms'
-      : ap.includes(S.role) && perm(k) && (k !== 'mywork' || myProj()) && (k !== 'hours' || S.role !== 'client' || cliHrs())
+      ? (ap.some(r => CO.includes(r)) || k === 'perms') && (k !== 'clock' || feat('clock'))
+      : ap.includes(S.role) &&
+        perm(k) &&
+        (k !== 'mywork' || myProj()) &&
+        (k !== 'hours' || S.role !== 'client' || cliHrs()) &&
+        (k !== 'clock' || feat('clock'))
   )
     .filter(([k]) => (k !== 'logins' && k !== 'email') || (!!window.GTG_SERVER && (k !== 'email' || S.role === 'superadmin')))
     .map(([k, l]) => [k, LBLR[k]?.[S.role] || l]);

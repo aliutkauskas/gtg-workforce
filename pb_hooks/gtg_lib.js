@@ -241,7 +241,7 @@ const NUMK = {
   hours: ["dayFrac", "hours", "ot"], houses: ["beds", "rent"], journal: ["cr", "dr"], pos: ["value"], stays: ["deduction"], tools: ["value"], rates: ["bill", "billOt", "pay", "payOt"],
   invoices: ["certified", "pct", "prev", "price", "qty", "retention", "value", "vatRate", "total", "net", "paidAmt", "amount"],
   payslips: ["days", "deduction", "hours", "ltSalary", "ot", "otPay", "regPay", "wDays", "wage", "wdTotal", "net", "gross", "bonus"],
-  projects: ["bCars", "bFlights", "bHousing", "bOther", "bWages", "budget", "contractValue", "defectsMonths", "otRate", "rate", "targetMargin", "value"],
+  projects: ["bCars", "bFlights", "bHousing", "bOther", "bWages", "budget", "contractValue", "defectsMonths", "otRate", "rate", "targetMargin", "value", "lat", "lng", "radius"],
   quotes: ["hours", "labourRate", "materials", "oCars", "oFlights", "oHousing", "oOther", "payDays", "retention", "value"],
   workwear: ["qty", "cost"],
   variations: ["cost", "hours", "rate", "value"], workers: ["dayRate", "finTaxRate", "salary", "wage"], leave: ["days"], clocks: ["lat", "lng", "acc"]

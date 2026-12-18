@@ -62,7 +62,7 @@ def server_page(html):
     # other sites except the Google font files, and the page can only talk to its own server.
     hs = ["'sha256-" + base64.b64encode(hashlib.sha256(m.encode()).digest()).decode() + "'" for m in re.findall(r'<script>(.*?)</script>', html, re.S)]
     csp = ("default-src 'self'; script-src 'self' " + ' '.join(hs) + "; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-           "font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; media-src 'self' blob:; "
+           "font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self'; media-src 'self' blob:; "
            "worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'")
     j = html.index('<head>') + len('<head>')
     html = html[:j] + '<meta http-equiv="Content-Security-Policy" content="' + csp + '">' + html[j:]

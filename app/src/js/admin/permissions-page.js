@@ -22,7 +22,7 @@ P.perms = () => {
     ? `<div class="card sec brandcard"><div class="ch"><div><h2>Branding</h2><p class="note" style="margin:4px 0 0">Your logo, name and main colour, used on the sign-in page and in the menu for everyone.</p></div><button class="pri" data-a="brandEdit">Change branding</button></div><div class="bprev">${brandHTML()}<span class="sw" style="background:${e(/^#[0-9a-f]{6}$/i.test(b.accent || '') ? b.accent : '#2563eb')}"></span></div></div>`
     : '';
   const fe = edit
-    ? `<div class="card sec"><div class="ch"><div><h2>Features</h2><p class="note" style="margin:4px 0 0">Switch optional features on or off for everyone.</p></div></div><div class="list"><div><div><div class="t">Clock in / clock out</div><small>Workers clock in and out on their phone, with location if allowed. Clocking out fills in their timesheet.</small></div><label class="tg"><input type="checkbox" data-a="featToggle" data-k="clock"${feat('clock') ? ' checked' : ''}><span></span></label></div></div></div>`
+    ? `<div class="card sec"><div class="ch"><div><h2>Features</h2><p class="note" style="margin:4px 0 0">Switch optional features on or off for everyone.</p></div></div><div class="list"><div><div><div class="t">Clock in / clock out</div><small>Workers clock in and out on their phone, with location if allowed. Each week of clocked days becomes one timesheet. Set each project's site on the map so people can clock in only on site.</small></div><label class="tg"><input type="checkbox" data-a="featToggle" data-k="clock"${feat('clock') ? ' checked' : ''}><span></span></label></div></div></div>`
     : '';
   return (
     head(
