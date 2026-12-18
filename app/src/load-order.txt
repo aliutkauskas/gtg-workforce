@@ -41,6 +41,7 @@ budgets/variations-orders-claims.js
 budgets/section-editor.js
 core/test-hooks.js
 logistics/flights-page.js
+logistics/workwear.js
 people/pay-types-and-worker-form.js
 people/leave.js
 documents/templates-and-requests.js

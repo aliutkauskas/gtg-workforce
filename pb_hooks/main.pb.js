@@ -520,6 +520,7 @@ routerAdd("POST", "/api/gtg/erase/{wid}", (e) => {
     dropFile(d.fileUrl); d.fileUrl = ""; d.fileName = d.fileName ? "(erased)" : ""; r.set("data", d); $app.save(r); L.broadcast("requests", r.getString("key"), false);
   });
   dropFile(w.data.photoUrl);
+  const sz = L.getDoc("wsizes", "sz-" + wid); if (sz) { $app.delete(sz.rec); L.broadcast("wsizes", "sz-" + wid, true) } // body sizes are personal
   const nw = Object.assign({}, w.data);
   L.PERSONAL.forEach(k => { delete nw[k] });
   nw.first = "Former worker"; nw.last = wid.toUpperCase(); nw.erased = new Date().toISOString().slice(0, 10); nw.status = "inactive";
