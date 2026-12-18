@@ -74,12 +74,33 @@ function tick() {
   const n = sendWeeks(mon);
   if (n) console.log("clock: sent " + n + " clocked days as weekly timesheets");
 }
+// Address search for the site pin. OpenStreetMap does not know every house number, so when the full address finds
+// nothing it tries again without the postcode, without the house number, and then only the town; the answer says
+// when it is only near the place (approx), so the office clicks the exact building on the map.
+function nomi(q) {
+  const res = $http.send({ url: "https://nominatim.openstreetmap.org/search?format=json&addressdetails=0&limit=5&q=" + encodeURIComponent(q), method: "GET", timeout: 15, headers: { "User-Agent": "GTG-workforce/1.0", "Accept-Language": "en,lt,fi" } });
+  if (res.statusCode !== 200) throw new BadRequestError("The address search is busy. Try again in a minute, or click the map.");
+  let j = []; try { j = JSON.parse(toString(res.body)) } catch (_) { j = [] }
+  return (Array.isArray(j) ? j : []).map(r => ({ lat: +(+r.lat).toFixed(6), lng: +(+r.lon).toFixed(6), name: String(r.display_name || "").slice(0, 200) })).filter(r => isFinite(r.lat) && isFinite(r.lng));
+}
+function geoTries(q) {
+  const parts = q.split(",").map(x => x.trim()).filter(Boolean);
+  const noPost = parts.map(x => x.replace(/\b(LT-?)?\d{4,6}\b/gi, "").replace(/\s+/g, " ").trim()).filter(Boolean);
+  const noNum = noPost.map((x, i) => (i === 0 ? x.replace(/\s*\d+[a-zA-Z]?(\s*[-\/]\s*\d+)?\s*$/, "").replace(/^\d+[a-zA-Z]?\s+/, "").trim() : x)).filter(Boolean);
+  const town = noPost.length > 1 ? noPost.slice(1) : [];
+  const post = parts.map(x => (/\b\d{4,6}\b/.exec(x) || [""])[0]).filter(Boolean)[0];
+  const T = [[q, 0], [noPost.join(", "), 0], [noNum.join(", "), 1], [post && town.length ? post + ", " + town.join(", ") : "", 1], [town.join(", "), 1]];
+  const seen = {}; return T.filter(t => t[0] && !seen[t[0].toLowerCase()] && (seen[t[0].toLowerCase()] = 1));
+}
 function geocode(q) {
   q = String(q || "").trim().slice(0, 200);
   if (!q) return null;
-  const res = $http.send({ url: "https://nominatim.openstreetmap.org/search?format=json&limit=1&q=" + encodeURIComponent(q), method: "GET", timeout: 15, headers: { "User-Agent": "GTG-workforce/1.0", "Accept-Language": "en,lt" } });
-  if (res.statusCode !== 200) throw new BadRequestError("The address search is busy. Try again in a minute, or click the map.");
-  const r = (res.json || [])[0];
-  return r ? { lat: +(+r.lat).toFixed(6), lng: +(+r.lon).toFixed(6), name: String(r.display_name || "").slice(0, 200) } : null;
+  const T = geoTries(q);
+  for (let i = 0; i < T.length; i++) {
+    if (i) sleep(1100); // OpenStreetMap asks for at most one search a second
+    const L2 = nomi(T[i][0]);
+    if (L2.length) return { lat: L2[0].lat, lng: L2[0].lng, name: L2[0].name, approx: !!T[i][1], used: T[i][0], list: L2 };
+  }
+  return null;
 }
-module.exports = { clockInRefusal, distM, weekDays, sendWeeks, tick, geocode };
+module.exports = { clockInRefusal, distM, weekDays, sendWeeks, tick, geocode, geoTries };

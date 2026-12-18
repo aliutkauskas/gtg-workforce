@@ -119,7 +119,7 @@ function siteMapForm() {
   const c = MP.lat !== '' ? { lat: MP.lat, lng: MP.lng } : { lat: 54.6872, lng: 25.2797 };
   modal(
     `<h2>Site on the map · ${e(p.name)}</h2><p class="note" style="margin:4px 0 12px">Workers on this project can clock in only inside the circle. Find the address, then click the map to put the pin exactly on the site entrance.</p>
-<div class="bar" style="margin-bottom:10px"><input id="mp-q" value="${e(MP.q)}" placeholder="Site address" style="flex:1;min-width:200px"><button data-a="mapFind">${ic('search')}Find</button></div>
+<div class="bar" style="margin-bottom:10px"><input id="mp-q" value="${e(MP.q)}" placeholder="Site address, coordinates or a Google Maps link" style="flex:1;min-width:200px"><button data-a="mapFind">${ic('search')}Find</button></div>${MP.msg ? `<div class="banner" style="margin:0 0 10px">${MP.msg}</div>` : ''}${(MP.hits || []).length > 1 ? `<div class="acts" style="margin:0 0 10px;flex-wrap:wrap">${MP.hits.map((h, i) => `<button class="sm${h.lat === MP.lat && h.lng === MP.lng ? ' ok' : ''}" data-a="mapHit" data-i="${i}" title="${e(h.name)}">${e(h.name.split(',').slice(0, 3).join(','))}</button>`).join('')}</div>` : ''}
 ${siteMap(c, MP.z, { pick: 1, site: MP.lat !== '' ? c : null, r: MP.r, w: 620, h: 320 })}
 <div class="bar" style="margin-top:10px;align-items:center"><button class="sm" data-a="mapZoom" data-d="-1" aria-label="Zoom out">−</button><button class="sm" data-a="mapZoom" data-d="1" aria-label="Zoom in">+</button><label class="note" style="margin-left:8px">Allowed area <select id="mp-r">${opt(
       [100, 200, 300, 500, 1000, 2000].map(x => [String(x), x < 1000 ? x + ' m' : x / 1000 + ' km']),
@@ -570,6 +570,7 @@ Object.assign(A, {
     keepMap();
     MP.lat = +mLat(y, z).toFixed(6);
     MP.lng = +mLng(x, z).toFixed(6);
+    MP.msg = '';
     if (MP.z < 14) MP.z = zFor(MP.lat, MP.r, 90);
     siteMapForm();
   },
@@ -579,17 +580,42 @@ Object.assign(A, {
     MP.z = Math.max(3, Math.min(19, MP.z + +d.d));
     siteMapForm();
   },
+  mapHit: d => {
+    const h = MP && (MP.hits || [])[+d.i];
+    if (!h) return;
+    keepMap();
+    MP.lat = h.lat;
+    MP.lng = h.lng;
+    siteMapForm();
+  },
   mapFind: async () => {
     if (!MP) return;
     keepMap();
     if (!MP.q.trim()) return toast('Type the site address first', 'bad');
+    // Coordinates or a Google Maps link put the pin straight there.
+    const ll = coordsIn(MP.q);
+    if (ll) {
+      Object.assign(MP, ll, { z: zFor(ll.lat, MP.r, 90), hits: [], msg: '' });
+      return siteMapForm();
+    }
+    toast('Searching the map…');
     if (!window.GTG_SERVER) return toast('Finding an address works on the server version. Click the map instead.', 'bad');
     try {
       const r = await GTG_SERVER.api('/api/gtg/geocode?q=' + encodeURIComponent(MP.q.trim()));
-      if (!r || r.lat === undefined) return toast('Address not found. Try a shorter address, or click the map.', 'bad');
+      if (!r || r.lat === undefined) {
+        MP.msg =
+          'That address is not on the map. Type the town only and click the building, or paste the coordinates or a Google Maps link.';
+        return siteMapForm();
+      }
       MP.lat = +r.lat;
       MP.lng = +r.lng;
-      MP.z = zFor(MP.lat, MP.r, 90);
+      MP.hits = r.list || [];
+      MP.msg = r.approx
+        ? `The exact address is not on the map, so it shows ${e(r.used)}. Click the site building to put the pin on it, or paste the coordinates or a Google Maps link.`
+        : MP.hits.length > 1
+          ? 'Several places match. Pick the right one below, then click the map to put the pin exactly on the site.'
+          : '';
+      MP.z = r.approx ? 15 : zFor(MP.lat, MP.r, 90);
       siteMapForm();
     } catch (x) {
       toast('Address search did not work: ' + (x && x.message ? x.message : 'try again'), 'bad');
@@ -612,6 +638,24 @@ Object.assign(A, {
     close();
     const ok = await put('projects', { ...p, lat: MP.lat, lng: MP.lng, radius: MP.r, site: MP.q.trim() || p.site || '' });
     if (ok) toast('Site saved. Workers on ' + p.name + ' can clock in only inside the area.');
+  }
+});
+// Coordinates typed or pasted ("54.68, 25.27") or taken from a Google Maps link (@lat,lng, !3dlat!4dlng, q=lat,lng).
+function coordsIn(t) {
+  const m =
+    /!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/.exec(t) ||
+    /@(-?\d+\.\d+),(-?\d+\.\d+)/.exec(t) ||
+    /[?&](?:q|ll|query)=(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)/i.exec(t) ||
+    /^\s*(-?\d{1,2}\.\d+)\s*[,;\s]\s*(-?\d{1,3}\.\d+)\s*$/.exec(t);
+  if (!m) return null;
+  const lat = +m[1],
+    lng = +m[2];
+  return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat: +lat.toFixed(6), lng: +lng.toFixed(6) } : null;
+}
+document.addEventListener('keydown', ev => {
+  if (ev.key === 'Enter' && ev.target && ev.target.id === 'mp-q') {
+    ev.preventDefault();
+    A.mapFind();
   }
 });
 // Keep what was typed in the site map dialog when it is drawn again.
