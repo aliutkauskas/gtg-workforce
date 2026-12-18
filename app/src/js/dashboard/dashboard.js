@@ -357,7 +357,8 @@ P.dash = () => {
             ]
           : [])
       ],
-      pw.length ? `<button class="pri" data-a="go" data-p="hours">${ic('check')}Review timesheets</button>` : ''
+      xmasGreeting() +
+        (pw.length ? `<button class="pri" data-a="go" data-p="hours">${ic('check')}Review timesheets</button>` : '')
     ) +
     startCard() +
     dashViz() +
