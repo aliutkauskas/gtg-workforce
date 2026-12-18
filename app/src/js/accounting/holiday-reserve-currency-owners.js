@@ -396,11 +396,11 @@ function ownLines(t, amt, gpm, from) {
     { acc: from, dr: 0, cr: amt }
   ];
 }
-// What an MB member pays themselves on a payout (2026): income tax 20%, Sodra 12.52% and health 6.98% on half of it
+// What an MB member pays themselves on a payout (2026): income tax 20%, Sodra 13.83% and health 6.98% on half of it
 // until 30 June 2026 and on 90% from 1 July 2026. An estimate to put money aside; the member declares it.
 function mbTax(amt, date) {
   const b = r2(amt * (String(date) >= '2026-07-01' ? 0.9 : 0.5));
-  return { gpm: r2(amt * 0.2), vsd: r2(b * 0.1252), psd: r2(b * 0.0698) };
+  return { gpm: r2(amt * 0.2), vsd: r2(b * 0.1383), psd: r2(b * 0.0698) };
 }
 function ownForm(j) {
   const x = j || { date: today, t: 'div', from: '2710', gpmRate: DIVGPM };
@@ -494,7 +494,7 @@ function glOwn() {
       ? `<div class="acts sec"><button class="pri" data-a="ownNew">${ic('plus')}Owner payout</button></div>`
       : '') +
     tbl(['Date', 'What', '#Amount', 'Tax', '#Paid out', ''], rows, 'stack', 'No owner payouts in this period.') +
-    `<p class="note sec">Profit shares (dividends) come only from profit of a year whose statements are approved; the company holds back ${DIVGPM}% income tax and pays it to VMI by the 15th of the next month. A payout to an MB member (not from profit) is a cost of the company; the member pays income tax 20% and Sodra on it in their own return (on 50% of it until 30 June 2026, 90% from 1 July). Paying back the owner's loan has no tax. Check each payout with your accountant.</p>`
+    `<p class="note sec">Profit shares (dividends) come only from profit of a year whose statements are approved; the company holds back ${DIVGPM}% income tax and pays it to VMI by the 15th of the next month. A payout to an MB member (not from profit) is a cost of the company; the member pays income tax and Sodra on it in their own return (the row shows an estimate). Paying back the owner's loan has no tax. Check each payout with your accountant.</p>`
   );
 }
 
