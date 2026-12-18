@@ -33,6 +33,7 @@ progress/circuits-and-progress.js
 progress/my-work.js
 progress/circuit-forms-and-grid.js
 progress/page-and-documents.js
+progress/report-export.js
 logistics/cars-and-housing.js
 budgets/project-costs.js
 budgets/page.js

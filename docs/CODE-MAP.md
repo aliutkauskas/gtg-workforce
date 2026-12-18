@@ -165,6 +165,7 @@ Progress of subcontracting projects: circuits, stages, the worker's My work page
 | `circuits-and-progress.js` | Subcontracting progress: circuits, panels, stages, how far a project is, and the pieces the progress views share. |
 | `my-work.js` | The worker's My work page: only their own assigned tasks. |
 | `page-and-documents.js` | The Project progress page and project documents. |
+| `report-export.js` | Export report of one site: printable page (Print or PDF) and an Excel file (own small .xlsx writer, no library). Clients get it without crew, tasks and problems. |
 
 ### `budgets/`
 
