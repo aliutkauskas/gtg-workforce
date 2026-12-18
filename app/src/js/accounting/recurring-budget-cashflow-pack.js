@@ -92,7 +92,7 @@ async function recMakeAll() {
 function recForm(r, kind) {
   const x = r || { kind: kind || 'inv', from: thisMonth, day: 1, every: 1, vatRate: '21', lines: [{ qty: 1 }] };
   const k = x.kind;
-  const v = { ...x };
+  const v = { ...x, off: x.off ? '1' : '', every: String(x.every || 1) };
   (x.lines || []).forEach((l, i) => {
     v['d' + i] = l.desc;
     v['q' + i] = l.qty;
@@ -183,7 +183,7 @@ function recForm(r, kind) {
         it.lines = [0, 1, 2]
           .map(i => ({
             desc: String(o['d' + i] || '').trim(),
-            qty: o['q' + i] === '' ? 1 : +o['q' + i] || 0,
+            qty: +o['q' + i] || 1,
             price: +o['p' + i] || 0
           }))
           .filter(l => l.desc);
@@ -214,7 +214,7 @@ function glRec() {
   const rows = L.map(r => {
     const amt = r.kind === 'bill' ? +r.amount || 0 : recNet(r);
     const dn = recDue(r).length;
-    return `<tr><td><b>${e(r.name)}</b><small>${r.kind === 'bill' ? 'Bill from ' + e(r.supplier || '') : 'Invoice to ' + e(cname(r.clientId))}</small></td><td>${{ 1: 'Every month', 3: 'Every 3 months', 12: 'Every year' }[+r.every || 1]}<small>on day ${+r.day || 1}</small></td><td class="num">${eur(amt)}<small>excl. VAT</small></td><td>${dn ? `<span class="pill a">${pl(dn, 'due now', 'due now')}</span>` : e(nextOf(r))}</td><td>${ed ? `<div class="acts"><button class="sm" data-a="recEdit" data-id="${e(r.id)}">Edit</button></div>` : ''}</td></tr>`;
+    return `<tr><td><b>${e(r.name)}</b><small>${r.kind === 'bill' ? 'Supplier bill' : 'Client invoice'} · ${e(r.kind === 'bill' ? r.supplier || '' : cname(r.clientId))}</small></td><td>${{ 1: 'Every month', 3: 'Every 3 months', 12: 'Every year' }[+r.every || 1]}<small>on day ${+r.day || 1}</small></td><td class="num">${eur(amt)}<small>excl. VAT</small></td><td>${dn ? `<span class="pill a">${pl(dn, 'due now', 'due now')}</span>` : e(nextOf(r))}</td><td>${ed ? `<div class="acts"><button class="sm" data-a="recEdit" data-id="${e(r.id)}">Edit</button></div>` : ''}</td></tr>`;
   });
   return (
     (due.length && ed
@@ -258,18 +258,27 @@ const CFL = [
   ['op', 'Other', () => true]
 ];
 const CFG = { op: 'Day-to-day business', inv: 'Investing', fin: 'Financing' };
+const CFN = { op: 'Net cash from day-to-day business', inv: 'Net cash from investing', fin: 'Net cash from financing' };
 function cfCalc(E, from, to) {
   const T = CFL.map(() => ({ in: 0, out: 0 }));
   E.forEach(x => {
     if (x.date < from || x.date > to) return;
-    if (!x.lines.some(l => CASHA.includes(l[0]))) return;
-    x.lines.forEach(([a, dr, cr]) => {
-      if (CASHA.includes(a)) return;
-      const n = cr - dr; // the other side's credit is cash coming in
-      if (!n) return;
-      const i = CFL.findIndex(z => z[2](a));
-      if (n > 0) T[i].in += n;
-      else T[i].out -= n;
+    const c = sum(
+      x.lines.filter(l => CASHA.includes(l[0])),
+      l => l[1] - l[2]
+    );
+    if (!c) return;
+    // Cash out is shared over the debits on the other side, cash in over the credits, so a profit share paid with tax
+    // held back shows as one payout (not a payout and a tax coming in).
+    const O = x.lines.filter(l => !CASHA.includes(l[0]) && (c > 0 ? l[2] : l[1]));
+    const tot = sum(O, l => (c > 0 ? l[2] : l[1]));
+    let left = Math.abs(c);
+    O.forEach((l, k) => {
+      const part = k === O.length - 1 ? left : Math.round((Math.abs(c) * (c > 0 ? l[2] : l[1])) / tot);
+      left -= part;
+      const i = CFL.findIndex(z => z[2](l[0]));
+      if (c > 0) T[i].in += part;
+      else T[i].out += part;
     });
   });
   const B = glBal(E, '', prevDay(from)),
@@ -292,12 +301,12 @@ function glCf() {
             `<tr><td>${e(CFL[i][1])}</td><td class="num">${T[i].in ? gEur(T[i].in) : ''}</td><td class="num">${T[i].out ? gEur(-T[i].out) : ''}</td><td class="num">${gEur(T[i].in - T[i].out)}</td></tr>`
         )
         .join('') +
-      `<tr class="tot"><td><b>Net cash from ${CFG[g].toLowerCase()}</b></td><td></td><td></td><td class="num"><b class="${net < 0 ? 'neg' : ''}">${gEur(net)}</b></td></tr>`
+      `<tr class="tot"><td><b>${CFN[g]}</b></td><td></td><td></td><td class="num"><b class="${net < 0 ? 'neg' : ''}">${gEur(net)}</b></td></tr>`
     );
   };
   const net = sum(T, t => t.in - t.out);
   return (
-    `<div class="card sec"><div class="tbl"><table class="fs"><thead><tr><th>Cash flow ${e(lbl)}</th><th class="num">In</th><th class="num">Out</th><th class="num">Net</th></tr></thead><tbody>
+    `<div class="card sec"><div class="tbl"><table class="fs"><thead><tr><th>${e(lbl)}</th><th class="num">In</th><th class="num">Out</th><th class="num">Net</th></tr></thead><tbody>
  <tr><td><b>Bank and cash at the start</b></td><td></td><td></td><td class="num"><b>${gEur(open)}</b></td></tr>${sec('op')}${sec('inv')}${sec('fin')}
  <tr class="tot"><td><b>Change in bank and cash</b></td><td></td><td></td><td class="num"><b class="${net < 0 ? 'neg' : ''}">${gEur(net)}</b></td></tr>
  <tr class="tot"><td><b>Bank and cash at the end</b> ${open + net === close ? '<span class="pill g">Agrees with the books</span>' : '<span class="pill r">Differs from the books</span>'}</td><td></td><td></td><td class="num"><b>${gEur(close)}</b></td></tr></tbody></table></div></div>` +
@@ -395,7 +404,7 @@ function budForm(g, y) {
   form(
     `Plan: ${G[1]} ${y}`,
     [
-      { k: 'all', t: 'number', l: 'Same every month € (fills all 12)', full: 1 },
+      { k: 'all', l: 'Same every month € (fills all 12; leave empty to set each month)', full: 1 },
       ...Array.from({ length: 12 }, (_, i) => ({
         k: 'm' + i,
         t: 'number',
@@ -404,7 +413,14 @@ function budForm(g, y) {
     ],
     v,
     async o => {
-      const arr = Array.from({ length: 12 }, (_, i) => r2(o.all !== '' && o.all != null ? +o.all || 0 : +o['m' + i] || 0));
+      const all = String(o.all || '')
+        .replace(/\s/g, '')
+        .replace(',', '.');
+      if (all && !isFinite(+all)) {
+        toast('Type a number');
+        return false;
+      }
+      const arr = Array.from({ length: 12 }, (_, i) => r2(all ? +all : +o['m' + i] || 0));
       await put('settings', { ...cur, id: 'ye-budget-' + y, rows: { ...(cur.rows || {}), [g]: arr } });
       toast('Plan saved');
     },
