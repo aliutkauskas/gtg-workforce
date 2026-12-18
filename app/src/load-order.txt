@@ -76,6 +76,7 @@ money/invoices-editor.js
 money/payslips-editor-and-document.js
 core/action-clicks.js
 ui/top-tools.js
+ui/christmas.js
 money/supplier-bills-reading-and-sorting.js
 people/worker-profile.js
 payroll/payslip-self-test.js

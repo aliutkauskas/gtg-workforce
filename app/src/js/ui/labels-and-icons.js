@@ -98,6 +98,7 @@ const IC = {
   cloud: '<path d="M7 18a5 5 0 1 1 .9-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 8z"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+  snow: '<path d="M12 2v20M4.9 6.5l14.2 11M4.9 17.5l14.2-11"/><path d="M9.5 3.5 12 6l2.5-2.5M9.5 20.5 12 18l2.5 2.5M3.4 10l3.4.9-.9 3.3M20.6 14l-3.4-.9.9-3.3M3.4 14l3.4-.9-.9-3.3M20.6 10l-3.4.9.9 3.3"/>',
   half: '<circle cx="12" cy="12" r="9"/><path d="M12 3v18" /><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'
 };
 const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n] || ''}</svg>`;
@@ -163,4 +164,4 @@ const hue = t => {
 };
 const av = w => `<span class="av" style="background:${hue(w ? w.id : 'x')}">${e(ini(w))}</span>`;
 const hero = (t, sub, figs, right = '') =>
-  `<section class="hero"><div class="hx"><div><h1>${t}</h1>${sub ? `<p>${sub}</p>` : ''}</div><div class="bar">${right}</div></div><div class="figs">${figs.map(f => `<div><small>${f[0]}</small><b>${f[1]}</b>${f[2] ? `<span>${f[2]}</span>` : ''}</div>`).join('')}</div></section>`;
+  `<section class="hero">${xmasBaubles()}<div class="hx"><div><h1>${t}</h1>${sub ? `<p>${sub}</p>` : ''}</div><div class="bar">${right}</div></div><div class="figs">${figs.map(f => `<div><small>${f[0]}</small><b>${f[1]}</b>${f[2] ? `<span>${f[2]}</span>` : ''}</div>`).join('')}</div></section>`;
