@@ -1,0 +1,29 @@
+/* Opening uploaded files (ui/file-viewer.js) */
+.fopen {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.fprev > a {
+  display: block;
+  cursor: zoom-in;
+}
+.phb {
+  padding: 0;
+  border: 0;
+  background: none;
+  min-height: 0;
+  cursor: zoom-in;
+  line-height: 0;
+}
+.bprev.fprev {
+  background: none;
+  border: 1px solid var(--line);
+  padding: 12px;
+  margin-top: 0;
+}
+.fprev .note {
+  color: inherit;
+  font-weight: 600;
+}

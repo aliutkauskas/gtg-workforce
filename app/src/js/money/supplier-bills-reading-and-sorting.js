@@ -580,7 +580,7 @@ const billImg = b =>
   (/^image\//.test(b.fileType || '') || /\.(jpe?g|png|webp|gif)$/i.test(b.fileName || '')) &&
   /^(\/_blob\/[a-z0-9]{15}$|data:image\/)/.test(b.fileUrl || '');
 function billPrev(b) {
-  return `<div class="bprev">${billImg(b) ? `<img class="prev" src="${e(b.fileUrl)}" alt="The bill">` : `<span class="note">${ic('file')}${e(b.fileName || 'file')}</span>`}<button type="button" class="sm" data-a="fileDl" data-u="${e(b.fileUrl || '')}" data-n="${e(b.fileName || 'bill')}">${ic('down')}Download the file</button></div>`;
+  return filePrev(b.fileUrl, b.fileName || 'bill', b.fileType, 'The bill');
 }
 function billRow(b) {
   const x = bx(b);

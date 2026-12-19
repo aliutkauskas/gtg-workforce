@@ -213,12 +213,19 @@ routerAdd("GET", "/_blob/{id}", (e) => {
     ok = R.some(r => { const v = L.view(u, r.getString("col"), Object.assign(L.parse(r), { id: r.getString("key") })); return !!v && JSON.stringify(v).indexOf("/_blob/" + id) >= 0 }); // the link must be in what this person may see, not only in the record
   }
   if (!ok) throw new NotFoundError("File not found");
-  const name = f.getString("file"), h = e.response.header();
-  h.set("Content-Security-Policy", "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox");
-  h.set("X-Content-Type-Options", "nosniff"); h.set("Cache-Control", "private, max-age=3600");
-  if (!/\.(jpe?g|png|webp|gif|pdf)$/i.test(name)) h.set("Content-Disposition", "attachment; filename=\"" + name.replace(/["\\]/g, "") + "\"");
+  const name = f.getString("file"), h = e.response.header(), key = f.baseFilesPath() + "/" + name;
   const fs = $app.newFilesystem();
-  try { fs.serve(e.response, e.request, f.baseFilesPath() + "/" + name, name) } finally { fs.close() }
+  try {
+    // A real PDF (its content was recognised as PDF when it was stored) opens in the browser's own PDF viewer, which a
+    // sandboxed page blocks in Safari; nothing else gets that exception, so an HTML file named .pdf stays sandboxed.
+    let pdf = false;
+    if (/\.pdf$/i.test(name)) { try { pdf = String(fs.attributes(key).contentType || "").toLowerCase().indexOf("application/pdf") === 0 } catch (_) {} }
+    h.set("Content-Security-Policy", "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'" + (pdf ? "" : "; sandbox"));
+    h.set("X-Content-Type-Options", "nosniff"); h.set("Cache-Control", "private, max-age=3600");
+    h.set("Cross-Origin-Resource-Policy", "same-origin");
+    if (!pdf && !/\.(jpe?g|png|webp|gif)$/i.test(name)) h.set("Content-Disposition", "attachment; filename=\"" + name.replace(/["\\]/g, "") + "\"");
+    fs.serve(e.response, e.request, key, name);
+  } finally { fs.close() }
 });
 
 // Uploads are always stamped with who sent them.

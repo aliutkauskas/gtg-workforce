@@ -422,7 +422,7 @@ Object.assign(A, {
   },
   snPhoto: d =>
     modal(
-      `<img class="prev snbig" src="${e(d.u)}" alt="Snag photo"><div class="foot" style="display:flex;justify-content:flex-end;margin-top:12px"><button class="pri" data-a="close">Close</button></div>`
+      `<img class="prev snbig" src="${e(d.u)}" alt="Photo">${fileActs(d.u, 'photo.jpg')}<div class="foot" style="display:flex;justify-content:flex-end;margin-top:12px"><button class="pri" data-a="close">Close</button></div>`
     ),
   hoGo: d => {
     F.pp = d.id;
