@@ -144,6 +144,7 @@ function attList() {
           'a'
         ]);
     });
+  d183Att(att);
   if (perm('payslips.manage'))
     D.projects
       .filter(p => isAT(p) && p.status === 'active')

@@ -25,6 +25,7 @@ const SHORT = {
   flights: 'Flights',
   tools: 'Tools',
   workwear: 'Workwear',
+  days183: '183 days',
   logins: 'Logins',
   email: 'Email',
   perms: 'Permissions',
