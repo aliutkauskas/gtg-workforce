@@ -113,6 +113,7 @@ const PIC = {
   bank: 'coins',
   sodra: 'shield',
   leave: 'cal',
+  plan: 'cal',
   email: 'info',
   logins: 'users',
   mywork: 'check',

@@ -45,6 +45,8 @@ window.__gtg = {
   projPlan,
   pMonths,
   secFin,
+  plNeeds: p => plNeeds(p),
+  plView: p => plView(p),
   I18N_MISS,
   T_
 };
