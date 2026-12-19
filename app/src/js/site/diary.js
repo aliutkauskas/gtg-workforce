@@ -37,7 +37,10 @@ P.diary = () => {
     (d.photos || []).length
       ? `<div class="photos">${d.photos
           .filter(x => /^(\/_blob\/|data:image)/.test(x.url || ''))
-          .map(x => `<img src="${e(x.url)}" alt="Site photo" loading="lazy">`)
+          .map(
+            x =>
+              `<button type="button" class="phb" data-a="snPhoto" data-u="${e(x.url)}" aria-label="Open photo"><img src="${e(x.url)}" alt="Site photo" loading="lazy"></button>`
+          )
           .join('')}</div>`
       : ''
   }

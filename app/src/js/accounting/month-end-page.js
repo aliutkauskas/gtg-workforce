@@ -164,7 +164,7 @@ function billView(c) {
   const u = String(c.receiptUrl || '');
   if (!/^(\/_blob\/|data:)/.test(u)) return;
   modal(
-    `<h2>${e(c.supplier)} · ${e(c.ref || '')}</h2><p class="note" style="margin:4px 0 12px">${fd(c.date)} · ${eur(c.amount)}${c.projectId ? ' · ' + e(pname(c.projectId)) : ''}</p>${(c.receiptType || '').startsWith('image/') ? `<img class="prev" src="${e(u)}" alt="Bill">` : `<p class="note">${e(c.receiptName || 'bill')} is a PDF.</p>`}<div class="foot"><button data-a="close">Close</button></div>`,
+    `<h2>${e(c.supplier)} · ${e(c.ref || '')}</h2><p class="note" style="margin:4px 0 12px">${fd(c.date)} · ${eur(c.amount)}${c.projectId ? ' · ' + e(pname(c.projectId)) : ''}</p>${filePrev(u, c.receiptName || 'bill', c.receiptType, 'Bill')}<div class="foot"><button data-a="close">Close</button></div>`,
     1
   );
 }

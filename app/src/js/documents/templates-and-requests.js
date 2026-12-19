@@ -128,7 +128,5 @@ const fileView = q => {
   if (!u) return q.fileName ? `<p class="note">${e(q.fileName)} (sample record, no file attached)</p>` : '';
   const ok = u.startsWith('/_blob/') || u.startsWith('data:');
   if (!ok) return '';
-  return (q.fileType || '').startsWith('image/')
-    ? `<img class="prev" src="${e(u)}" alt="${e(q.name)}">`
-    : `<p><a href="${e(u)}" target="_blank" rel="noopener">${ic('file')} Open ${e(q.fileName || 'file')}</a></p>`;
+  return filePrev(u, q.fileName || 'file', q.fileType, q.name);
 };

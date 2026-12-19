@@ -58,7 +58,10 @@ P.progress = () => {
         )
           .filter(x => /^(\/_blob\/|data:image)/.test(x.url || ''))
           .slice(0, 3)
-          .map(x => `<img src="${e(x.url)}" alt="Site photo">`)
+          .map(
+            x =>
+              `<button type="button" class="phb" data-a="snPhoto" data-u="${e(x.url)}" aria-label="Open photo"><img src="${e(x.url)}" alt="Site photo"></button>`
+          )
           .join('')}`
       : '<p class="note">No diary entries yet.</p>'
   }</div></div>`;
@@ -198,13 +201,9 @@ function pdocView(d) {
   if (!/^(\/_blob\/|data:)/.test(u)) return;
   const img = (d.fileType || '').startsWith('image/');
   modal(
-    `<h2>${e(d.title)}</h2><p class="note" style="margin:4px 0 12px">${e(d.category || '')} · Rev. ${e(d.rev || '—')} · ${fd(d.date)}</p>${img ? `<img class="prev" src="${e(u)}" alt="${e(d.title)}">` : `<p class="note">${e(d.fileName || 'file')} is a PDF. Download it to open it.</p>`}<div class="foot"><button data-a="close">Close</button><button class="pri" data-a="pdocDl" data-id="${e(d.id)}" id="pd-dl" hidden>Download</button></div>`,
+    `<h2>${e(d.title)}</h2><p class="note" style="margin:4px 0 12px">${e(d.category || '')} · Rev. ${e(d.rev || '—')} · ${fd(d.date)}</p>${filePrev(u, d.fileName || d.title, img ? 'image/' : d.fileType, d.title)}<div class="foot"><button data-a="close">Close</button></div>`,
     1
   );
-  getDl().then(x => {
-    const b = $('#pd-dl');
-    if (x && b) b.hidden = false;
-  });
 }
 
 const whoName = () =>
