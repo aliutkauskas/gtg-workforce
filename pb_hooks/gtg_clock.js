@@ -4,6 +4,11 @@
 // 2. Weekly timesheets: clocking out no longer sends a day. A week of clocked days goes as one timesheet; a week the
 //    worker did not send is sent for them on Monday morning (Vilnius), as pending timesheet days.
 // 3. Finding a site address on the map (OpenStreetMap Nominatim), for the office only.
+// 4. Catching a worker who leaves while clocked in (Alan, 19 Dec): while the app is open the phone sends its position
+//    every few minutes (POST /api/gtg/clock/ping); the server keeps the last check (clocks.seen) and every time the
+//    worker was outside the site area (clocks.aways) and tells the office by phone the moment someone leaves. A phone
+//    that has not checked in for a while is asked to (gtg_push.js). Clocking out is allowed only on site; a worker who
+//    has left must come back, or the office closes the shift.
 const L = require(`${__hooks}/gtg_lib.js`);
 
 function distM(a, b) {
@@ -21,6 +26,62 @@ function clockInRefusal(project, loc) {
   const m = distM(pin, { lat: +loc.lat, lng: +loc.lng }), rad = +project.radius || 300;
   if (m > rad + Math.min(+loc.acc || 0, 150)) return "You are about " + (m >= 1000 ? (Math.round(m / 100) / 10) + " km" : m + " m") + " from the site. Clock in when you arrive on site.";
   return "";
+}
+
+// Why a worker's clock-out is refused (only on site, Alan 19 Dec), or "" when it is fine.
+function clockOutRefusal(project, loc) {
+  const w = clockInRefusal(project, loc);
+  if (!w) return "";
+  return /^Turn on/.test(w) ? "Turn on location to clock out: this site checks that you are there." : w.replace("Clock in when you arrive on site.", "Clock out on site. If you have left, ask the office to close your shift.");
+}
+// Where a reading is against the project's site: st 'on', 'off', 'none' (no location) or '' (no pin), m metres.
+function whereOf(project, loc) {
+  if (!project || project.lat === undefined || project.lat === "" || !isFinite(+project.lat) || !isFinite(+project.lng)) return { st: "", m: 0 };
+  if (!loc || !isFinite(+loc.lat) || !isFinite(+loc.lng)) return { st: "none", m: 0 };
+  const m = distM({ lat: +project.lat, lng: +project.lng }, { lat: +loc.lat, lng: +loc.lng });
+  return { st: m <= (+project.radius || 300) + Math.min(+loc.acc || 0, 150) ? "on" : "off", m };
+}
+const SRV = ["seen", "aways"]; // clock fields only the server writes
+const CLK_T = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+const near = t => CLK_T.test(String(t || "")) && Math.abs(Date.parse(t + ":00Z") - Date.now()) <= (14 * 60 + 15) * 60000;
+function cleanLoc(b) {
+  if (!b || b.lat === undefined || b.lat === null || b.lat === "") return null;
+  const lat = +b.lat, lng = +b.lng, acc = Math.max(0, Math.min(100000, Math.round(+b.acc || 0)));
+  if (!isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  return { lat: +lat.toFixed(5), lng: +lng.toFixed(5), acc };
+}
+// Save one location reading on a worker's open shift. why: '' (check during the shift) or 'out' (a refused clock-out).
+function note(key, loc, t, why) {
+  const ex = L.getDoc("clocks", key); if (!ex || ex.data.out) return null;
+  const c = ex.data, p = L.getDoc("projects", c.projectId), x = whereOf(p && p.data, loc);
+  const at = new Date().toISOString(), tt = near(t) ? t : "";
+  const A = Array.isArray(c.aways) ? c.aways.slice(-30) : [];
+  const cur = A.length && !A[A.length - 1].to ? A[A.length - 1] : null;
+  let left = false;
+  if (x.st === "off") {
+    if (cur) cur.m = Math.max(+cur.m || 0, x.m);
+    else { A.push({ from: at, t: tt, m: x.m }); left = true }
+  } else if (x.st === "on" && cur) { cur.to = at; cur.tt = tt }
+  c.seen = Object.assign({ at, t: tt, st: x.st, m: x.m }, loc || {}, why ? { why } : {});
+  c.aways = A;
+  ex.rec.set("data", c); $app.save(ex.rec);
+  L.broadcast("clocks", key, false);
+  if (left) {
+    try {
+      const P = require(`${__hooks}/gtg_push.js`), w = L.getDoc("workers", c.workerId), nm = w ? ((w.data.first || "") + " " + (w.data.last || "")).trim() : "A worker", pn = p ? p.data.name || "" : "";
+      const d = x.m >= 1000 ? (Math.round(x.m / 100) / 10) + " km" : x.m + " m";
+      P.toUsers(P.staffUsers(), { title: "Left site while clocked in", body: nm + " is " + d + " from " + pn + (why === "out" ? " and tried to clock out there." : ".") + " Still clocked in since " + String(c.in || "").slice(11, 16) + ".", url: "#clock", tag: "away-" + key, lt: { title: "Išėjo iš objekto nepažymėjęs išvykimo", body: nm + ": " + d + " nuo objekto " + pn + ". Atvykimas pažymėtas " + String(c.in || "").slice(11, 16) + "." } });
+    } catch (e) { console.log("away alert failed", e) }
+  }
+  return { st: x.st, m: x.m, left };
+}
+// A worker's phone reports where it is while the shift is open.
+function ping(u, b) {
+  if (!u || u.role !== "worker" || u.ro || !u.workerId) throw new ForbiddenError("Only a worker's phone sends this.");
+  const open = L.listCol("clocks").filter(c => c.workerId === u.workerId && !c.out).sort((a, b2) => (a.in < b2.in ? 1 : -1))[0];
+  if (!open) return { open: false };
+  const r = note(open.id, cleanLoc(b), String((b && b.t) || ""), b && b.out ? "out" : "");
+  return Object.assign({ open: true }, r || {});
 }
 
 const addDays = (s, n) => new Date(Date.parse(s + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
@@ -200,4 +261,4 @@ function geocode(q) {
   if (r) sset(ck, { at: Date.now(), r: r }); // a miss is not kept: the services may only have been busy
   return r;
 }
-module.exports = { clockInRefusal, distM, weekDays, sendWeeks, tick, geocode, parseAddr, findArea, fit, norm, photon };
+module.exports = { clockInRefusal, clockOutRefusal, whereOf, note, ping, cleanLoc, SRV, distM, weekDays, sendWeeks, tick, geocode, parseAddr, findArea, fit, norm, photon };
