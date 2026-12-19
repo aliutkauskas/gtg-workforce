@@ -471,6 +471,13 @@ routerAdd("GET", "/api/gtg/geocode", (e) => {
   return e.json(200, require(`${__hooks}/gtg_clock.js`).geocode(e.request.url.query().get("q")) || {});
 }, $apis.requireAuth("users"));
 
+// Open shifts on pinned sites with no location check for a while: ask the worker, then tell the office (gtg_clock.js).
+cronAdd("gtg_clock_checks", "*/15 * * * *", () => { try { require(`${__hooks}/gtg_clock.js`).checks() } catch (x) { console.log("clock checks failed", x) } });
+routerAdd("POST", "/api/gtg/clock/checks", (e) => { // test copy only: run the checks now, optionally at another time
+  if (e.auth.getString("role") !== "superadmin" || String($os.getenv("GTG_ENV") || "").toLowerCase() !== "test") throw new ForbiddenError("Test copy, super admin only");
+  const at = String((e.requestInfo().body || {}).at || "");
+  return e.json(200, require(`${__hooks}/gtg_clock.js`).checks(/^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d)?Z$/.test(at) ? new Date(at) : null));
+}, $apis.requireAuth("users"));
 // A worker's phone reports where it is while clocked in (only while the app is open; phones don't allow more).
 routerAdd("POST", "/api/gtg/clock/ping", (e) => {
   const L = require(`${__hooks}/gtg_lib.js`);

@@ -68,7 +68,8 @@ const wherePill = x =>
         : '';
 
 // Location checks during the shift (Alan, 19 Dec): where the worker is now, from the last check the phone sent.
-// Returns { st: 'away' | 'on' | 'quiet' | '', m, t, from }: away = outside the site area since t; quiet = no check for 2 hours.
+// Returns { st: 'away' | 'on' | 'quiet' | '', m, t, from }: away = outside the site area since t; quiet = no check for an
+// hour (the app is closed or location is off, so we can't say they are still on site).
 const nowAt = c => {
   const p = by('projects', c.projectId);
   if (c.out || !pinOf(p)) return { st: '' };
@@ -78,7 +79,7 @@ const nowAt = c => {
   const s = c.seen,
     last = s && s.at ? Date.parse(s.at) : null;
   const inAge = (Date.now() - new Date(c.in).getTime()) / 6e4;
-  if ((last && Date.now() - last > 2 * 36e5) || (!last && inAge > 120)) return { st: 'quiet', t: s && s.t ? s.t : c.in };
+  if ((last && Date.now() - last > 36e5) || (!last && inAge > 60)) return { st: 'quiet', t: s && s.t ? s.t : c.in };
   return s && s.st === 'on' ? { st: 'on', t: s.t || '' } : { st: '' };
 };
 const kmTxt = m => (m >= 1000 ? num(Math.round(m / 100) / 10) + ' km' : m + ' m');
@@ -368,7 +369,7 @@ P.clock = () => {
       `<div class="bar" style="margin:12px 0">${projSel}</div>` +
       `<div class="grid k4 sec">${kpi('Clocked in now', now.length, 'today', 0, 'clock')}${kpi('Inside the site area', W.filter(y => y.n.st === 'on' || (!y.n.st && y.x.st === 'on')).length, 'checked against the site pin', 0, 'check')}${kpi('Away from site or no location', off, 'now or at clock-in', off, 'users')}${kpi('Forgot to clock out', stale.length, 'shifts from earlier days', stale.length, 'clock')}</div>` +
       (gone.length
-        ? `<div class="card sec"><div class="ch"><h2>Left site while clocked in</h2><span class="pill r">${gone.length}</span></div><p class="note" style="margin:0 0 8px">The phone checks where they are while the app is open. Clocking out works only on site, so someone who left stays clocked in until they come back or you close the shift.</p><div class="list">${gone.map(y => `<div><div class="li">${av(by('workers', y.c.workerId) || { id: y.c.workerId, first: '?', last: '' })}<div><div class="t">${e(wname(y.c.workerId))}</div><small>${e(pname(y.c.projectId))} · in at ${hm(y.c.in)}${y.n.st === 'quiet' ? ' · app closed or location off' : ''}</small></div></div><div class="acts">${nowPill(y.n)}${perm('hours.edit') ? `<button class="sm" data-a="clkFix" data-id="${e(y.c.id)}">${y.n.st === 'away' ? 'End shift when they left' : 'Clock out'}</button>` : ''}</div></div>`).join('')}</div></div>`
+        ? `<div class="card sec"><div class="ch"><h2>Left site or not checked</h2><span class="pill r">${gone.length}</span></div><p class="note" style="margin:0 0 8px">The phone checks where they are only while the app is open. Not checked means the app has been closed or location is off for over an hour, so we can't tell if they are still on site. Clocking out works only on site.</p><div class="list">${gone.map(y => `<div><div class="li">${av(by('workers', y.c.workerId) || { id: y.c.workerId, first: '?', last: '' })}<div><div class="t">${e(wname(y.c.workerId))}</div><small>${e(pname(y.c.projectId))} · in at ${hm(y.c.in)}${y.n.st === 'quiet' ? ' · app closed or location off' : ''}</small></div></div><div class="acts">${nowPill(y.n)}${perm('hours.edit') ? `<button class="sm" data-a="clkFix" data-id="${e(y.c.id)}">${y.n.st === 'away' ? 'End shift when they left' : 'Clock out'}</button>` : ''}</div></div>`).join('')}</div></div>`
         : '') +
       (stale.length
         ? `<div class="card sec"><div class="ch"><h2>Forgot to clock out</h2><span class="pill r">${stale.length}</span></div><p class="note" style="margin:0 0 8px">These shifts were never closed. Set the time they left so the week can go on the timesheet.</p><div class="list">${stale.map(c => `<div><div class="li">${av(by('workers', c.workerId) || { id: c.workerId, first: '?', last: '' })}<div><div class="t">${e(wname(c.workerId))}</div><small>${e(pname(c.projectId))} · in ${fd(c.in.slice(0, 10))} at ${hm(c.in)}</small></div></div>${perm('hours.edit') ? `<button class="sm" data-a="clkFix" data-id="${e(c.id)}">Set clock-out time</button>` : ''}</div>`).join('')}</div></div>`
