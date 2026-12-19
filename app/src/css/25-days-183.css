@@ -1,0 +1,23 @@
+/* 183-day clock: the day bar with the warning mark */
+.d183bar {
+  position: relative;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--nb);
+  overflow: hidden;
+  margin: 6px 0 4px;
+  min-width: 120px;
+}
+.d183bar i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+}
+.d183bar b {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--ink);
+  opacity: 0.35;
+}

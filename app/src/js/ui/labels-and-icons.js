@@ -131,6 +131,7 @@ const PIC = {
   wdash: 'home',
   hours: 'clock',
   clock: 'pin',
+  days183: 'cal',
   workers: 'users',
   projects: 'brief',
   cars: 'car',

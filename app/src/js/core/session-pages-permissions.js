@@ -10,6 +10,7 @@ try {
 } catch {}
 const F = {
   lr: '',
+  d183c: '',
   cq: '',
   cph: '',
   cwho: '',
@@ -48,6 +49,7 @@ const PAGES = [
   ['clock', 'Clock in / out', CO, ['admin', 'manager']],
   ['workers', 'Workers', [...CO, 'client'], [...CO, 'client']],
   ['projects', 'Projects & clients', CO, ['admin', 'manager']],
+  ['days183', '183-day clock', CO, CO],
   ['rates', 'Rates', CO, CO],
   ['cars', 'Cars', CO, CO],
   ['housing', 'Housing', CO, CO],
@@ -107,6 +109,7 @@ const ACTS = [
   ],
   ['tools.edit', 'Add, issue and return tools', CO, ['admin', 'manager']],
   ['workwear.edit', 'Hand out workwear and edit sizes', CO, ['admin', 'manager']],
+  ['days183.edit', 'Add days abroad and set the 183-day rules per country', CO, CO],
   ['diary.edit', 'Write the daily site diary', [...CO, 'client'], ['admin', 'manager']]
 ];
 const DEFP = Object.fromEntries([...PAGES, ...ACTS].map(x => [x[0], x[3]]));
