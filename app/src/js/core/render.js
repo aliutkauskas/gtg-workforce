@@ -7,6 +7,7 @@ let raf = 0;
 let lastPg = '';
 const schedule = () => {
   WSH = null;
+  RM = {};
   if (!raf)
     raf = requestAnimationFrame(() => {
       raf = 0;
@@ -15,6 +16,7 @@ const schedule = () => {
 };
 function render() {
   WSH = null;
+  RM = {};
   const app = $('#app');
   const ae = document.activeElement;
   const fid = ae && ae.id,

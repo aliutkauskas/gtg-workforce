@@ -143,13 +143,24 @@ function dRange(a, b, set, skip) {
   const end = (b || today).slice(0, 10);
   for (let i = 0; d <= end && i < 1200; i++, d = addDays(d, 1)) if (!skip || !skip.has(d)) set.add(d);
 }
+// Records grouped by worker, and each project's country, built once per drawing of the page: the dashboard and the
+// bell count every worker's days, and a filter over all hours per worker gets slow with a year of timesheets.
+const d183Idx = () =>
+  rmemo('d183idx', () => {
+    const g = a => {
+      const m = {};
+      a.forEach(x => (m[x.workerId] = m[x.workerId] || []).push(x));
+      return m;
+    };
+    const P = {};
+    D.projects.forEach(p => (P[p.id] = pCtry(p)));
+    return { h: g(D.hours), c: g(D.clocks), s: g(D.stays), f: g(D.flights), l: g(D.leave), P };
+  });
 // The days a worker was away on approved rotation or holiday (travel days themselves still count).
 function d183Away(wid) {
   const s = new Set();
-  D.leave
-    .filter(
-      l => l.workerId === wid && l.status === 'approved' && (l.type === 'rotation' || l.type === 'holiday') && l.from && l.to
-    )
+  (d183Idx().l[wid] || [])
+    .filter(l => l.status === 'approved' && (l.type === 'rotation' || l.type === 'holiday') && l.from && l.to)
     .forEach(l => {
       const a = addDays(l.from.slice(0, 10), 1),
         b = addDays(l.to.slice(0, 10), -1);
@@ -167,23 +178,20 @@ function d183Days(wid) {
     (src[c] = src[c] || {})[k] = 1;
   };
   const away = d183Away(wid);
-  D.hours
-    .filter(h => h.workerId === wid && h.status !== 'rejected' && h.date)
-    .forEach(h => add(pCtry(by('projects', h.projectId)), h.date, 'work'));
-  D.clocks.filter(c => c.workerId === wid && c.in).forEach(c => add(pCtry(by('projects', c.projectId)), c.in, 'work'));
+  const X = d183Idx();
+  (X.h[wid] || []).filter(h => h.status !== 'rejected' && h.date).forEach(h => add(X.P[h.projectId] || '', h.date, 'work'));
+  (X.c[wid] || []).filter(c => c.in).forEach(c => add(X.P[c.projectId] || '', c.in, 'work'));
   const span = (c, a, b, k, skip) => {
     if (!c || !a) return;
     const s = new Set();
     dRange(a, b, s, skip);
     s.forEach(d => add(c, d, k));
   };
-  D.stays
-    .filter(s => s.workerId === wid)
-    .forEach(s => span(houseCtry(by('houses', s.houseId)), s.checkIn, s.checkOut || today, 'housing', away));
+  (X.s[wid] || []).forEach(s => span(houseCtry(by('houses', s.houseId)), s.checkIn, s.checkOut || today, 'housing', away));
   ((by('workers', wid) || {}).presence || []).forEach(p => span(p.c, p.start, p.end || today, 'typed'));
   // Flights: from landing in a country to the next flight out of it. Only for countries the worker also worked, lived
   // or was typed in, so a stopover or a flight home doesn't start a clock. With no flight out yet, up to the last other day there.
-  const fl = D.flights.filter(f => f.workerId === wid && f.date).sort((a, b) => (a.date < b.date ? -1 : 1));
+  const fl = (X.f[wid] || []).filter(f => f.date).sort((a, b) => (a.date < b.date ? -1 : 1));
   fl.forEach((f, i) => {
     const c = txtCtry(f.to);
     if (!c || f.date > today || !by_[c]) return;
@@ -250,6 +258,9 @@ function d183Count(set, r) {
 const d183St = (x, r) => (x.peak >= r.limit ? 'over' : x.now >= r.warn ? 'warn' : 'ok');
 // One row per worker and country abroad (their home country left out).
 function d183Rows(onlyW) {
+  return onlyW ? d183Rows0(onlyW) : rmemo('d183rows', () => d183Rows0());
+}
+function d183Rows0(onlyW) {
   const out = [];
   D.workers
     .filter(w => (!onlyW || w.id === onlyW) && (onlyW || w.status !== 'inactive' || w.end >= addDays(today, -365)))
@@ -269,6 +280,9 @@ function d183Rows(onlyW) {
 }
 // Sites abroad: months since the first day anyone worked there (or the project start), against the country's limit.
 function d183Sites() {
+  return rmemo('d183sites', d183Sites0);
+}
+function d183Sites0() {
   return D.projects
     .filter(p => pCtry(p) && pCtry(p) !== HOME_C)
     .map(p => {
@@ -276,7 +290,7 @@ function d183Sites() {
         r = d183Rule(c);
       const ds = [
         ...D.hours.filter(h => h.projectId === p.id && h.status !== 'rejected').map(h => h.date),
-        ...D.clocks.filter(k => k.projectId === p.id).map(k => k.in.slice(0, 10))
+        ...D.clocks.filter(k => k.projectId === p.id && k.in).map(k => k.in.slice(0, 10))
       ]
         .filter(Boolean)
         .sort();

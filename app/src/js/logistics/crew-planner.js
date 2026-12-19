@@ -50,6 +50,8 @@ function plNeeds(p) {
   const w = by('workers', p.workerId),
     out = [];
   if (!w) return out;
+  // A stint that is over needs nothing booked any more.
+  if (p.to < today) return out;
   const mine = plOf(p.workerId).filter(x => x.id !== p.id);
   mine
     .filter(x => plOverlap(x.from, x.to, p.from, p.to))
@@ -133,8 +135,10 @@ function plNeeds(p) {
     );
   return out;
 }
+// The same needs for the board and the attention list, worked out once per drawing of the page.
+const plNeedsR = p => rmemo('pl:' + p.id, () => plNeeds(p));
 const plLevel = p => {
-  const n = plNeeds(p);
+  const n = plNeedsR(p);
   return n.some(x => x[0] === 'r') ? 'r' : n.some(x => x[0] === 'a') ? 'a' : 'g';
 };
 function plBoard(st, n) {
@@ -209,7 +213,7 @@ P.plan = () => {
       !D.leave.some(l => l.workerId === w.id && l.status === 'approved' && plOverlap(l.from, l.to, next, nextEnd))
   );
   const up = D.plans.filter(p => p.to >= today).sort((a, b) => (a.from < b.from ? -1 : 1));
-  const att = up.map(p => [p, plNeeds(p).filter(x => x[0] !== 'g')]).filter(x => x[1].length);
+  const att = up.map(p => [p, plNeedsR(p).filter(x => x[0] !== 'g')]).filter(x => x[1].length);
   const red = att.filter(([, n]) => n.some(x => x[0] === 'r')).length;
   const items = att
     .map(
@@ -219,7 +223,7 @@ P.plan = () => {
           .join('')}</div></div>`
     )
     .join('');
-  const pOpt = D.projects.filter(p => p.status !== 'done' && p.status !== 'closed');
+  const pOpt = D.projects.filter(p => p.status !== 'finished' || p.id === F.plP);
   return (
     head(
       'Crew planner',
@@ -284,14 +288,14 @@ function plView(p) {
       : '';
   };
   modal(
-    `<h2>${e(wname(p.workerId))} · ${e(pname(p.projectId))}</h2><p class="note" style="margin:4px 0 14px">${fd(p.from)} – ${fd(p.to)} · ${days(p.from, p.to) + 1} days on site${p.note ? ' · ' + e(p.note) : ''}</p><h3 class="fh">What this stint needs</h3><div class="list pln2">${n
-      .map(
-        ([lv, t, a, x]) =>
-          `<div><div class="t"><span class="pldot ${lv}"></span>${e(t)}</div>${lv === 'g' ? '' : btn(a, x)}</div>`
-      )
-      .join(
-        ''
-      )}</div><div class="foot" style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:18px">${m ? `<button data-a="plEdit" data-id="${e(p.id)}">${ic('edit')}Edit</button><button data-a="plNextStint" data-id="${e(p.id)}">Plan next stint</button>` : ''}<button data-a="close">Close</button></div>`,
+    `<h2>${e(wname(p.workerId))} · ${e(pname(p.projectId))}</h2><p class="note" style="margin:4px 0 14px">${fd(p.from)} – ${fd(p.to)} · ${days(p.from, p.to) + 1} days on site${p.note ? ' · ' + e(p.note) : ''}</p><h3 class="fh">What this stint needs</h3><div class="list pln2">${
+      n
+        .map(
+          ([lv, t, a, x]) =>
+            `<div><div class="t"><span class="pldot ${lv}"></span>${e(t)}</div>${lv === 'g' ? '' : btn(a, x)}</div>`
+        )
+        .join('') || `<div><div class="t note">${p.to < today ? 'This stint is over.' : 'Nothing to book.'}</div></div>`
+    }</div><div class="foot" style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:18px">${m ? `<button data-a="plEdit" data-id="${e(p.id)}">${ic('edit')}Edit</button><button data-a="plNextStint" data-id="${e(p.id)}">Plan next stint</button>` : ''}<button data-a="close">Close</button></div>`,
     1
   );
 }
@@ -365,6 +369,7 @@ Object.assign(A, {
   plCar: d => {
     const p = by('plans', d.id);
     const free = D.cars.filter(c => !c.workerId);
+    if (!D.cars.length) return toast('No cars yet: add one under Cars first');
     form(
       'Assign a car · ' + wname(p.workerId),
       [
@@ -382,6 +387,7 @@ Object.assign(A, {
       {},
       async o => {
         const c = by('cars', o.carId);
+        if (!c) return false;
         for (const x of D.cars.filter(x => x.workerId === p.workerId && x.id !== c.id)) await put('cars', { ...x, workerId: '' });
         put('cars', { ...c, workerId: p.workerId });
         toast(c.plate + ' assigned to ' + wname(p.workerId));

@@ -8,6 +8,20 @@
 // ---------- clock in / out ----------
 const feat = k => !!(by('settings', 'features') || {})[k];
 const openClock = wid => D.clocks.find(c => c.workerId === wid && !c.out);
+// An open shift is "forgot to clock out" once it began on an earlier day and over 18 hours ago. Clock-in times are the
+// phone's own local time, so an office in another time zone (Alan in Bangkok, crews in Finland) must not call a shift
+// that is still running yesterday's just because the office's date has already turned.
+// Clock times are read as Lithuanian/Finnish time, as the server does (gtg_clock.js), not as the office's own zone.
+const clkMs = t => {
+  try {
+    const n = new Date(),
+      v = n.toLocaleString('sv-SE', { timeZone: 'Europe/Vilnius' }).replace(' ', 'T').slice(0, 16);
+    return Date.parse(String(t).slice(0, 16) + ':00Z') - (Date.parse(v + ':00Z') - Math.floor(n.getTime() / 6e4) * 6e4);
+  } catch {
+    return new Date(t).getTime();
+  }
+};
+const clkStale = c => !c.out && (c.in || '').slice(0, 10) < today && Date.now() - clkMs(c.in) > 18 * 36e5;
 const hm = t => (t ? t.slice(11, 16) : '');
 const getPos = (age = 30000) =>
   new Promise(res => {
@@ -78,7 +92,7 @@ const nowAt = c => {
   if (cur) return { st: 'away', m: Math.max(+cur.m || 0, (c.seen && c.seen.st === 'off' && +c.seen.m) || 0), t: cur.t || '' };
   const s = c.seen,
     last = s && s.at ? Date.parse(s.at) : null;
-  const inAge = (Date.now() - new Date(c.in).getTime()) / 6e4;
+  const inAge = (Date.now() - clkMs(c.in)) / 6e4;
   if ((last && Date.now() - last > 36e5) || (!last && inAge > 60)) return { st: 'quiet', t: s && s.t ? s.t : c.in };
   return s && s.st === 'on' ? { st: 'on', t: s.t || '' } : { st: '' };
 };
@@ -302,7 +316,7 @@ function clockCard(w) {
 // Dashboard card: who is on site now (links to the Clock in / out page).
 function onSiteCard() {
   if (!feat('clock')) return '';
-  const L = D.clocks.filter(c => !c.out && c.in.slice(0, 10) === today);
+  const L = D.clocks.filter(c => !c.out && c.in && !clkStale(c));
   const done = D.clocks.filter(c => c.out && c.in.slice(0, 10) === today);
   return `<div class="card sec"><div class="ch"><h2>On site now</h2><span class="pill g">${L.length} clocked in</span>${navFor0().some(x => x[0] === 'clock') ? '<button class="sm" data-a="go" data-p="clock">Open</button>' : ''}</div><div class="list">${L.map(c => `<div><div class="li">${av(by('workers', c.workerId) || { id: c.workerId, first: '?', last: '' })}<div><div class="t">${e(wname(c.workerId))}</div><small>${e(pname(c.projectId))} · since ${hm(c.in)}</small></div></div>${nowPill(nowAt(c)) || wherePill(whereAt(c.inLoc, c.projectId))}</div>`).join('') || '<div class="note">Nobody clocked in yet today.</div>'}${done.length ? `<div class="note">${done.length} shift${done.length > 1 ? 's' : ''} finished today.</div>` : ''}</div></div>`;
 }
@@ -329,8 +343,8 @@ P.clock = () => {
   )}</select>`;
   if (tab === 'now') {
     const open = D.clocks.filter(c => !c.out && inP(c.projectId));
-    const now = open.filter(c => c.in.slice(0, 10) === today);
-    const stale = open.filter(c => c.in.slice(0, 10) < today);
+    const now = open.filter(c => !clkStale(c));
+    const stale = open.filter(clkStale);
     const fin = D.clocks.filter(c => c.out && c.in.slice(0, 10) === today && inP(c.projectId));
     const W = now.map(c => ({ c, x: whereAt(c.inLoc, c.projectId), n: nowAt(c) }));
     const off = W.filter(y => y.x.st === 'off' || y.x.st === 'none' || y.n.st === 'away' || y.n.st === 'quiet').length;
