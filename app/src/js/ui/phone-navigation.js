@@ -6,6 +6,7 @@
 const SHORT = {
   sodra: 'Sodra',
   leave: 'Time off',
+  plan: 'Planner',
   dash: 'Home',
   cdash: 'Home',
   wdash: 'Home',

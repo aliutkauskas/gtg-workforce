@@ -43,6 +43,7 @@ core/test-hooks.js
 logistics/flights-page.js
 people/pay-types-and-worker-form.js
 people/leave.js
+logistics/crew-planner.js
 documents/templates-and-requests.js
 documents/files-and-signing.js
 documents/page.js

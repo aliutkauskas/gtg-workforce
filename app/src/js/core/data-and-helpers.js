@@ -42,7 +42,8 @@ const COLS = [
   'issues',
   'jobs',
   'bills',
-  'payruns'
+  'payruns',
+  'plans'
 ];
 const D = {};
 COLS.forEach(c => (D[c] = []));
