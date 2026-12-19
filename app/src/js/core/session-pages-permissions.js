@@ -51,6 +51,7 @@ const PAGES = [
   ['cars', 'Cars', CO, CO],
   ['housing', 'Housing', CO, CO],
   ['flights', 'Flights', [...CO, 'worker'], [...CO, 'worker']],
+  ['plan', 'Crew planner', CO, ['admin', 'manager']],
   ['leave', 'Rotations & holidays', [...CO, 'worker'], [...CO, 'worker']],
   ['progress', 'Project progress', [...CO, 'client'], [...CO, 'client']],
   ['tools', 'Tools', CO, ['admin', 'manager']],
@@ -86,6 +87,7 @@ const ACTS = [
   ['flights.edit', 'Book and edit flights', CO, CO],
   ['leave.request', 'Request own rotations and holidays', ['worker'], ['worker']],
   ['leave.manage', 'Approve rotations and holidays', CO, ['admin', 'manager']],
+  ['plan.edit', 'Plan crews in the crew planner', CO, ['admin', 'manager']],
   ['docs.review', 'Approve and edit documents', CO, ['admin', 'manager']],
   ['docs.upload', 'Add own documents', ['worker'], ['worker']],
   ['docs.request', 'Request documents and manage templates', CO, ['admin', 'manager']],
@@ -156,7 +158,7 @@ const navFor0 = () =>
     .filter(([k]) => (k !== 'logins' && k !== 'email') || (!!window.GTG_SERVER && (k !== 'email' || S.role === 'superadmin')))
     .map(([k, l]) => [k, LBLR[k]?.[S.role] || l]);
 const NGRP = {
-  ops: ['Logistics', ['cars', 'housing', 'flights', 'leave', 'tools']],
+  ops: ['Logistics', ['plan', 'cars', 'housing', 'flights', 'leave', 'tools']],
   money: ['Money', ['quotes', 'budget', 'invoices', 'payslips', 'costs', 'bank', 'ledger', 'close']]
 };
 const gOf = k => Object.keys(NGRP).find(g => NGRP[g][1].includes(k));

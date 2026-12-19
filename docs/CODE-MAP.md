@@ -185,6 +185,7 @@ Cars, housing, flights.
 | File | What is in it |
 |---|---|
 | `cars-and-housing.js` | The Logistics page: cars and housing. |
+| `crew-planner.js` | Crew planner (Logistics): workers down the side, 12 weeks across, planned stints on site (`plans`: workerId, projectId, from, to, note) as bars per project, time off and flights beside them. `plNeeds` lists what a stint still needs (flight out and back, a bed every night, a car) and what is wrong (double booking, overlapping time off, documents that run out, project ending first). Office only: the server sends plans to no worker or client. |
 | `flights-page.js` | The Flights page. |
 
 ### `documents/`
