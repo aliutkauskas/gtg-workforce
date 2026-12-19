@@ -64,13 +64,9 @@ Object.assign(A, {
     if (!f || !tktOk(f)) return;
     const img = (f.ticketType || '').startsWith('image/');
     modal(
-      `<h2>E-ticket · ${e(f.from)} → ${e(f.to)}</h2><p class="note" style="margin:4px 0 12px">${fd(f.date)} · ${e(f.airline || '')} · booking ${e(f.ref || '')}${f.note ? ' · ' + e(f.note) : ''}</p>${img ? `<img class="prev" src="${e(f.ticketUrl)}" alt="E-ticket">` : `<p class="note">${e(f.ticketName || 'e-ticket')} is a PDF. Download it to open it.</p>`}<div class="foot"><button data-a="close">Close</button><button class="pri" data-a="dlTicket" data-id="${e(f.id)}" id="dl-go" hidden>${ic('up')}Download</button></div>`,
+      `<h2>E-ticket · ${e(f.from)} → ${e(f.to)}</h2><p class="note" style="margin:4px 0 12px">${fd(f.date)} · ${e(f.airline || '')} · booking ${e(f.ref || '')}${f.note ? ' · ' + e(f.note) : ''}</p>${filePrev(f.ticketUrl, f.ticketName || 'e-ticket_' + (f.ref || f.id), img ? 'image/' : f.ticketType, 'E-ticket')}<div class="foot"><button data-a="close">Close</button></div>`,
       1
     );
-    getDl().then(x => {
-      const b = $('#dl-go');
-      if (x && b) b.hidden = false;
-    });
   },
   dlTicket: async d => {
     const f = by('flights', d.id);
