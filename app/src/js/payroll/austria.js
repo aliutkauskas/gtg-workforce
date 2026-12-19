@@ -50,12 +50,10 @@ function atRow(w, p, m) {
   const buak = p.buak && kv ? r2((days * kv.h * 1.2 * kv.k.buakF) / 5) : 0;
   return { w, H, hrs, days, kv, ph, short, buak, st: !kv ? 'nokv' : ph + 0.005 < kv.hSz ? 'short' : 'ok' };
 }
-const atWorkers = (p, m) =>
-  D.workers.filter(
-    w =>
-      (w.projectId === p.id && w.status !== 'inactive') ||
-      D.hours.some(h => h.workerId === w.id && h.projectId === p.id && String(h.date).startsWith(m))
-  );
+const atWorkers = (p, m) => {
+  const hw = new Set(D.hours.filter(h => h.projectId === p.id && String(h.date).startsWith(m)).map(h => h.workerId));
+  return D.workers.filter(w => (w.projectId === p.id && w.status !== 'inactive') || hw.has(w.id));
+};
 function atModal(pid) {
   const p = by('projects', pid);
   if (!p) return;

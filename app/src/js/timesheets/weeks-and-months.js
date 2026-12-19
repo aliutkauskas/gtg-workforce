@@ -86,8 +86,12 @@ const mstrip = g => {
 };
 function weekGroups(src) {
   const g = {};
+  // Week or month per worker, looked up once per worker instead of once per day.
+  const mon = {};
   src.forEach(h => {
-    const k = h.workerId + '|' + perOf(h.workerId, h.date);
+    const wid = h.workerId;
+    if (!(wid in mon)) mon[wid] = dayOnly(by('workers', wid));
+    const k = wid + '|' + (mon[wid] ? h.date.slice(0, 7) : wkStart(h.date));
     (g[k] = g[k] || []).push(h);
   });
   return Object.entries(g).map(([k, es]) => {
@@ -115,4 +119,5 @@ const scopedHours = () =>
     : S.role === 'worker'
       ? D.hours.filter(h => h.workerId === S.id)
       : D.hours;
-const pendWeeks = () => weekGroups(scopedHours()).filter(g => g.st === 'pending');
+// Counted for the menu badge on every drawing of the page, so worked out once per drawing.
+const pendWeeks = () => rmemo('pendWeeks', () => weekGroups(scopedHours()).filter(g => g.st === 'pending'));
