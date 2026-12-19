@@ -69,6 +69,7 @@ ui/phone-navigation.js
 ui/phone-app.js
 core/saving.js
 ui/modal-and-forms.js
+ui/file-viewer.js
 ui/record-forms.js
 money/invoices-calculation-and-document.js
 money/invoices-email.js

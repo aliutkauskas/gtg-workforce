@@ -132,7 +132,7 @@ P.bank = () => {
         : '<span class="pill a">To review</span>';
   const rows = sh.map(
     x =>
-      `<tr><td>${fd(x.date)}${x.src === 'cash' ? '<small>Cash</small>' : ''}</td><td><b>${e(x.name || '—')}</b><small>${e((x.text || '').slice(0, 90))}</small></td><td class="num"><b class="${x.amount > 0 ? 'pos' : ''}">${x.amount > 0 ? '+' : '−'}${eur(Math.abs(x.amount))}</b></td><td>${what(x)}</td><td><div class="acts">${ed ? (x.mid || x.status === 'done' ? `<button class="sm" data-a="bkUndo" data-id="${e(x.id)}">Undo</button>` : `<button class="sm pri" data-a="bkCat" data-id="${e(x.id)}">Categorise</button><button class="sm" data-a="bkLink" data-id="${e(x.id)}">Match</button>`) : ''}${x.receiptUrl ? `<a class="btn sm" href="${e(x.receiptUrl)}" target="_blank" rel="noopener">${ic('file')}Receipt</a>` : ''}</div></td></tr>`
+      `<tr><td>${fd(x.date)}${x.src === 'cash' ? '<small>Cash</small>' : ''}</td><td><b>${e(x.name || '—')}</b><small>${e((x.text || '').slice(0, 90))}</small></td><td class="num"><b class="${x.amount > 0 ? 'pos' : ''}">${x.amount > 0 ? '+' : '−'}${eur(Math.abs(x.amount))}</b></td><td>${what(x)}</td><td><div class="acts">${ed ? (x.mid || x.status === 'done' ? `<button class="sm" data-a="bkUndo" data-id="${e(x.id)}">Undo</button>` : `<button class="sm pri" data-a="bkCat" data-id="${e(x.id)}">Categorise</button><button class="sm" data-a="bkLink" data-id="${e(x.id)}">Match</button>`) : ''}${x.receiptUrl ? fileBtn(x.receiptUrl, x.receiptName || 'receipt', '', 'Receipt') : ''}</div></td></tr>`
   );
   return (
     head(
