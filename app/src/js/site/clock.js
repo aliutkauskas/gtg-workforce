@@ -9,7 +9,7 @@
 const feat = k => !!(by('settings', 'features') || {})[k];
 const openClock = wid => D.clocks.find(c => c.workerId === wid && !c.out);
 const hm = t => (t ? t.slice(11, 16) : '');
-const getPos = () =>
+const getPos = (age = 30000) =>
   new Promise(res => {
     if (!navigator.geolocation) return res(null);
     let done = false;
@@ -24,7 +24,7 @@ const getPos = () =>
       navigator.geolocation.getCurrentPosition(
         p => fin({ lat: +p.coords.latitude.toFixed(5), lng: +p.coords.longitude.toFixed(5), acc: Math.round(p.coords.accuracy) }),
         () => fin(null),
-        { timeout: 8500, maximumAge: 30000, enableHighAccuracy: true }
+        { timeout: 8500, maximumAge: age, enableHighAccuracy: true }
       );
     } catch {
       fin(null);
@@ -66,6 +66,51 @@ const wherePill = x =>
       : x.st === 'none'
         ? '<span class="pill a">No location</span>'
         : '';
+
+// Location checks during the shift (Alan, 19 Dec): where the worker is now, from the last check the phone sent.
+// Returns { st: 'away' | 'on' | 'quiet' | '', m, t, from }: away = outside the site area since t; quiet = no check for 2 hours.
+const nowAt = c => {
+  const p = by('projects', c.projectId);
+  if (c.out || !pinOf(p)) return { st: '' };
+  const A = c.aways || [],
+    cur = A.length && !A[A.length - 1].to ? A[A.length - 1] : null;
+  if (cur) return { st: 'away', m: Math.max(+cur.m || 0, (c.seen && c.seen.st === 'off' && +c.seen.m) || 0), t: cur.t || '' };
+  const s = c.seen,
+    last = s && s.at ? Date.parse(s.at) : null;
+  const inAge = (Date.now() - new Date(c.in).getTime()) / 6e4;
+  if ((last && Date.now() - last > 2 * 36e5) || (!last && inAge > 120)) return { st: 'quiet', t: s && s.t ? s.t : c.in };
+  return s && s.st === 'on' ? { st: 'on', t: s.t || '' } : { st: '' };
+};
+const kmTxt = m => (m >= 1000 ? num(Math.round(m / 100) / 10) + ' km' : m + ' m');
+const nowPill = y =>
+  y.st === 'away'
+    ? `<span class="pill r">Left site at ${hm(y.t) || '?'} · ${kmTxt(y.m)} away</span>`
+    : y.st === 'quiet'
+      ? `<span class="pill a">Not checked since ${hm(y.t)}</span>`
+      : y.st === 'on'
+        ? `<span class="pill g">On site · checked ${hm(y.t)}</span>`
+        : '';
+// The worker's phone sends where it is every few minutes while the app is open and a shift is open, and each time the
+// app is opened again. Phones stop this when the app is closed; the server then asks the worker to open it (gtg_push.js).
+let clkPingAt = 0;
+async function clkPing(force) {
+  if (!window.GTG_SERVER || typeof S === 'undefined' || !S || S.role !== 'worker' || document.visibilityState === 'hidden')
+    return;
+  if (!D || !D.clocks || !feat('clock')) return;
+  const c = openClock(S.id);
+  if (!c || !pinOf(by('projects', c.projectId))) return;
+  if (!force && Date.now() - clkPingAt < 4 * 6e4) return;
+  clkPingAt = Date.now();
+  const loc = await getPos(0);
+  try {
+    await GTG_SERVER.api('/api/gtg/clock/ping', { method: 'POST', json: { ...(loc || {}), t: nowIso() } });
+  } catch {}
+}
+setInterval(() => clkPing(), 5 * 6e4);
+setTimeout(() => clkPing(1), 8000);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') clkPing(1);
+});
 
 // A small street map drawn from OpenStreetMap tiles, with the site area and pins on it.
 const MPX = 256;
@@ -157,7 +202,8 @@ function clkDays(wid, s) {
           )
         : '',
       pid: (C[0] || {}).projectId || '',
-      off: C.some(c => ['off', 'none'].includes(whereAt(c.inLoc, c.projectId).st))
+      off: C.some(c => ['off', 'none'].includes(whereAt(c.inLoc, c.projectId).st)),
+      left: C.some(c => (c.aways || []).length)
     };
   }).filter(x => x.C.length);
 }
@@ -250,14 +296,14 @@ function clockCard(w) {
         )
         .join('')
     : '';
-  return `<div class="card clockc ${c ? 'on' : ''}"><div style="flex:1;min-width:0"><h2>${c ? 'You are clocked in' : 'Clock in when you arrive on site'}</h2><p class="note" style="margin:4px 0 0">${c ? `Since ${hm(c.in)} at ${e(pname(c.projectId))}${c.inLoc ? ' · location saved' : ''}` : last ? `Last shift ${fd(last.in.slice(0, 10))}, ${hm(last.in)}–${hm(last.out)}` : pinOf(p) ? 'Clock in on site: your phone checks you are at ' + e(p.name) + '.' : 'Your clocked days go to the office as one weekly timesheet.'}</p>${wk}${send ? `<div class="acts" style="margin-top:8px">${send}</div><p class="note" style="margin:6px 0 0;font-size:12px">A week you don't send is sent for you on Monday morning.</p>` : ''}</div><button class="pri big" data-a="${c ? 'clockOut' : 'clockIn'}">${ic('clock')}${c ? 'Clock out' : 'Clock in'}</button></div>`;
+  return `<div class="card clockc ${c ? 'on' : ''}"><div style="flex:1;min-width:0"><h2>${c ? 'You are clocked in' : 'Clock in when you arrive on site'}</h2><p class="note" style="margin:4px 0 0">${c ? `Since ${hm(c.in)} at ${e(pname(c.projectId))}${c.inLoc ? ' · location saved' : ''}${pinOf(by('projects', c.projectId)) ? '</p><p class="note" style="margin:4px 0 0;font-size:12px">Keep this app open on site: it checks you are on site every few minutes. Clock out on site before you leave.' : ''}` : last ? `Last shift ${fd(last.in.slice(0, 10))}, ${hm(last.in)}–${hm(last.out)}` : pinOf(p) ? 'Clock in on site: your phone checks you are at ' + e(p.name) + '.' : 'Your clocked days go to the office as one weekly timesheet.'}</p>${wk}${send ? `<div class="acts" style="margin-top:8px">${send}</div><p class="note" style="margin:6px 0 0;font-size:12px">A week you don't send is sent for you on Monday morning.</p>` : ''}</div><button class="pri big" data-a="${c ? 'clockOut' : 'clockIn'}">${ic('clock')}${c ? 'Clock out' : 'Clock in'}</button></div>`;
 }
 // Dashboard card: who is on site now (links to the Clock in / out page).
 function onSiteCard() {
   if (!feat('clock')) return '';
   const L = D.clocks.filter(c => !c.out && c.in.slice(0, 10) === today);
   const done = D.clocks.filter(c => c.out && c.in.slice(0, 10) === today);
-  return `<div class="card sec"><div class="ch"><h2>On site now</h2><span class="pill g">${L.length} clocked in</span>${navFor0().some(x => x[0] === 'clock') ? '<button class="sm" data-a="go" data-p="clock">Open</button>' : ''}</div><div class="list">${L.map(c => `<div><div class="li">${av(by('workers', c.workerId) || { id: c.workerId, first: '?', last: '' })}<div><div class="t">${e(wname(c.workerId))}</div><small>${e(pname(c.projectId))} · since ${hm(c.in)}</small></div></div>${wherePill(whereAt(c.inLoc, c.projectId))}</div>`).join('') || '<div class="note">Nobody clocked in yet today.</div>'}${done.length ? `<div class="note">${done.length} shift${done.length > 1 ? 's' : ''} finished today.</div>` : ''}</div></div>`;
+  return `<div class="card sec"><div class="ch"><h2>On site now</h2><span class="pill g">${L.length} clocked in</span>${navFor0().some(x => x[0] === 'clock') ? '<button class="sm" data-a="go" data-p="clock">Open</button>' : ''}</div><div class="list">${L.map(c => `<div><div class="li">${av(by('workers', c.workerId) || { id: c.workerId, first: '?', last: '' })}<div><div class="t">${e(wname(c.workerId))}</div><small>${e(pname(c.projectId))} · since ${hm(c.in)}</small></div></div>${nowPill(nowAt(c)) || wherePill(whereAt(c.inLoc, c.projectId))}</div>`).join('') || '<div class="note">Nobody clocked in yet today.</div>'}${done.length ? `<div class="note">${done.length} shift${done.length > 1 ? 's' : ''} finished today.</div>` : ''}</div></div>`;
 }
 
 // ---------- the Clock in / out page (office) ----------
@@ -285,8 +331,9 @@ P.clock = () => {
     const now = open.filter(c => c.in.slice(0, 10) === today);
     const stale = open.filter(c => c.in.slice(0, 10) < today);
     const fin = D.clocks.filter(c => c.out && c.in.slice(0, 10) === today && inP(c.projectId));
-    const W = now.map(c => ({ c, x: whereAt(c.inLoc, c.projectId) }));
-    const off = W.filter(y => y.x.st === 'off' || y.x.st === 'none').length;
+    const W = now.map(c => ({ c, x: whereAt(c.inLoc, c.projectId), n: nowAt(c) }));
+    const off = W.filter(y => y.x.st === 'off' || y.x.st === 'none' || y.n.st === 'away' || y.n.st === 'quiet').length;
+    const gone = W.filter(y => y.n.st === 'away' || y.n.st === 'quiet');
     const P2 = D.projects.filter(p => inP(p.id) && (p.status !== 'finished' || now.some(c => c.projectId === p.id)));
     const cards = P2.filter(p => pinOf(p) || now.some(c => c.projectId === p.id))
       .map(p => {
@@ -298,17 +345,18 @@ P.clock = () => {
               r: radOf(p),
               h: 220,
               dots: here
-                .filter(y => y.c.inLoc && y.c.inLoc.lat !== undefined)
-                .map(y => ({
-                  lat: +y.c.inLoc.lat,
-                  lng: +y.c.inLoc.lng,
+                .map(y => ({ y, l: y.c.seen && y.c.seen.lat !== undefined ? y.c.seen : y.c.inLoc }))
+                .filter(o => o.l && o.l.lat !== undefined)
+                .map(({ y, l }) => ({
+                  lat: +l.lat,
+                  lng: +l.lng,
                   l: ini(by('workers', y.c.workerId)),
                   t: wname(y.c.workerId) + ' · ' + hm(y.c.in),
-                  cls: y.x.st
+                  cls: y.n.st === 'away' ? 'off' : y.x.st
                 }))
             })
           : `<div class="banner" style="margin:10px 0">No site pin yet, so clock-ins here are not checked against the site.${perm('projects.edit') ? ` <button class="sm" data-a="siteMap" data-id="${e(p.id)}">Set site on the map</button>` : ''}</div>`;
-        return `<div class="card"><div class="ch"><div><h2>${e(p.name)}</h2><p class="note" style="margin:4px 0 0">${e(p.site || cname(p.clientId))}${pin ? ' · allowed area ' + radOf(p) + ' m' : ''}</p></div><span class="pill ${here.length ? 'g' : ''}">${here.length} on site</span></div>${map}<div class="list" style="margin-top:8px">${here.map(y => `<div><div class="li">${av(by('workers', y.c.workerId) || { id: y.c.workerId, first: '?', last: '' })}<div><div class="t">${e(wname(y.c.workerId))}</div><small>In at ${hm(y.c.in)}${y.c.forced ? ' · clocked in by the office' : ''}</small></div></div><div class="acts">${wherePill(y.x)}${perm('hours.edit') ? `<button class="sm" data-a="clkFix" data-id="${e(y.c.id)}">Clock out</button>` : ''}</div></div>`).join('') || '<div class="note">Nobody clocked in here right now.</div>'}</div>${pin && perm('projects.edit') ? `<div class="acts" style="margin-top:8px"><button class="sm" data-a="siteMap" data-id="${e(p.id)}">Move site pin</button></div>` : ''}</div>`;
+        return `<div class="card"><div class="ch"><div><h2>${e(p.name)}</h2><p class="note" style="margin:4px 0 0">${e(p.site || cname(p.clientId))}${pin ? ' · allowed area ' + radOf(p) + ' m' : ''}</p></div><span class="pill ${here.length ? 'g' : ''}">${here.length} on site</span></div>${map}<div class="list" style="margin-top:8px">${here.map(y => `<div><div class="li">${av(by('workers', y.c.workerId) || { id: y.c.workerId, first: '?', last: '' })}<div><div class="t">${e(wname(y.c.workerId))}</div><small>In at ${hm(y.c.in)}${y.c.forced ? ' · clocked in by the office' : ''}</small></div></div><div class="acts">${nowPill(y.n) || wherePill(y.x)}${perm('hours.edit') ? `<button class="sm" data-a="clkFix" data-id="${e(y.c.id)}">Clock out</button>` : ''}</div></div>`).join('') || '<div class="note">Nobody clocked in here right now.</div>'}</div>${pin && perm('projects.edit') ? `<div class="acts" style="margin-top:8px"><button class="sm" data-a="siteMap" data-id="${e(p.id)}">Move site pin</button></div>` : ''}</div>`;
       })
       .join('');
     return (
@@ -318,7 +366,10 @@ P.clock = () => {
       ) +
       tabs +
       `<div class="bar" style="margin:12px 0">${projSel}</div>` +
-      `<div class="grid k4 sec">${kpi('Clocked in now', now.length, 'today', 0, 'clock')}${kpi('Inside the site area', W.filter(y => y.x.st === 'on').length, 'checked against the site pin', 0, 'check')}${kpi('Away from site or no location', off, 'at clock-in', off, 'users')}${kpi('Forgot to clock out', stale.length, 'shifts from earlier days', stale.length, 'clock')}</div>` +
+      `<div class="grid k4 sec">${kpi('Clocked in now', now.length, 'today', 0, 'clock')}${kpi('Inside the site area', W.filter(y => y.n.st === 'on' || (!y.n.st && y.x.st === 'on')).length, 'checked against the site pin', 0, 'check')}${kpi('Away from site or no location', off, 'now or at clock-in', off, 'users')}${kpi('Forgot to clock out', stale.length, 'shifts from earlier days', stale.length, 'clock')}</div>` +
+      (gone.length
+        ? `<div class="card sec"><div class="ch"><h2>Left site while clocked in</h2><span class="pill r">${gone.length}</span></div><p class="note" style="margin:0 0 8px">The phone checks where they are while the app is open. Clocking out works only on site, so someone who left stays clocked in until they come back or you close the shift.</p><div class="list">${gone.map(y => `<div><div class="li">${av(by('workers', y.c.workerId) || { id: y.c.workerId, first: '?', last: '' })}<div><div class="t">${e(wname(y.c.workerId))}</div><small>${e(pname(y.c.projectId))} · in at ${hm(y.c.in)}${y.n.st === 'quiet' ? ' · app closed or location off' : ''}</small></div></div><div class="acts">${nowPill(y.n)}${perm('hours.edit') ? `<button class="sm" data-a="clkFix" data-id="${e(y.c.id)}">${y.n.st === 'away' ? 'End shift when they left' : 'Clock out'}</button>` : ''}</div></div>`).join('')}</div></div>`
+        : '') +
       (stale.length
         ? `<div class="card sec"><div class="ch"><h2>Forgot to clock out</h2><span class="pill r">${stale.length}</span></div><p class="note" style="margin:0 0 8px">These shifts were never closed. Set the time they left so the week can go on the timesheet.</p><div class="list">${stale.map(c => `<div><div class="li">${av(by('workers', c.workerId) || { id: c.workerId, first: '?', last: '' })}<div><div class="t">${e(wname(c.workerId))}</div><small>${e(pname(c.projectId))} · in ${fd(c.in.slice(0, 10))} at ${hm(c.in)}</small></div></div>${perm('hours.edit') ? `<button class="sm" data-a="clkFix" data-id="${e(c.id)}">Set clock-out time</button>` : ''}</div>`).join('')}</div></div>`
         : '') +
@@ -359,7 +410,7 @@ P.clock = () => {
             ).toFixed(2)
           )
         : num(sum(r.X, x => x.hrs)) + ' h'
-    }</b><small>${pl(r.X.length, 'day', 'days')} on site</small></td><td><span class="pill ${CWS[st][0]}">${CWS[st][1]}</span>${r.X.some(x => x.off) ? '<small>Clocked in away from site</small>' : ''}</td><td><div class="acts">${ed && un ? `<button class="sm ok" data-a="clkSend" data-w="${e(r.w.id)}" data-s="${s}">Make timesheet</button>` : ''}<button class="sm" data-a="clkShifts" data-w="${e(r.w.id)}" data-s="${s}">Shifts</button></div></td></tr>`;
+    }</b><small>${pl(r.X.length, 'day', 'days')} on site</small></td><td><span class="pill ${CWS[st][0]}">${CWS[st][1]}</span>${r.X.some(x => x.off) ? '<small>Clocked in away from site</small>' : ''}${r.X.some(x => x.left) ? '<small>Left site during a shift</small>' : ''}</td><td><div class="acts">${ed && un ? `<button class="sm ok" data-a="clkSend" data-w="${e(r.w.id)}" data-s="${s}">Make timesheet</button>` : ''}<button class="sm" data-a="clkShifts" data-w="${e(r.w.id)}" data-s="${s}">Shifts</button></div></td></tr>`;
   });
   if (R.length)
     rows.push(
@@ -438,7 +489,19 @@ Object.assign(A, {
   clockOut: async () => {
     const c = openClock(S.id);
     if (!c) return;
-    const loc = await getPos();
+    const p = by('projects', c.projectId);
+    if (pinOf(p)) toast('Checking you are on site…');
+    const loc = await getPos(0);
+    const wx = whereAt(loc, c.projectId);
+    if (wx.st === 'none' || wx.st === 'off') {
+      // Clock out only on site (Alan, 19 Dec). The office is told; it can close the shift.
+      if (window.GTG_SERVER)
+        GTG_SERVER.api('/api/gtg/clock/ping', { method: 'POST', json: { ...(loc || {}), t: nowIso(), out: 1 } }).catch(() => {});
+      modal(
+        `<h2>${wx.st === 'none' ? 'Turn on location to clock out' : 'Clock out on site'}</h2><p class="note">${wx.st === 'none' ? `${e(p.name)} checks that you are on site when you clock out. Allow location for this app in your phone settings, then try again.` : `You are about ${kmTxt(wx.m)} from ${e(p.name)}. Clock out on site. If you have already left, ask the office to close your shift.`}</p><div class="foot" style="display:flex;justify-content:flex-end;margin-top:14px"><button class="pri" data-a="close">OK</button></div>`
+      );
+      return;
+    }
     const out = nowIso();
     const ok = await put('clocks', { ...c, out, outLoc: loc });
     if (!ok) return;
@@ -478,7 +541,7 @@ Object.assign(A, {
           x.C.map(c => {
             const a = whereAt(c.inLoc, c.projectId),
               b = c.out ? whereAt(c.outLoc, c.projectId) : { st: '' };
-            return `<tr><td><b>${fd(x.day)}</b></td><td>${e(pname(c.projectId))}</td><td>${hm(c.in)}${wherePill(a)}</td><td>${c.out ? hm(c.out) + (c.out.slice(0, 10) !== x.day ? ' (' + fd(c.out.slice(0, 10)) + ')' : '') : '<span class="pill a">Still in</span>'}${wherePill(b)}${c.fixedBy ? `<small>Set by ${e(c.fixedBy)}</small>` : ''}</td><td class="num">${c.out ? num(Math.round((shiftMins(c) / 60) * 4) / 4) + ' h' : ''}</td><td>${ed ? `<button class="sm" data-a="clkFix" data-id="${e(c.id)}">Edit</button>` : ''}</td></tr>`;
+            return `<tr><td><b>${fd(x.day)}</b></td><td>${e(pname(c.projectId))}</td><td>${hm(c.in)}${wherePill(a)}</td><td>${c.out ? hm(c.out) + (c.out.slice(0, 10) !== x.day ? ' (' + fd(c.out.slice(0, 10)) + ')' : '') : '<span class="pill a">Still in</span>'}${wherePill(b)}${c.fixedBy ? `<small>Set by ${e(c.fixedBy)}</small>` : ''}${(c.aways || []).map(a => `<small style="color:var(--r)">Away ${hm(a.t) || '?'}–${a.to ? hm(a.tt) || '?' : '…'} · ${kmTxt(+a.m || 0)}</small>`).join('')}</td><td class="num">${c.out ? num(Math.round((shiftMins(c) / 60) * 4) / 4) + ' h' : ''}</td><td>${ed ? `<button class="sm" data-a="clkFix" data-id="${e(c.id)}">Edit</button>` : ''}</td></tr>`;
           })
       ).join(
         ''
@@ -505,7 +568,16 @@ Object.assign(A, {
           ]
         }
       ],
-      { tin: hm(c.in), tout: hm(c.out) || '', next: c.out && c.out.slice(0, 10) !== day ? '1' : '' },
+      (() => {
+        const A = c.aways || [],
+          cur = !c.out && A.length && !A[A.length - 1].to ? A[A.length - 1] : null;
+        const lt = cur && cur.t ? cur.t : '';
+        return {
+          tin: hm(c.in),
+          tout: hm(c.out) || hm(lt),
+          next: (c.out && c.out.slice(0, 10) !== day) || (lt && lt.slice(0, 10) !== day) ? '1' : ''
+        };
+      })(),
       async o => {
         const ok = t => /^([01]?\d|2[0-3]):[0-5]\d$/.test(t);
         if (!ok(o.tin) || !ok(o.tout)) return toast('Times must be like 07:30', 'bad');

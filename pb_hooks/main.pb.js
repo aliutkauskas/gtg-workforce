@@ -58,7 +58,13 @@ routerAdd("PUT", "/api/gtg/doc/{col}/{key}", (e) => {
   const nw = Object.assign({}, body, { id: key });
   const u = L.me(e.auth), ex = L.getDoc(col, key);
   const old = ex ? Object.assign(ex.data, { id: key }) : null;
+  if (col === "clocks") { const C = require(`${__hooks}/gtg_clock.js`); C.SRV.forEach((k) => { if (old && old[k] !== undefined) nw[k] = old[k]; else delete nw[k] }) } // location checks: server only
   if (!L.canWrite(u, col, old, nw)) throw new ForbiddenError("You can't change this.");
+  if (col === "clocks" && old && !old.out && nw.out && u.role === "worker") { // clock out only on site (Alan, 19 Dec)
+    const C = require(`${__hooks}/gtg_clock.js`), p = L.getDoc("projects", old.projectId);
+    const why = C.clockOutRefusal(p && p.data, nw.outLoc);
+    if (why) { try { C.note(key, C.cleanLoc(nw.outLoc), nw.out, "out") } catch (_) { } throw new BadRequestError(why) }
+  }
   if (u.role === "manager") L.hrMerge(col, old, nw); // HR never saw client finances, so keep them as they were
   // A paid payslip stays paid for our own manager, so "unmark, then delete" is not a way around the delete rule below.
   if (col === "payslips" && u.role === "manager" && old && old.status === "paid" && nw.status !== "paid") throw new ForbiddenError("This payslip is marked as paid. Only the owner, an admin or the accountant can change that.");
@@ -463,6 +469,12 @@ routerAdd("GET", "/api/gtg/geocode", (e) => {
   const L = require(`${__hooks}/gtg_lib.js`), u = L.me(e.auth);
   if (!u || L.STAFF.indexOf(u.role) < 0 || u.readOnly) throw new ForbiddenError("Only the office can do that");
   return e.json(200, require(`${__hooks}/gtg_clock.js`).geocode(e.request.url.query().get("q")) || {});
+}, $apis.requireAuth("users"));
+
+// A worker's phone reports where it is while clocked in (only while the app is open; phones don't allow more).
+routerAdd("POST", "/api/gtg/clock/ping", (e) => {
+  const L = require(`${__hooks}/gtg_lib.js`);
+  return e.json(200, require(`${__hooks}/gtg_clock.js`).ping(L.me(e.auth), e.requestInfo().body || {}));
 }, $apis.requireAuth("users"));
 
 cronAdd("gtg_push", "*/15 * * * *", () => { try { require(`${__hooks}/gtg_push.js`).tick() } catch (x) { console.log("phone reminders failed", x) } });
