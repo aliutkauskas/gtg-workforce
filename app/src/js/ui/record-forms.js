@@ -181,12 +181,7 @@ const FORMS = {
       k: 'country',
       t: 'select',
       l: 'Country of the site',
-      o: [
-        ['LT', 'Lithuania'],
-        ['FI', 'Finland'],
-        ['AT', 'Austria'],
-        ['other', 'Other']
-      ],
+      o: [...SITE_CTRY.map(c => [c, ctryName(c)]), ['other', 'Other']],
       blank: 'Lithuania'
     },
     { k: 'mainContractor', l: 'Main contractor (Finland: receives the worker list; Austria: client named on the ZKO3 notice)' },
@@ -243,6 +238,13 @@ const FORMS = {
   house: () => [
     { k: 'name', l: 'Name', req: 1 },
     { k: 'address', l: 'Address', req: 1, full: 1 },
+    {
+      k: 'country',
+      t: 'select',
+      l: 'Country (counts towards the 183-day clock)',
+      o: SITE_CTRY.map(c => [c, ctryName(c)]),
+      blank: 'Read it from the address'
+    },
     { k: 'beds', t: 'number', l: 'Beds', req: 1 },
     { k: 'rent', t: 'number', l: 'Monthly rent €' },
     { k: 'landlord', l: 'Landlord', full: 1 }

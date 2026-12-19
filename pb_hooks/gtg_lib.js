@@ -324,7 +324,7 @@ function validate(u, col, d) {
 }
 
 // Personal data fields on a worker: changes to these are written to the access log (field names only, never the values).
-const PERSONAL = ["first", "last", "dob", "nat", "personalCode", "phone", "email", "passportNo", "passportExpiry", "permitType", "permitNo", "permitExpiry", "fiTaxNo", "fiHetu", "atSv", "valttiNo", "valttiExpiry", "sodraNo", "a1No", "a1Expiry", "homeAddress", "ltAddress", "emergencyName", "emergencyPhone", "iban", "bank", "bic", "ivNo", "vatNo", "foreignTaxNo", "resCountry", "npd", "licence", "sizes", "notes", "photoUrl"];
+const PERSONAL = ["first", "last", "dob", "nat", "personalCode", "phone", "email", "passportNo", "passportExpiry", "permitType", "permitNo", "permitExpiry", "fiTaxNo", "fiHetu", "atSv", "valttiNo", "valttiExpiry", "sodraNo", "a1No", "a1Expiry", "homeAddress", "ltAddress", "emergencyName", "emergencyPhone", "iban", "bank", "bic", "ivNo", "vatNo", "foreignTaxNo", "resCountry", "presence", "npd", "licence", "sizes", "notes", "photoUrl"];
 const AUDIT_ACTS = ["view", "edit", "export", "download", "ack", "request", "erase", "change", "add", "delete", "mydata"];
 function audit(u, act, workerId, what) {
   if (AUDIT_ACTS.indexOf(act) < 0) return;
