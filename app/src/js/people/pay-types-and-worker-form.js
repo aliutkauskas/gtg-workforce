@@ -31,15 +31,15 @@ function payToggle() {
 // Alan, 21 Dec: pick Employee, Posted worker (A1) or Self-employed first; a self-employed worker sees no payroll tax
 // fields, and the country they work in opens only the fields that country needs.
 const TAXL = {
-  a1: 'Posted with an A1: taxed in Lithuania + daily allowance',
+  a1: 'Posted with an A1 certificate, plus a daily allowance',
   fin: 'Finnish taxes (Finnish tax card)',
-  lt: 'Lithuanian employee: monthly salary, paid by days worked',
+  lt: 'Employee: monthly salary, paid by days worked',
   sub: 'Self-employed or subcontractor: invoices GTG'
 };
-// The tax profile each type has: posted workers carry an A1; employees are on Lithuanian or Finnish payroll.
+// The tax profile each type has: posted workers carry an A1; employees are on the company's own or Finnish payroll.
 const wkTax = (ty, c) => (ty === 'sub' ? ['sub'] : ty === 'posted' ? ['a1'] : c === 'FI' ? ['fin'] : ['lt']);
-// The countries each type can pick: our payroll runs only in Lithuania and Finland; posting is to another country.
-const wkCtry = ty => (ty === 'emp' ? ['LT', 'FI'] : ty === 'posted' ? SITE_CTRY.filter(c => c !== 'LT') : SITE_CTRY);
+// The countries each type can pick: payroll runs in the company's own country (HOME_C) and Finland; posting is abroad.
+const wkCtry = ty => (ty === 'emp' ? [HOME_C, 'FI'] : ty === 'posted' ? SITE_CTRY.filter(c => c !== HOME_C) : SITE_CTRY);
 const WK_CL = { emp: 'Country they are employed in', posted: 'Country they are posted to', sub: 'Country they work in' };
 const wkTy = t => (t === 'sub' ? 'sub' : t === 'a1' ? 'posted' : 'emp');
 // Which country a saved worker works in, when the form never asked before: their profile, then their project.

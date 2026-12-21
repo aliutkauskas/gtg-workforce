@@ -11,8 +11,8 @@ const FORMS = {
       t: 'seg',
       l: 'Worker type',
       o: [
-        ['emp', 'Employee', 'On our payroll in Lithuania or Finland'],
-        ['posted', 'Posted worker (A1)', 'Posted abroad with an A1: taxed in Lithuania + daily allowance'],
+        ['emp', 'Employee', 'On our own payroll'],
+        ['posted', 'Posted worker (A1)', 'Posted abroad with an A1 certificate, plus a daily allowance'],
         ['sub', 'Self-employed or subcontractor', 'Sends us an invoice: no payroll taxes']
       ],
       req: 1
@@ -47,7 +47,7 @@ const FORMS = {
     { k: 'projectId', t: 'select', l: 'Project', o: pOpts(), blank: 'Not assigned' },
     { k: 'resCountry', t: 'select', l: 'Country of tax residence', o: CTRY, blank: 'From the home address', full: 1 },
     { k: 'finTaxRate', t: 'number', l: 'Finnish tax card rate % (Employee FIN only)' },
-    { k: 'a1Gross', t: 'number', l: 'A1: base salary taxed in Lithuania, full month € (empty = company default)' },
+    { k: 'a1Gross', t: 'number', l: 'A1: base salary for tax, full month € (empty = company default)' },
     { k: 'dnRate', t: 'number', l: 'A1: secondment allowance €/day (empty = company default)' },
     {
       k: 'npd',
