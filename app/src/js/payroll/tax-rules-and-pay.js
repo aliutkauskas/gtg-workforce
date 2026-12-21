@@ -6,12 +6,12 @@
 const TAXP = {
   a1: {
     label: 'Employee A1',
-    short: 'A1 · LT tax',
-    desc: 'Posted worker with an A1 certificate. Base salary taxed in Lithuania, plus a tax-free secondment allowance for each day abroad.'
+    short: 'Posted (A1)',
+    desc: 'Posted worker with an A1 certificate. Base salary taxed at home, plus a tax-free secondment allowance for each day abroad.'
   },
   fin: {
     label: 'Employee FIN',
-    short: 'FIN · Finnish tax',
+    short: 'Employee · FI tax card',
     desc: 'All Finnish taxes and contributions.',
     tyel: 0.073,
     unemp: 0.0089,
@@ -24,12 +24,12 @@ const TAXP = {
   },
   sub: {
     label: 'Subcontractor',
-    short: 'Subcontractor · 0% VAT',
+    short: 'Self-employed',
     desc: 'Invoices GTG with 0% VAT, reverse charge. No payroll taxes.'
   },
   lt: {
     label: 'Employee LT',
-    short: 'LT · monthly salary',
+    short: 'Employee',
     desc: 'Works in Lithuania without an A1. Monthly gross salary paid by working days, with Lithuanian income tax and Sodra.'
   }
 };

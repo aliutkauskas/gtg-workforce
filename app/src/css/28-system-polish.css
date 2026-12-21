@@ -1,0 +1,82 @@
+/*
+ * css/28-system-polish.css
+ * Whole-system polish of 21 Dec: one calm look for page heads, tabs and tables, and nothing cut off on a laptop.
+ * Loaded last, so it only adjusts what the earlier files set.
+ */
+
+/* Page head: a small icon tile tells you where you are, the subtitle stays short and readable */
+.head .hl {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.head .hic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  background: var(--acc2);
+  color: var(--acc);
+}
+.head .hic .i {
+  width: 22px;
+  height: 22px;
+}
+.head p {
+  max-width: 70ch;
+  line-height: 1.45;
+}
+@media (max-width: 600px) {
+  .head .hic {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+  }
+  .head .hic .i {
+    width: 19px;
+    height: 19px;
+  }
+}
+
+/* Tabs: on a computer they wrap onto a second line instead of hiding the last ones */
+@media (min-width: 601px) {
+  .tabs {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+}
+
+/* Tables: row buttons may stack on laptop widths, so the table never runs past the card edge */
+@media (min-width: 1280px) and (max-width: 1499px) {
+  .tbl .acts {
+    flex-wrap: wrap;
+  }
+}
+.tbl td .acts button {
+  white-space: nowrap;
+}
+th {
+  color: var(--mute);
+}
+td small {
+  line-height: 1.35;
+  margin-top: 2px;
+}
+.tbl {
+  border-radius: 14px;
+}
+
+/* Cards: same corner everywhere, a little more air on top of numbers */
+.kpi b {
+  margin-top: 4px;
+}
+
+/* Empty rows say so plainly, centred and quiet */
+td.empty {
+  text-align: center;
+  color: var(--mute);
+  padding: 28px 14px;
+}

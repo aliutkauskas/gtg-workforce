@@ -154,7 +154,7 @@ const FORMS = {
     { k: 'permitExpiry', t: 'date', l: 'Permit / visa valid until' },
     { t: 'h', l: 'Addresses and emergency contact' },
     { k: 'homeAddress', l: 'Home address (home country)', full: 1 },
-    { k: 'ltAddress', l: 'Address in Lithuania', full: 1 },
+    { k: 'ltAddress', l: 'Address while working', full: 1 },
     { k: 'emergencyName', l: 'Emergency contact name' },
     { k: 'emergencyPhone', l: 'Emergency contact phone' },
     { t: 'h', l: 'Skills and kit' },
