@@ -206,7 +206,7 @@ td button.sm.pri {
 }
 kbd {
   font:
-    600 11px Inter,
+    600 11px var(--fb),
     system-ui,
     sans-serif;
   color: var(--mute);

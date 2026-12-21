@@ -36,7 +36,7 @@ nav.side {
   place-items: center;
   color: var(--accInk, #fff);
   font:
-    800 13px Manrope,
+    800 13px var(--fh),
     sans-serif;
   letter-spacing: -0.02em;
   box-shadow: 0 6px 18px -6px #2563eb;
@@ -44,7 +44,7 @@ nav.side {
 .brand b {
   color: #fff;
   font:
-    800 16px Manrope,
+    800 16px var(--fh),
     sans-serif;
   display: block;
   letter-spacing: -0.02em;

@@ -152,7 +152,7 @@ a.btn.sm {
 }
 .wsum b {
   font:
-    800 20px Manrope,
+    800 20px var(--fh),
     sans-serif;
   color: var(--acc);
 }

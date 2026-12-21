@@ -310,7 +310,7 @@
 }
 .jp b {
   font:
-    800 24px Manrope,
+    800 24px var(--fh),
     sans-serif;
   color: var(--acc);
 }
