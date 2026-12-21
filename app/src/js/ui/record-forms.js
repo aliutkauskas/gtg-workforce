@@ -11,7 +11,8 @@ const FORMS = {
       t: 'seg',
       l: 'Worker type',
       o: [
-        ['emp', 'Employee', 'On our payroll: we work out their taxes'],
+        ['emp', 'Employee', 'On our payroll in Lithuania or Finland'],
+        ['posted', 'Posted worker (A1)', 'Posted abroad with an A1: taxed in Lithuania + daily allowance'],
         ['sub', 'Self-employed or subcontractor', 'Sends us an invoice: no payroll taxes']
       ],
       req: 1
@@ -112,7 +113,7 @@ const FORMS = {
     { k: 'fiHetu', l: 'Finnish personal ID (henkilötunnus), if any' },
     { k: 'valttiNo', l: 'Valtti card number' },
     { k: 'valttiExpiry', t: 'date', l: 'Valtti card valid until' },
-    { t: 'h', l: 'Posting papers (A1 and Sodra)' },
+    { t: 'h', l: 'Sodra and A1' },
     { k: 'sodraNo', l: 'Sodra insurance number (if no Lithuanian personal code)' },
     { k: 'a1No', l: 'A1 certificate number' },
     { k: 'a1Expiry', t: 'date', l: 'A1 certificate valid until' },
