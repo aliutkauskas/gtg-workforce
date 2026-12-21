@@ -28,16 +28,20 @@ function payToggle() {
   });
 }
 // ---------- the worker form: only the fields that fit the worker ----------
-// Alan, 21 Dec: pick Employee or Self-employed first; a self-employed worker sees no payroll tax fields, and an
-// employee picks the country they are posted to, which opens only the fields that country needs.
+// Alan, 21 Dec: pick Employee, Posted worker (A1) or Self-employed first; a self-employed worker sees no payroll tax
+// fields, and the country they work in opens only the fields that country needs.
 const TAXL = {
   a1: 'Posted with an A1: taxed in Lithuania + daily allowance',
   fin: 'Finnish taxes (Finnish tax card)',
   lt: 'Lithuanian employee: monthly salary, paid by days worked',
   sub: 'Self-employed or subcontractor: invoices GTG'
 };
-// The tax profiles an employee can have in each country (the first is the usual one).
-const wkTax = (ty, c) => (ty === 'sub' ? ['sub'] : c === 'LT' ? ['lt'] : c === 'FI' ? ['a1', 'fin'] : ['a1']);
+// The tax profile each type has: posted workers carry an A1; employees are on Lithuanian or Finnish payroll.
+const wkTax = (ty, c) => (ty === 'sub' ? ['sub'] : ty === 'posted' ? ['a1'] : c === 'FI' ? ['fin'] : ['lt']);
+// The countries each type can pick: our payroll runs only in Lithuania and Finland; posting is to another country.
+const wkCtry = ty => (ty === 'emp' ? ['LT', 'FI'] : ty === 'posted' ? SITE_CTRY.filter(c => c !== 'LT') : SITE_CTRY);
+const WK_CL = { emp: 'Country they are employed in', posted: 'Country they are posted to', sub: 'Country they work in' };
+const wkTy = t => (t === 'sub' ? 'sub' : t === 'a1' ? 'posted' : 'emp');
 // Which country a saved worker works in, when the form never asked before: their profile, then their project.
 function wkCountry(w) {
   if (w.workC) return w.workC;
@@ -50,24 +54,24 @@ function wkCountry(w) {
 }
 const wkVals = cur =>
   cur
-    ? { ...cur, taxProfile: profOf(cur), wType: profOf(cur) === 'sub' ? 'sub' : 'emp', workC: wkCountry(cur) }
-    : { taxProfile: 'a1', wType: 'emp', workC: '' };
+    ? { ...cur, taxProfile: profOf(cur), wType: wkTy(profOf(cur)), workC: wkCountry(cur) }
+    : { taxProfile: 'a1', wType: 'posted', workC: '' };
 // Each field that depends on the worker: shown only when its rule says so (ty emp|sub, c country, v tax profile).
 const WK_SHOW = {
   workC: x => !!x.ty,
-  taxProfile: x => x.ty === 'emp' && x.c === 'FI',
+  taxProfile: x => !x.ty,
   finTaxRate: x => x.v === 'fin',
   a1Gross: x => x.v === 'a1',
   dnRate: x => x.v === 'a1',
   npd: x => x.v === 'a1' || x.v === 'lt',
   profCode: x => x.v === 'a1' || x.v === 'lt',
   pension3: x => x.v === 'a1' || x.v === 'lt',
-  contractType: x => x.ty === 'emp',
+  contractType: x => x.ty !== 'sub',
   payType: x => x.v !== 'lt',
-  sodraNo: x => x.ty === 'emp',
+  sodraNo: x => x.ty !== 'sub',
   a1No: x => x.v === 'a1',
   a1Expiry: x => x.v === 'a1',
-  kvGroup: x => x.ty === 'emp' && x.c === 'AT',
+  kvGroup: x => x.ty !== 'sub' && x.c === 'AT',
   atSv: x => x.c === 'AT',
   fiTaxNo: x => x.c === 'FI',
   fiHetu: x => x.c === 'FI',
@@ -84,8 +88,8 @@ function profToggle() {
     f = $('#mf');
   if (!tp || !f) return;
   const ty = (f.querySelector('input[name="wType"]:checked') || {}).value || '';
-  const cs = $('#fld-workC'),
-    c = cs ? cs.value : '';
+  const cs = $('#fld-workC');
+  let c = cs ? cs.value : '';
   if (ty) {
     // The tax choices that fit this type and country; with only one, it is set and the field stays out of sight.
     const ok = wkTax(ty, c);
@@ -97,9 +101,24 @@ function profToggle() {
       i18nWalk(tp);
     }
     const cl = f.querySelector('label[for="fld-workC"]');
-    if (cl && cl.firstChild && cl.firstChild.nodeType === 3)
-      cl.firstChild.textContent = i18nT(ty === 'sub' ? 'Country they work in' : 'Country they are posted to');
+    if (cl && cl.firstChild && cl.firstChild.nodeType === 3) cl.firstChild.textContent = i18nT(WK_CL[ty] || WK_CL.posted);
+    // Only the countries that fit the type; a country that no longer fits is cleared, so it must be picked again.
+    const cl2 = wkCtry(ty);
+    if (cs && cs.dataset.ok !== cl2.join()) {
+      const was = cs.value;
+      cs.innerHTML = opt(
+        cl2.map(k => [k, ctryName(k)]),
+        cl2.includes(was) ? was : '',
+        'Choose the country'
+      );
+      cs.dataset.ok = cl2.join();
+      i18nWalk(cs);
+    }
+    // A posted worker's contract is a posting, unless the office already chose another.
+    const ct = $('#fld-contractType');
+    if (ct && ty === 'posted' && !ct.value) ct.value = 'Posted worker';
   }
+  c = cs ? cs.value : '';
   const x = { ty, c, v: !ty || c || ty === 'sub' ? tp.value : '' };
   Object.entries(WK_SHOW).forEach(([k, ok]) => {
     const l = f.querySelector(`label[for="fld-${k}"]`);
