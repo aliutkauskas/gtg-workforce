@@ -6,7 +6,7 @@
 <title>GTG Workforce</title>
 <meta name="claude:search" content="A beta workforce management web app for a staffing company. Managers approve logged hours and track each worker's project, assigned car, housing check-ins and check-outs, flights and documents; accountants run payslips, client invoices and supplier costs; clients and workers get their own logins. Dark sidebar with an orange accent, like an admin dashboard or HR and payroll system.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;700&family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;700&family=Barlow+Semi+Condensed:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
 <style>/*
  * 01-colours-and-basics.css
  * Colours for light and dark, text sizes, inputs and buttons.
@@ -52,7 +52,7 @@ body {
   background: var(--bg);
   color: var(--ink);
   font:
-    15px/1.5 Inter,
+    15px/1.5 var(--fb),
     system-ui,
     sans-serif;
   overflow-x: clip;
@@ -63,7 +63,7 @@ h2,
 h3,
 .kpi b,
 .hero b {
-  font-family: Manrope, Inter, sans-serif;
+  font-family: var(--fh);
   letter-spacing: -0.02em;
 }
 h1,
@@ -219,7 +219,7 @@ nav.side {
   place-items: center;
   color: var(--accInk, #fff);
   font:
-    800 13px Manrope,
+    800 13px var(--fh),
     sans-serif;
   letter-spacing: -0.02em;
   box-shadow: 0 6px 18px -6px #2563eb;
@@ -227,7 +227,7 @@ nav.side {
 .brand b {
   color: #fff;
   font:
-    800 16px Manrope,
+    800 16px var(--fh),
     sans-serif;
   display: block;
   letter-spacing: -0.02em;
@@ -770,7 +770,7 @@ td small {
   font-size: 12px;
   font-weight: 700;
   flex: none;
-  font-family: Manrope, sans-serif;
+  font-family: var(--fh);
 }
 .chip .av {
   width: 26px;
@@ -1237,7 +1237,7 @@ a.btn.sm {
 }
 .wsum b {
   font:
-    800 20px Manrope,
+    800 20px var(--fh),
     sans-serif;
   color: var(--acc);
 }
@@ -1730,7 +1730,7 @@ a.btn.sm {
   font-size: 12px;
 }
 .bfig b {
-  font-family: Manrope, Inter, sans-serif;
+  font-family: var(--fh);
   font-size: 17px;
   font-variant-numeric: tabular-nums;
 }
@@ -1795,7 +1795,7 @@ select.login {
 }
 .cash .cnet b {
   font:
-    800 24px Manrope,
+    800 24px var(--fh),
     Inter,
     sans-serif;
   color: var(--g, #0f9d58);
@@ -1972,7 +1972,7 @@ select.login {
 .sx-m b {
   display: block;
   font:
-    700 15px Manrope,
+    700 15px var(--fh),
     Inter,
     sans-serif;
   font-variant-numeric: tabular-nums;
@@ -2068,7 +2068,7 @@ tr.tot td {
   place-items: center;
   background: var(--soft);
   font:
-    800 13px Manrope,
+    800 13px var(--fh),
     Inter,
     sans-serif;
   color: var(--ink);
@@ -2156,7 +2156,7 @@ tr.tot td {
   display: grid;
   place-items: center;
   font:
-    800 14px Manrope,
+    800 14px var(--fh),
     Inter,
     sans-serif;
   background: var(--soft);
@@ -2249,7 +2249,7 @@ tr.tot td {
 }
 .horet b {
   font:
-    800 18px Manrope,
+    800 18px var(--fh),
     Inter,
     sans-serif;
 }
@@ -2521,7 +2521,7 @@ fieldset.checks legend {
 .head h1 .pill {
   font-size: 13px;
   vertical-align: middle;
-  font-family: Inter, sans-serif;
+  font-family: var(--fb);
   font-weight: 600;
 }
 .blogo {
@@ -2819,7 +2819,7 @@ button.big {
 }
 .ring b {
   font:
-    800 30px Manrope,
+    800 30px var(--fh),
     sans-serif;
 }
 .ring small {
@@ -2932,7 +2932,7 @@ button.big {
 .stg b {
   display: block;
   font:
-    800 24px/1.2 Manrope,
+    800 24px/1.2 var(--fh),
     Inter,
     sans-serif;
   margin: 4px 0 6px;
@@ -3008,7 +3008,7 @@ button.big {
   border-radius: 8px;
   background: var(--soft);
   font:
-    700 12px Inter,
+    700 12px var(--fb),
     sans-serif;
   color: var(--mute);
 }
@@ -3022,7 +3022,7 @@ button.big {
   align-items: center;
   gap: 4px;
   font:
-    600 12px/1 Inter,
+    600 12px/1 var(--fb),
     sans-serif;
   padding: 7px 10px;
   border-radius: 999px;
@@ -3093,7 +3093,7 @@ button.chip:hover {
 }
 .nextup h2 {
   font:
-    800 24px/1.25 Manrope,
+    800 24px/1.25 var(--fh),
     Inter,
     sans-serif;
   margin: 6px 0 16px;
@@ -3150,7 +3150,7 @@ button.big {
 details.fin summary {
   cursor: pointer;
   font:
-    700 16px Manrope,
+    700 16px var(--fh),
     Inter,
     sans-serif;
   margin: 6px 0 10px;
@@ -3260,7 +3260,7 @@ details.fin summary {
 .mimic .mdbt {
   fill: #cfe3ff;
   font:
-    700 10px Inter,
+    700 10px var(--fb),
     sans-serif;
 }
 .mimic .mnode {
@@ -3272,13 +3272,13 @@ details.fin summary {
 .mimic .mnt {
   fill: #7d93b2;
   font:
-    600 10px Inter,
+    600 10px var(--fb),
     sans-serif;
 }
 .mimic .mlbl text {
   fill: #7d93b2;
   font:
-    700 10px Inter,
+    700 10px var(--fb),
     sans-serif;
   letter-spacing: 0.08em;
 }
@@ -3328,7 +3328,7 @@ details.fin summary {
   flex-wrap: wrap;
   color: #aab9d0;
   font:
-    600 13px Inter,
+    600 13px var(--fb),
     sans-serif;
 }
 .live {
@@ -3553,7 +3553,7 @@ details.fin summary {
 .lbrand b {
   display: block;
   font:
-    800 16px Manrope,
+    800 16px var(--fh),
     Inter,
     sans-serif;
 }
@@ -3702,7 +3702,7 @@ details.fin summary {
 }
 .sgcard h1 {
   font:
-    800 30px/1.1 Manrope,
+    800 30px/1.1 var(--fh),
     Inter,
     sans-serif;
   letter-spacing: -0.02em;
@@ -3718,7 +3718,7 @@ details.fin summary {
 }
 .sgcard label {
   font:
-    600 13.5px Inter,
+    600 13.5px var(--fb),
     sans-serif;
   color: #cfdcf0;
   margin-top: 6px;
@@ -3801,7 +3801,7 @@ details.fin summary {
   background: #2563eb;
   color: #fff;
   font:
-    700 16px Inter,
+    700 16px var(--fb),
     sans-serif;
   box-shadow: 0 10px 30px -10px #2563ebaa;
 }
@@ -4090,7 +4090,7 @@ details.fin summary {
 }
 .mmh h2 {
   font:
-    700 15px Manrope,
+    700 15px var(--fh),
     Inter,
     sans-serif;
   color: #e8f1ff;
@@ -4101,7 +4101,7 @@ details.fin summary {
   display: block;
   color: #6f86a8;
   font:
-    500 12px Inter,
+    500 12px var(--fb),
     sans-serif;
   margin-top: 2px;
 }
@@ -4114,7 +4114,7 @@ details.fin summary {
   background: #34d3991a;
   color: #6ee7b7;
   font:
-    600 12px Inter,
+    600 12px var(--fb),
     sans-serif;
 }
 .mmst i,
@@ -4139,7 +4139,7 @@ details.fin summary {
 }
 .mmsvg text {
   font:
-    600 11px Inter,
+    600 11px var(--fb),
     sans-serif;
   fill: #8ea3c2;
 }
@@ -4247,7 +4247,7 @@ details.fin summary {
 .mmr b {
   display: block;
   font:
-    800 19px Manrope,
+    800 19px var(--fh),
     Inter,
     sans-serif;
   color: #fff;
@@ -4256,7 +4256,7 @@ details.fin summary {
 }
 .mmr b span {
   font:
-    600 11.5px Inter,
+    600 11.5px var(--fb),
     sans-serif;
   color: #8ea3c2;
   margin-left: 2px;
@@ -4331,7 +4331,7 @@ details.fin summary {
 .lo-h h2 {
   color: #fff;
   font:
-    700 16px Manrope,
+    700 16px var(--fh),
     Inter,
     sans-serif;
   margin: 0;
@@ -4341,7 +4341,7 @@ details.fin summary {
 }
 .lo-h .lo-clk {
   font:
-    700 14px Manrope,
+    700 14px var(--fh),
     Inter,
     sans-serif;
   color: #67e8f9;
@@ -4369,7 +4369,7 @@ details.fin summary {
 .lo-src b {
   display: block;
   font:
-    800 24px Manrope,
+    800 24px var(--fh),
     Inter,
     sans-serif;
   color: #fff;
@@ -4503,7 +4503,7 @@ details.fin summary {
 }
 .lo-site .t {
   font:
-    700 14px Manrope,
+    700 14px var(--fh),
     Inter,
     sans-serif;
   color: #fff;
@@ -4530,7 +4530,7 @@ details.fin summary {
   display: block;
   white-space: nowrap;
   font:
-    800 16px Manrope,
+    800 16px var(--fh),
     Inter,
     sans-serif;
   color: #fff;
@@ -4667,7 +4667,7 @@ details.fin summary {
   }
   .mtop b {
     font:
-      800 17px Manrope,
+      800 17px var(--fh),
       Inter,
       sans-serif;
     flex: 1;
@@ -4685,7 +4685,7 @@ details.fin summary {
     border: 0;
     color: #fff;
     font:
-      700 13px Inter,
+      700 13px var(--fb),
       sans-serif;
     display: grid;
     place-items: center;
@@ -4721,7 +4721,7 @@ details.fin summary {
     border-radius: 14px;
     color: var(--mute);
     font:
-      600 11.5px Inter,
+      600 11.5px var(--fb),
       sans-serif;
   }
   .mtab button .i {
@@ -4760,7 +4760,7 @@ details.fin summary {
     background: #ef4444;
     color: #fff;
     font:
-      700 10.5px/18px Inter,
+      700 10.5px/18px var(--fb),
       sans-serif;
     font-style: normal;
   }
@@ -4799,7 +4799,7 @@ details.fin summary {
     min-height: 84px;
     border-radius: 16px;
     font:
-      600 13px Inter,
+      600 13px var(--fb),
       sans-serif;
     text-align: center;
     justify-content: center;
@@ -5025,7 +5025,7 @@ button.ic:hover {
 }
 .ie-sum .big b {
   font:
-    800 20px Manrope,
+    800 20px var(--fh),
     Inter,
     sans-serif;
 }
@@ -5288,7 +5288,7 @@ button.ic:hover {
   min-height: 0;
   padding: 0 8px;
   font:
-    600 11.5px Inter,
+    600 11.5px var(--fb),
     sans-serif;
   color: #fff;
   box-shadow: none;
@@ -5725,7 +5725,7 @@ button.ic:hover {
 }
 .jp b {
   font:
-    800 24px Manrope,
+    800 24px var(--fh),
     sans-serif;
   color: var(--acc);
 }
@@ -5962,7 +5962,7 @@ small.dn .i {
 }
 .pgh-n b {
   font:
-    800 52px/1 Manrope,
+    800 52px/1 var(--fh),
     Inter,
     sans-serif;
   letter-spacing: -0.02em;
@@ -5994,7 +5994,7 @@ small.dn .i {
 .pgv dd {
   margin: 2px 0 0;
   font:
-    800 22px/1.2 Manrope,
+    800 22px/1.2 var(--fh),
     Inter,
     sans-serif;
   font-variant-numeric: tabular-nums;
@@ -6038,14 +6038,14 @@ small.dn .i {
 .pgh-f dd {
   margin: 2px 0 0;
   font:
-    800 22px/1.2 Manrope,
+    800 22px/1.2 var(--fh),
     Inter,
     sans-serif;
   font-variant-numeric: tabular-nums;
 }
 .pgh-f dd small {
   font:
-    600 14px Inter,
+    600 14px var(--fb),
     sans-serif;
   color: var(--mute);
 }
@@ -6127,7 +6127,7 @@ small.dn .i {
 }
 .wkh {
   font:
-    600 12px Inter,
+    600 12px var(--fb),
     sans-serif;
   color: var(--mute);
   margin: 12px 0 4px;
@@ -6232,7 +6232,7 @@ small.dn .i {
   top: 0;
   z-index: 2;
   font:
-    600 12px Inter,
+    600 12px var(--fb),
     sans-serif;
   color: var(--mute);
   vertical-align: bottom;
@@ -6289,7 +6289,7 @@ small.dn .i {
   text-align: left;
   background: var(--soft);
   font:
-    700 12.5px Inter,
+    700 12.5px var(--fb),
     sans-serif;
   color: var(--ink);
   padding: 8px 16px;
@@ -6516,7 +6516,7 @@ button.cgc {
 .rtc > div b {
   display: block;
   font:
-    800 20px/1.25 Manrope,
+    800 20px/1.25 var(--fh),
     Inter,
     sans-serif;
   font-variant-numeric: tabular-nums;
@@ -6563,7 +6563,7 @@ button.cgc {
 }
 .txs .num {
   font:
-    800 16px Manrope,
+    800 16px var(--fh),
     Inter,
     sans-serif;
   font-variant-numeric: tabular-nums;
@@ -6637,7 +6637,7 @@ b.pos {
 }
 .wkh b {
   font:
-    700 14px Manrope,
+    700 14px var(--fh),
     Inter,
     sans-serif;
 }
@@ -6713,7 +6713,7 @@ b.pos {
 }
 .mcw i {
   font:
-    600 11.5px Inter,
+    600 11.5px var(--fb),
     sans-serif;
   color: var(--mute);
   text-align: center;
@@ -6749,7 +6749,7 @@ b.pos {
 }
 .mday b {
   font:
-    700 14px Manrope,
+    700 14px var(--fh),
     Inter,
     sans-serif;
   line-height: 1.1;
@@ -7452,7 +7452,7 @@ button.btf:focus-visible {
 .gsn:empty::before {
   content: counter(gs);
   font:
-    600 12px Inter,
+    600 12px var(--fb),
     sans-serif;
   color: var(--mute);
 }
@@ -7494,7 +7494,7 @@ tr.tot td {
 }
 .glres b {
   font:
-    700 26px/1.1 Manrope,
+    700 26px/1.1 var(--fh),
     Inter,
     sans-serif;
 }
@@ -7573,7 +7573,7 @@ tr.tot td {
 }
 .priv {
   font:
-    14px/1.55 Inter,
+    14px/1.55 var(--fb),
     sans-serif;
   max-height: 55vh;
   overflow: auto;
@@ -7857,7 +7857,7 @@ td button.sm.pri {
 }
 kbd {
   font:
-    600 11px Inter,
+    600 11px var(--fb),
     system-ui,
     sans-serif;
   color: var(--mute);
@@ -8617,7 +8617,7 @@ html.xmas .hero .hx > div:first-child {
 .xm-greet b {
   display: block;
   font:
-    700 13.5px Manrope,
+    700 13.5px var(--fh),
     sans-serif;
   color: #fff;
 }
@@ -8795,7 +8795,7 @@ html.xmas .hero .hx > div:first-child {
   min-height: 0;
   padding: 0 8px;
   font:
-    600 11.5px Inter,
+    600 11.5px var(--fb),
     sans-serif;
   overflow: hidden;
   white-space: nowrap;
@@ -9188,6 +9188,179 @@ td.empty {
   text-align: center;
   color: var(--mute);
   padding: 28px 14px;
+}
+
+/*
+ * css/29-site-board-look.css
+ * Design upgrade of 21 Dec: a "site board" look for an engineering crew company.
+ * Signage-style headings (Barlow Semi Condensed), a plain engineering body face (IBM Plex Sans),
+ * deep navy menu, GTG blue for actions, and hi-vis amber only for "needs you" (counts, the page you are on).
+ * Flat cards with a hairline border instead of soft shadows. Loaded last.
+ */
+:root {
+  --fh: 'Barlow Semi Condensed', 'IBM Plex Sans', system-ui, sans-serif;
+  --fb: 'IBM Plex Sans', system-ui, sans-serif;
+  --bg: light-dark(#eef1f5, #0a0e15);
+  --card: light-dark(#ffffff, #121823);
+  --ink: light-dark(#0d1726, #e9edf3);
+  --mute: light-dark(#5a6678, #8e98a8);
+  --line: light-dark(#dce2ea, #222b38);
+  --soft: light-dark(#f6f8fb, #161d29);
+  --side: #0c1a2c;
+  --sideInk: #a9b4c4;
+  --acc: light-dark(#1d55d6, #5b8cff);
+  --acc2: light-dark(#e6eeff, #13224a);
+  --hv: #f5b300;
+  --hvInk: #1b1400;
+  --sh: none;
+  --sh2: light-dark(0 16px 40px -18px #0d172640, 0 16px 40px -18px #000d);
+}
+
+/* Type: signage headings, tabular numbers everywhere */
+body {
+  font-feature-settings: 'tnum' 1;
+}
+h1,
+h2,
+h3,
+.head h1 {
+  font-family: var(--fh);
+  letter-spacing: -0.005em;
+}
+.head h1 {
+  font-size: clamp(28px, 2.6vw, 34px);
+  font-weight: 700;
+  line-height: 1.05;
+}
+h2 {
+  font-weight: 700;
+}
+h3 {
+  font-weight: 600;
+  font-size: 18px;
+}
+.kpi b,
+.hero b {
+  font-family: var(--fh);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+/* Menu: deep navy, no glow; the page you are on gets a hi-vis bar */
+nav.side {
+  background: var(--side);
+}
+.logo {
+  box-shadow: none;
+}
+.brand b {
+  font-family: var(--fh);
+  font-size: 18px;
+  letter-spacing: 0.01em;
+}
+.grp {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: #6f7c90;
+}
+nav.side button.on {
+  background: #ffffff12;
+  color: #fff;
+}
+nav.side button.on::before {
+  background: var(--hv);
+  width: 4px;
+}
+nav.side button.on svg {
+  color: var(--hv);
+}
+nav.side .cnt,
+nav.side button.on .cnt {
+  background: var(--hv);
+  color: var(--hvInk);
+}
+
+/* Page head: the icon tile reads like a site sign */
+.head .hic {
+  background: var(--side);
+  color: var(--hv);
+  border-radius: 10px;
+}
+
+/* Cards and tables: flat, hairline border, one corner size for boxes, round only for pills */
+.card,
+.tbl,
+.kpi {
+  box-shadow: none;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+th {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--mute);
+  background: var(--soft);
+}
+td b {
+  font-weight: 600;
+}
+.kpi .ic {
+  background: var(--soft);
+  color: var(--ink);
+  border-radius: 8px;
+}
+
+/* Buttons: square-ish like site labels; blue for the main action */
+button,
+a.btn {
+  border-radius: 8px;
+  font-weight: 600;
+}
+button.pri,
+a.btn.pri,
+button.ok {
+  box-shadow: none;
+}
+input,
+select,
+textarea {
+  border-radius: 8px;
+}
+
+/* Tabs: underline style, simpler to read than a pill track */
+.tabs {
+  background: none;
+  padding: 0;
+  gap: 2px 18px;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  width: 100%;
+}
+.tabs button {
+  border-radius: 0;
+  padding: 0 2px;
+  min-height: 42px;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+}
+.tabs button.on {
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+  border-bottom-color: var(--acc);
+}
+.tabs .cnt {
+  background: var(--hv);
+  color: var(--hvInk);
+}
+
+/* Dashboard hero: the same navy as the menu, no gradient wash */
+.hero {
+  background: var(--side);
 }
 .srvbox{position:fixed;inset:0;z-index:999;background:#0b1d33cc;display:grid;place-items:center;padding:16px}
 .srvbox>*{background:var(--card,#fff);color:var(--ink,#111);border-radius:18px;padding:24px;max-width:440px;width:100%;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 60px #0006}
