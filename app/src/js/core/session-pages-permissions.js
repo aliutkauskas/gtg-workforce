@@ -197,13 +197,22 @@ const page = () => {
   const g = gOf(h);
   return g && n.includes(g) ? g : n[0] || 'none';
 };
+// the tab shown inside a group page, so its head can show the tab's own icon
+let PGI = '';
 function grpPage(g) {
   const L = navFor0();
   const ms = NGRP[g][1].filter(k => L.some(x => x[0] === k));
   const h = location.hash.slice(1);
   const sub = ms.includes(h) ? h : ms[0];
+  PGI = sub;
+  let body;
+  try {
+    body = P[sub]();
+  } finally {
+    PGI = '';
+  }
   return (
     `<div class="tabs gtabs" role="tablist">${ms.map(k => `<button role="tab" aria-selected="${k === sub}" class="${k === sub ? 'on' : ''}" data-a="go" data-p="${k}">${ic(PIC[k])}${e(L.find(x => x[0] === k)[1])}${k === 'costs' && billsOn() && billsOpen().length ? `<span class="cnt">${billsOpen().length}</span>` : ''}</button>`).join('')}</div>` +
-    P[sub]()
+    body
   );
 }
