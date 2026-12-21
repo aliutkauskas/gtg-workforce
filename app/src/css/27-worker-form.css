@@ -1,0 +1,85 @@
+/* Big choice buttons in forms (t: 'seg'): the worker type at the top of the worker form. */
+#mf fieldset.seg {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  grid-column: 1/-1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+}
+#mf fieldset.seg legend {
+  font-size: 13px;
+  color: var(--mute);
+  margin-bottom: 6px;
+  padding: 0;
+}
+#mf .segc {
+  position: relative;
+  display: block;
+  margin: 0;
+  cursor: pointer;
+}
+#mf .segc input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+#mf .segc span {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 3px;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px 12px 40px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s,
+    background 0.15s;
+  position: relative;
+}
+#mf .segc span::before {
+  content: '';
+  position: absolute;
+  left: 14px;
+  top: 14px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1.5px solid var(--mute);
+  box-sizing: border-box;
+}
+#mf .segc b {
+  font-size: 14px;
+  color: var(--ink);
+}
+#mf .segc small {
+  font-size: 12px;
+  color: var(--mute);
+  line-height: 1.35;
+}
+#mf .segc:hover span {
+  border-color: color-mix(in srgb, var(--acc) 45%, var(--line));
+}
+#mf .segc input:checked + span {
+  border-color: var(--acc);
+  background: color-mix(in srgb, var(--acc) 7%, var(--card));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 14%, transparent);
+}
+#mf .segc input:checked + span::before {
+  border: 5px solid var(--acc);
+}
+#mf .segc input:focus-visible + span {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
