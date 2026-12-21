@@ -66,7 +66,7 @@
   font-size: 12px;
 }
 .bfig b {
-  font-family: Manrope, Inter, sans-serif;
+  font-family: var(--fh);
   font-size: 17px;
   font-variant-numeric: tabular-nums;
 }
@@ -131,7 +131,7 @@ select.login {
 }
 .cash .cnet b {
   font:
-    800 24px Manrope,
+    800 24px var(--fh),
     Inter,
     sans-serif;
   color: var(--g, #0f9d58);
@@ -308,7 +308,7 @@ select.login {
 .sx-m b {
   display: block;
   font:
-    700 15px Manrope,
+    700 15px var(--fh),
     Inter,
     sans-serif;
   font-variant-numeric: tabular-nums;
@@ -404,7 +404,7 @@ tr.tot td {
   place-items: center;
   background: var(--soft);
   font:
-    800 13px Manrope,
+    800 13px var(--fh),
     Inter,
     sans-serif;
   color: var(--ink);
@@ -492,7 +492,7 @@ tr.tot td {
   display: grid;
   place-items: center;
   font:
-    800 14px Manrope,
+    800 14px var(--fh),
     Inter,
     sans-serif;
   background: var(--soft);
@@ -585,7 +585,7 @@ tr.tot td {
 }
 .horet b {
   font:
-    800 18px Manrope,
+    800 18px var(--fh),
     Inter,
     sans-serif;
 }

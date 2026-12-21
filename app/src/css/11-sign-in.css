@@ -62,7 +62,7 @@
 .mimic .mdbt {
   fill: #cfe3ff;
   font:
-    700 10px Inter,
+    700 10px var(--fb),
     sans-serif;
 }
 .mimic .mnode {
@@ -74,13 +74,13 @@
 .mimic .mnt {
   fill: #7d93b2;
   font:
-    600 10px Inter,
+    600 10px var(--fb),
     sans-serif;
 }
 .mimic .mlbl text {
   fill: #7d93b2;
   font:
-    700 10px Inter,
+    700 10px var(--fb),
     sans-serif;
   letter-spacing: 0.08em;
 }
@@ -130,7 +130,7 @@
   flex-wrap: wrap;
   color: #aab9d0;
   font:
-    600 13px Inter,
+    600 13px var(--fb),
     sans-serif;
 }
 .live {
@@ -355,7 +355,7 @@
 .lbrand b {
   display: block;
   font:
-    800 16px Manrope,
+    800 16px var(--fh),
     Inter,
     sans-serif;
 }
@@ -504,7 +504,7 @@
 }
 .sgcard h1 {
   font:
-    800 30px/1.1 Manrope,
+    800 30px/1.1 var(--fh),
     Inter,
     sans-serif;
   letter-spacing: -0.02em;
@@ -520,7 +520,7 @@
 }
 .sgcard label {
   font:
-    600 13.5px Inter,
+    600 13.5px var(--fb),
     sans-serif;
   color: #cfdcf0;
   margin-top: 6px;
@@ -603,7 +603,7 @@
   background: #2563eb;
   color: #fff;
   font:
-    700 16px Inter,
+    700 16px var(--fb),
     sans-serif;
   box-shadow: 0 10px 30px -10px #2563ebaa;
 }
@@ -892,7 +892,7 @@
 }
 .mmh h2 {
   font:
-    700 15px Manrope,
+    700 15px var(--fh),
     Inter,
     sans-serif;
   color: #e8f1ff;
@@ -903,7 +903,7 @@
   display: block;
   color: #6f86a8;
   font:
-    500 12px Inter,
+    500 12px var(--fb),
     sans-serif;
   margin-top: 2px;
 }
@@ -916,7 +916,7 @@
   background: #34d3991a;
   color: #6ee7b7;
   font:
-    600 12px Inter,
+    600 12px var(--fb),
     sans-serif;
 }
 .mmst i,
@@ -941,7 +941,7 @@
 }
 .mmsvg text {
   font:
-    600 11px Inter,
+    600 11px var(--fb),
     sans-serif;
   fill: #8ea3c2;
 }
@@ -1049,7 +1049,7 @@
 .mmr b {
   display: block;
   font:
-    800 19px Manrope,
+    800 19px var(--fh),
     Inter,
     sans-serif;
   color: #fff;
@@ -1058,7 +1058,7 @@
 }
 .mmr b span {
   font:
-    600 11.5px Inter,
+    600 11.5px var(--fb),
     sans-serif;
   color: #8ea3c2;
   margin-left: 2px;

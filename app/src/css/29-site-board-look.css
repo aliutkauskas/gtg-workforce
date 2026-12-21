@@ -1,0 +1,172 @@
+/*
+ * css/29-site-board-look.css
+ * Design upgrade of 21 Dec: a "site board" look for an engineering crew company.
+ * Signage-style headings (Barlow Semi Condensed), a plain engineering body face (IBM Plex Sans),
+ * deep navy menu, GTG blue for actions, and hi-vis amber only for "needs you" (counts, the page you are on).
+ * Flat cards with a hairline border instead of soft shadows. Loaded last.
+ */
+:root {
+  --fh: 'Barlow Semi Condensed', 'IBM Plex Sans', system-ui, sans-serif;
+  --fb: 'IBM Plex Sans', system-ui, sans-serif;
+  --bg: light-dark(#eef1f5, #0a0e15);
+  --card: light-dark(#ffffff, #121823);
+  --ink: light-dark(#0d1726, #e9edf3);
+  --mute: light-dark(#5a6678, #8e98a8);
+  --line: light-dark(#dce2ea, #222b38);
+  --soft: light-dark(#f6f8fb, #161d29);
+  --side: #0c1a2c;
+  --sideInk: #a9b4c4;
+  --acc: light-dark(#1d55d6, #5b8cff);
+  --acc2: light-dark(#e6eeff, #13224a);
+  --hv: #f5b300;
+  --hvInk: #1b1400;
+  --sh: none;
+  --sh2: light-dark(0 16px 40px -18px #0d172640, 0 16px 40px -18px #000d);
+}
+
+/* Type: signage headings, tabular numbers everywhere */
+body {
+  font-feature-settings: 'tnum' 1;
+}
+h1,
+h2,
+h3,
+.head h1 {
+  font-family: var(--fh);
+  letter-spacing: -0.005em;
+}
+.head h1 {
+  font-size: clamp(28px, 2.6vw, 34px);
+  font-weight: 700;
+  line-height: 1.05;
+}
+h2 {
+  font-weight: 700;
+}
+h3 {
+  font-weight: 600;
+  font-size: 18px;
+}
+.kpi b,
+.hero b {
+  font-family: var(--fh);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+/* Menu: deep navy, no glow; the page you are on gets a hi-vis bar */
+nav.side {
+  background: var(--side);
+}
+.logo {
+  box-shadow: none;
+}
+.brand b {
+  font-family: var(--fh);
+  font-size: 18px;
+  letter-spacing: 0.01em;
+}
+.grp {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: #6f7c90;
+}
+nav.side button.on {
+  background: #ffffff12;
+  color: #fff;
+}
+nav.side button.on::before {
+  background: var(--hv);
+  width: 4px;
+}
+nav.side button.on svg {
+  color: var(--hv);
+}
+nav.side .cnt,
+nav.side button.on .cnt {
+  background: var(--hv);
+  color: var(--hvInk);
+}
+
+/* Page head: the icon tile reads like a site sign */
+.head .hic {
+  background: var(--side);
+  color: var(--hv);
+  border-radius: 10px;
+}
+
+/* Cards and tables: flat, hairline border, one corner size for boxes, round only for pills */
+.card,
+.tbl,
+.kpi {
+  box-shadow: none;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+th {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--mute);
+  background: var(--soft);
+}
+td b {
+  font-weight: 600;
+}
+.kpi .ic {
+  background: var(--soft);
+  color: var(--ink);
+  border-radius: 8px;
+}
+
+/* Buttons: square-ish like site labels; blue for the main action */
+button,
+a.btn {
+  border-radius: 8px;
+  font-weight: 600;
+}
+button.pri,
+a.btn.pri,
+button.ok {
+  box-shadow: none;
+}
+input,
+select,
+textarea {
+  border-radius: 8px;
+}
+
+/* Tabs: underline style, simpler to read than a pill track */
+.tabs {
+  background: none;
+  padding: 0;
+  gap: 2px 18px;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  width: 100%;
+}
+.tabs button {
+  border-radius: 0;
+  padding: 0 2px;
+  min-height: 42px;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+}
+.tabs button.on {
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+  border-bottom-color: var(--acc);
+}
+.tabs .cnt {
+  background: var(--hv);
+  color: var(--hvInk);
+}
+
+/* Dashboard hero: the same navy as the menu, no gradient wash */
+.hero {
+  background: var(--side);
+}

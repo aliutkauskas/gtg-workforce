@@ -24,7 +24,7 @@
 .lo-h h2 {
   color: #fff;
   font:
-    700 16px Manrope,
+    700 16px var(--fh),
     Inter,
     sans-serif;
   margin: 0;
@@ -34,7 +34,7 @@
 }
 .lo-h .lo-clk {
   font:
-    700 14px Manrope,
+    700 14px var(--fh),
     Inter,
     sans-serif;
   color: #67e8f9;
@@ -62,7 +62,7 @@
 .lo-src b {
   display: block;
   font:
-    800 24px Manrope,
+    800 24px var(--fh),
     Inter,
     sans-serif;
   color: #fff;
@@ -196,7 +196,7 @@
 }
 .lo-site .t {
   font:
-    700 14px Manrope,
+    700 14px var(--fh),
     Inter,
     sans-serif;
   color: #fff;
@@ -223,7 +223,7 @@
   display: block;
   white-space: nowrap;
   font:
-    800 16px Manrope,
+    800 16px var(--fh),
     Inter,
     sans-serif;
   color: #fff;

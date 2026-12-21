@@ -306,7 +306,7 @@ td small {
   font-size: 12px;
   font-weight: 700;
   flex: none;
-  font-family: Manrope, sans-serif;
+  font-family: var(--fh);
 }
 .chip .av {
   width: 26px;

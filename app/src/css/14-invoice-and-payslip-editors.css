@@ -163,7 +163,7 @@ button.ic:hover {
 }
 .ie-sum .big b {
   font:
-    800 20px Manrope,
+    800 20px var(--fh),
     Inter,
     sans-serif;
 }

@@ -177,7 +177,7 @@ html.xmas .hero .hx > div:first-child {
 .xm-greet b {
   display: block;
   font:
-    700 13.5px Manrope,
+    700 13.5px var(--fh),
     sans-serif;
   color: #fff;
 }

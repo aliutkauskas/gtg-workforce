@@ -47,7 +47,7 @@
 .rtc > div b {
   display: block;
   font:
-    800 20px/1.25 Manrope,
+    800 20px/1.25 var(--fh),
     Inter,
     sans-serif;
   font-variant-numeric: tabular-nums;
@@ -94,7 +94,7 @@
 }
 .txs .num {
   font:
-    800 16px Manrope,
+    800 16px var(--fh),
     Inter,
     sans-serif;
   font-variant-numeric: tabular-nums;
@@ -168,7 +168,7 @@ b.pos {
 }
 .wkh b {
   font:
-    700 14px Manrope,
+    700 14px var(--fh),
     Inter,
     sans-serif;
 }
@@ -244,7 +244,7 @@ b.pos {
 }
 .mcw i {
   font:
-    600 11.5px Inter,
+    600 11.5px var(--fb),
     sans-serif;
   color: var(--mute);
   text-align: center;
@@ -280,7 +280,7 @@ b.pos {
 }
 .mday b {
   font:
-    700 14px Manrope,
+    700 14px var(--fh),
     Inter,
     sans-serif;
   line-height: 1.1;
@@ -983,7 +983,7 @@ button.btf:focus-visible {
 .gsn:empty::before {
   content: counter(gs);
   font:
-    600 12px Inter,
+    600 12px var(--fb),
     sans-serif;
   color: var(--mute);
 }
@@ -1025,7 +1025,7 @@ tr.tot td {
 }
 .glres b {
   font:
-    700 26px/1.1 Manrope,
+    700 26px/1.1 var(--fh),
     Inter,
     sans-serif;
 }
@@ -1104,7 +1104,7 @@ tr.tot td {
 }
 .priv {
   font:
-    14px/1.55 Inter,
+    14px/1.55 var(--fb),
     sans-serif;
   max-height: 55vh;
   overflow: auto;
