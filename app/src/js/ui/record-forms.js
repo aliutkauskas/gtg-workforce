@@ -5,6 +5,34 @@
  */
 const FORMS = {
   worker: () => [
+    { t: 'h', l: 'Worker type and country' },
+    {
+      k: 'wType',
+      t: 'seg',
+      l: 'Worker type',
+      o: [
+        ['emp', 'Employee', 'On our payroll: we work out their taxes'],
+        ['sub', 'Self-employed or subcontractor', 'Sends us an invoice: no payroll taxes']
+      ],
+      req: 1
+    },
+    {
+      k: 'workC',
+      t: 'select',
+      l: 'Country they are posted to',
+      o: SITE_CTRY.map(c => [c, ctryName(c)]),
+      blank: 'Choose the country',
+      req: 1,
+      full: 1
+    },
+    {
+      k: 'taxProfile',
+      t: 'select',
+      l: 'How they are taxed',
+      o: Object.entries(TAXL),
+      req: 1,
+      full: 1
+    },
     { t: 'h', l: 'Personal details' },
     { k: 'first', l: 'First name', req: 1 },
     { k: 'last', l: 'Last name', req: 1 },
@@ -13,50 +41,9 @@ const FORMS = {
     { k: 'personalCode', l: 'Personal code / ID number' },
     { k: 'phone', l: 'Phone' },
     { k: 'email', t: 'email', l: 'Email (worker login)' },
-    { t: 'h', l: 'Passport and right to work' },
-    { k: 'passportNo', l: 'Passport number' },
-    { k: 'passportExpiry', t: 'date', l: 'Passport valid until' },
-    {
-      k: 'permitType',
-      t: 'select',
-      l: 'Right to work',
-      o: ['EU / EEA citizen', 'Temporary residence permit (TRP)', 'National D visa', 'Work permit', 'Other'].map(x => [x, x]),
-      blank: 'Choose'
-    },
-    { k: 'permitNo', l: 'Permit / visa number' },
-    { k: 'permitExpiry', t: 'date', l: 'Permit / visa valid until' },
-    { t: 'h', l: 'Work in Austria' },
-    { k: 'kvGroup', t: 'select', l: 'Austrian wage group (KV)', o: KV().groups.map(g => [g[0], g[1]]), blank: 'Not set' },
-    { k: 'atSv', l: 'Austrian social insurance number, if any' },
-    { t: 'h', l: 'Work in Finland' },
-    { k: 'fiTaxNo', l: 'Finnish tax number (veronumero, 12 digits)' },
-    { k: 'fiHetu', l: 'Finnish personal ID (henkilötunnus), if any' },
-    { k: 'valttiNo', l: 'Valtti card number' },
-    { k: 'valttiExpiry', t: 'date', l: 'Valtti card valid until' },
-    { k: 'sodraNo', l: 'Sodra insurance number (if no Lithuanian personal code)' },
-    { k: 'a1No', l: 'A1 certificate number' },
-    { k: 'a1Expiry', t: 'date', l: 'A1 certificate valid until' },
-    { t: 'h', l: 'Addresses and emergency contact' },
-    { k: 'homeAddress', l: 'Home address (home country)', full: 1 },
-    { k: 'ltAddress', l: 'Address in Lithuania', full: 1 },
-    { k: 'emergencyName', l: 'Emergency contact name' },
-    { k: 'emergencyPhone', l: 'Emergency contact phone' },
     { t: 'h', l: 'Work and pay' },
     { k: 'position', l: 'Position', req: 1 },
     { k: 'projectId', t: 'select', l: 'Project', o: pOpts(), blank: 'Not assigned' },
-    {
-      k: 'taxProfile',
-      t: 'select',
-      l: 'Worker type and tax',
-      o: [
-        ['a1', 'Employee A1: base salary taxed in Lithuania + tax-free allowance'],
-        ['lt', 'Employee LT: works in Lithuania, monthly gross salary paid by days'],
-        ['fin', 'Employee FIN: all Finnish taxes'],
-        ['sub', 'Self-employed or subcontractor: invoices GTG']
-      ],
-      req: 1,
-      full: 1
-    },
     { k: 'resCountry', t: 'select', l: 'Country of tax residence', o: CTRY, blank: 'From the home address', full: 1 },
     { k: 'finTaxRate', t: 'number', l: 'Finnish tax card rate % (Employee FIN only)' },
     { k: 'a1Gross', t: 'number', l: 'A1: base salary taxed in Lithuania, full month € (empty = company default)' },
@@ -113,9 +100,22 @@ const FORMS = {
         ['inactive', 'Inactive']
       ]
     },
+    { t: 'h', l: 'Bank' },
     { k: 'iban', l: 'Bank account (IBAN)' },
     { k: 'bank', l: 'Bank name' },
     { k: 'bic', l: 'Bank SWIFT / BIC' },
+    { t: 'h', l: 'Work in Austria' },
+    { k: 'kvGroup', t: 'select', l: 'Austrian wage group (KV)', o: KV().groups.map(g => [g[0], g[1]]), blank: 'Not set' },
+    { k: 'atSv', l: 'Austrian social insurance number, if any' },
+    { t: 'h', l: 'Work in Finland' },
+    { k: 'fiTaxNo', l: 'Finnish tax number (veronumero, 12 digits)' },
+    { k: 'fiHetu', l: 'Finnish personal ID (henkilötunnus), if any' },
+    { k: 'valttiNo', l: 'Valtti card number' },
+    { k: 'valttiExpiry', t: 'date', l: 'Valtti card valid until' },
+    { t: 'h', l: 'Posting papers (A1 and Sodra)' },
+    { k: 'sodraNo', l: 'Sodra insurance number (if no Lithuanian personal code)' },
+    { k: 'a1No', l: 'A1 certificate number' },
+    { k: 'a1Expiry', t: 'date', l: 'A1 certificate valid until' },
     { t: 'h', l: 'Self-employed or subcontractor (printed on their monthly invoice)' },
     { k: 'ivNo', l: 'Business certificate or registration no.' },
     { k: 'vatNo', l: 'VAT number (if VAT registered)' },
@@ -139,6 +139,23 @@ const FORMS = {
       full: 1
     },
     { k: 'foreignTaxNo', l: 'Tax number in their country of residence' },
+    { t: 'h', l: 'Passport and right to work' },
+    { k: 'passportNo', l: 'Passport number' },
+    { k: 'passportExpiry', t: 'date', l: 'Passport valid until' },
+    {
+      k: 'permitType',
+      t: 'select',
+      l: 'Right to work',
+      o: ['EU / EEA citizen', 'Temporary residence permit (TRP)', 'National D visa', 'Work permit', 'Other'].map(x => [x, x]),
+      blank: 'Choose'
+    },
+    { k: 'permitNo', l: 'Permit / visa number' },
+    { k: 'permitExpiry', t: 'date', l: 'Permit / visa valid until' },
+    { t: 'h', l: 'Addresses and emergency contact' },
+    { k: 'homeAddress', l: 'Home address (home country)', full: 1 },
+    { k: 'ltAddress', l: 'Address in Lithuania', full: 1 },
+    { k: 'emergencyName', l: 'Emergency contact name' },
+    { k: 'emergencyPhone', l: 'Emergency contact phone' },
     { t: 'h', l: 'Skills and kit' },
     { k: 'licence', l: 'Driving licence categories' },
     { k: 'skills', l: 'Certificates / skills' },
@@ -351,9 +368,11 @@ const editor =
     form(
       (cur ? 'Edit ' : col === 'workers' || col === 'clients' ? 'Register ' : 'Add ') + title,
       FORMS[key](),
-      col === 'workers' ? { taxProfile: 'a1', ...(cur || {}), ...(cur ? { taxProfile: profOf(cur) } : {}) } : cur,
+      col === 'workers' ? wkVals(cur) : cur,
       o => {
         const rec = { ...(cur || {}), ...o, id: cur ? cur.id : uid(key[0]) };
+        // The type buttons only steer the form; the tax profile already says the same.
+        delete rec.wType;
         if (col === 'workers' && rec.taxProfile) rec.kind = rec.taxProfile === 'sub' ? 'subcontractor' : 'employee';
         if (col === 'workers' && rec.taxProfile === 'lt') rec.payType = 'monthly';
         if (col === 'workers') {

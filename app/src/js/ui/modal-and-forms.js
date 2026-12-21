@@ -42,6 +42,14 @@ function form(title, fields, vals, save, extra = '', wide, btn = 'Save') {
       const id = 'fld-' + f.k;
       let inp;
       if (f.t === 'h') return `<h3 class="fh">${e(f.l)}</h3>`;
+      // Big choice buttons (one of a few), for a choice that changes the rest of the form.
+      if (f.t === 'seg')
+        return `<fieldset class="full seg" id="${id}"><legend>${e(f.l)}</legend>${f.o
+          .map(
+            ([ov, ol, sub]) =>
+              `<label class="segc"><input type="radio" name="${f.k}" value="${e(ov)}"${String(v) === String(ov) ? ' checked' : ''}${f.req ? ' required' : ''}><span><b>${e(ol)}</b>${sub ? `<small>${e(sub)}</small>` : ''}</span></label>`
+          )
+          .join('')}</fieldset>`;
       if (f.t === 'select') inp = `<select id="${id}" name="${f.k}"${f.req ? ' required' : ''}>${opt(f.o, v, f.blank)}</select>`;
       else if (f.t === 'checks') {
         const sel = Array.isArray(v) ? v : [];
