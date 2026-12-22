@@ -137,7 +137,7 @@
 .dl dd small {
   display: block;
   margin-top: 3px;
-  color: #64748b;
+  color: var(--mute);
   font-size: 12.5px;
   line-height: 1.4;
 }
@@ -347,7 +347,7 @@ b.pos {
 }
 .mday.ro.on.pending > span {
   background: var(--acc2);
-  color: var(--acc);
+  color: var(--accT);
   border: 1px solid transparent;
 }
 .mday.ro.on.rejected > span {
@@ -626,7 +626,7 @@ td.nw {
 .btdrop svg {
   width: 22px;
   height: 22px;
-  color: var(--acc);
+  color: var(--accT);
   flex: none;
 }
 .btdrop b {
@@ -714,7 +714,7 @@ td.nw {
 }
 button.btf:hover {
   border-color: var(--acc);
-  color: var(--acc);
+  color: var(--accT);
 }
 button.btf:focus-visible {
   outline: 3px solid color-mix(in srgb, var(--acc) 45%, transparent);
@@ -831,7 +831,7 @@ button.btf:focus-visible {
   border-top: 1px solid var(--line);
 }
 .btfoot .link {
-  color: var(--acc);
+  color: var(--accT);
   margin-left: 6px;
 }
 .bprev {

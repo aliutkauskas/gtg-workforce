@@ -209,7 +209,7 @@
   display: block;
 }
 .to {
-  color: var(--acc);
+  color: var(--accT);
   font-weight: 700;
 }
 .seq {
@@ -261,7 +261,7 @@
 .chip.next {
   border-color: var(--acc);
   background: var(--acc2);
-  color: var(--acc);
+  color: var(--accT);
 }
 button.chip {
   cursor: pointer;
@@ -352,7 +352,7 @@ button.chip:hover {
 }
 .steps li.now {
   background: var(--acc2);
-  color: var(--acc);
+  color: var(--accT);
   outline: 2px solid var(--acc);
 }
 button.big {

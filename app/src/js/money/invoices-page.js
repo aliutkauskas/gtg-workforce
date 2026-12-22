@@ -73,11 +73,10 @@ Object.assign(A, {
       [
         {
           k: 'kind',
-          t: 'select',
+          t: 'seg',
           l: 'How do you charge?',
-          o: Object.entries(INVK).map(([k, v]) => [k, v[0] + ': ' + v[1]]),
+          o: ['items', 'hours', 'claim'].map(k => [k, ...INVK[k]]),
           req: 1,
-          full: 1,
           d: 'items'
         },
         {

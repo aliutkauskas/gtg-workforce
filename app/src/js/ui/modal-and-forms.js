@@ -27,9 +27,24 @@ function mSel(attrs, v, blank) {
 }
 function modal(html, wide) {
   layer.innerHTML = `<div class="ov" data-a="ovClose"><div class="modal${wide ? ' wide' + (typeof wide === 'string' ? ' m-' + wide : '') : ''}" role="dialog" aria-modal="true">${html}</div></div>`;
-  const f = layer.querySelector('input,select,textarea,button');
+  let f = layer.querySelector('input,select,textarea,button');
+  // choice cards: start on the one that is chosen
+  if (f && f.type === 'radio') f = layer.querySelector(`input[name="${f.name}"]:checked`) || f;
   f && f.focus();
 }
+// Project form: the Finnish and Austrian site details show only for a site in that country (or when already filled in).
+const SITE_ONLY = { mainContractor: ['FI', 'AT'], mcCode: ['FI'], siteNo: ['FI', 'AT'], atUid: ['AT'], buak: ['AT'] };
+function siteToggle() {
+  const c = $('#fld-country');
+  if (!c || !$('#fld-atUid')) return;
+  Object.entries(SITE_ONLY).forEach(([k, on]) => {
+    const i = $('#fld-' + k);
+    if (i) i.closest('label').hidden = !on.includes(c.value) && !i.value;
+  });
+}
+document.addEventListener('change', ev => {
+  if (ev.target.id === 'fld-country') siteToggle();
+});
 let onSave = null,
   lastForm = null;
 function form(title, fields, vals, save, extra = '', wide, btn = 'Save') {
@@ -78,6 +93,7 @@ function form(title, fields, vals, save, extra = '', wide, btn = 'Save') {
   }, 0);
   secFold();
   profToggle();
+  siteToggle();
   const fm_ = $('#mf');
   fm_.dataset.types = JSON.stringify(Object.fromEntries(fields.filter(f => f.t !== 'h').map(f => [f.k, f.t || 'text'])));
 }

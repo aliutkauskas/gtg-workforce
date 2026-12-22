@@ -175,7 +175,7 @@ select.login {
 .cashc .link {
   font-size: 13px;
   margin-top: 8px;
-  color: var(--acc);
+  color: var(--accT);
 }
 .cbars b {
   text-align: right;
@@ -336,7 +336,7 @@ select.login {
 }
 .sxd summary {
   cursor: pointer;
-  color: var(--acc);
+  color: var(--accT);
   font-weight: 600;
   font-size: 13.5px;
   padding: 6px 0;

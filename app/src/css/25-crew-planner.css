@@ -58,7 +58,7 @@
   padding-left: 6px;
 }
 .plh .plt span.on {
-  color: var(--acc);
+  color: var(--accT);
   font-weight: 700;
 }
 .plc {
@@ -144,7 +144,7 @@
   box-shadow: var(--sh);
   display: grid;
   place-items: center;
-  color: var(--acc);
+  color: var(--accT);
 }
 .plf svg {
   width: 11px;
@@ -186,7 +186,7 @@
 .plk svg {
   width: 13px;
   height: 13px;
-  color: var(--acc);
+  color: var(--accT);
 }
 .plbar {
   flex-wrap: wrap;

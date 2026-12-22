@@ -202,11 +202,11 @@ const FORMS = {
       o: [...SITE_CTRY.map(c => [c, ctryName(c)]), ['other', 'Other']],
       blank: 'Lithuania'
     },
-    { k: 'mainContractor', l: 'Main contractor (Finland: receives the worker list; Austria: client named on the ZKO3 notice)' },
-    { k: 'mcCode', l: 'Main contractor business ID (Y-tunnus)' },
+    { k: 'mainContractor', l: 'Main contractor' },
+    { k: 'mcCode', l: 'Main contractor business ID' },
     { k: 'siteNo', l: 'Site number or worksite ID' },
-    { k: 'atUid', l: 'Austria: client UID number (ATU…)' },
-    { k: 'buak', t: 'select', l: 'Austria: BUAK holiday surcharge (construction work)', o: [['on', 'On']], blank: 'Off' }
+    { k: 'atUid', l: 'Client UID number (ATU…)' },
+    { k: 'buak', t: 'select', l: 'BUAK holiday surcharge (construction work)', o: [['on', 'On']], blank: 'Off' }
   ],
   client: () => [
     { t: 'h', l: 'Type of work' },

@@ -74,7 +74,7 @@
   padding: 1px 7px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--acc) 14%, transparent);
-  color: var(--acc);
+  color: var(--accT);
   font-size: 11px;
   font-weight: 700;
   vertical-align: 1px;
@@ -255,7 +255,7 @@
 }
 .jpf #jp-n {
   margin-right: auto;
-  color: var(--acc);
+  color: var(--accT);
   font-size: 14px;
   white-space: nowrap;
 }
@@ -312,7 +312,7 @@
   font:
     800 24px var(--fh),
     sans-serif;
-  color: var(--acc);
+  color: var(--accT);
 }
 .jp b small {
   font-size: 14px;
@@ -366,7 +366,7 @@
 }
 .jd summary {
   cursor: pointer;
-  color: var(--acc);
+  color: var(--accT);
   font-weight: 600;
   font-size: 14px;
 }
@@ -412,7 +412,7 @@
 }
 .dnb:hover,
 .dnb.on {
-  color: var(--acc);
+  color: var(--accT);
   background: var(--acc2);
 }
 .dnb .i {

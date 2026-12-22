@@ -81,7 +81,7 @@ nav.side button.on {
   color: #fff;
 }
 nav.side button.on svg {
-  color: var(--acc);
+  color: var(--accT);
 }
 nav.side button:focus-visible {
   outline: 2px solid var(--acc);
