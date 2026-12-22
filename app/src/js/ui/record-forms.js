@@ -237,6 +237,15 @@ const FORMS = {
     { t: 'h', l: 'Billing and contract' },
     { k: 'billingEmail', t: 'email', l: 'Invoices go to (email)' },
     { k: 'terms', t: 'number', l: 'Payment terms, days', d: 30 },
+    {
+      k: 'noChase',
+      t: 'select',
+      l: 'Automatic payment reminders',
+      o: [
+        ['', 'Send them when an invoice is late'],
+        ['1', 'Never send them to this client']
+      ]
+    },
     { k: 'contractNo', l: 'Framework contract no.' },
     { k: 'contractStart', t: 'date', l: 'Contract start' },
     { k: 'contractEnd', t: 'date', l: 'Contract end' },

@@ -2,7 +2,7 @@
  * accounting/month-end-page.js
  * The Month-end page, payment reminders, and saving a supplier bill.
  */
-const REM = [1, 7, 14, 30];
+const REM = [3, 10, 20]; // days after the due date; the automatic reminders use the same (pb_hooks/gtg_chase.js)
 const remDue = i => {
   if (invSt(i) !== 'overdue') return false;
   const od = days(i.due, today);

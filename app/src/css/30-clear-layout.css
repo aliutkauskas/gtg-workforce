@@ -393,3 +393,23 @@ input[type='file']::file-selector-button {
   opacity: 0;
   cursor: pointer;
 }
+
+/* The payment reminders window. */
+#layer .chsw {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  margin: 14px 0 10px;
+}
+#chase h3 {
+  margin: 18px 0 4px;
+}
+#chase .list button {
+  flex: none;
+  white-space: nowrap;
+}
+#chase .list > div > div:first-child {
+  min-width: 0;
+}

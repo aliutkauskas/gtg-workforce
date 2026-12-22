@@ -51,6 +51,7 @@ documents/templates-and-requests.js
 documents/files-and-signing.js
 documents/page.js
 money/invoices-page.js
+money/payment-reminders.js
 money/payslips-page.js
 money/advances.js
 money/supplier-bills-page.js

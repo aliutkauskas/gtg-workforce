@@ -212,6 +212,7 @@ Client invoices, payslips, supplier bills, rates, bank.
 | `invoices-editor.js` | The invoice editor. |
 | `invoices-email.js` | Emailing an invoice or a payslip. |
 | `invoices-page.js` | The Client invoices page. |
+| `payment-reminders.js` | Automatic payment reminders to clients: on/off, who is next, what was sent. The server plans and emails them (`pb_hooks/gtg_chase.js`: days 3, 10, 20, weekdays 08:00 Vilnius, one email per client) with the invoice PDFs the page hands over (`_paper`). Off until turned on; `noChase` on a client stops it. |
 | `payslips-editor-and-document.js` | The payslip editor, self-billing invoice numbers, and the printed payslip and self-employed invoice. |
 | `payslips-page.js` | The Payslips page. |
 | `advances.js` | Money advances: a worker asks (My advances), someone approves, it is marked paid, and it comes off the next payslip (`deds` with `advId`). Rules: `advRefusal` in `pb_hooks/gtg_lib.js`; messages: `pb_hooks/gtg_advance.js`. |

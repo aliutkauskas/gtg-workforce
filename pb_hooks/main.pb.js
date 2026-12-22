@@ -462,6 +462,22 @@ routerAdd("POST", "/api/gtg/mail/doc", (e) => {
   catch (x) { throw new BadRequestError("Sending failed: " + (x && x.message || x)) }
   return e.json(200, { ok: true, to: to, cc: cc, by: e.auth.getString("name") || e.auth.email() });
 }, $apis.requireAuth("users"));
+// ----- automatic payment reminders to clients (gtg_chase.js) -----
+routerAdd("GET", "/api/gtg/chase", (e) => { const X = require(`${__hooks}/gtg_chase.js`); X.guard(e.auth); return e.json(200, X.state()) }, $apis.requireAuth("users"));
+routerAdd("POST", "/api/gtg/chase", (e) => {
+  const X = require(`${__hooks}/gtg_chase.js`); X.guard(e.auth);
+  X.turn(!!(e.requestInfo().body || {}).on, e.auth.getString("name")); return e.json(200, X.state());
+}, $apis.requireAuth("users"));
+routerAdd("POST", "/api/gtg/chase/paper", (e) => { // the page hands over the printed invoice
+  const X = require(`${__hooks}/gtg_chase.js`), b = e.requestInfo().body || {}; X.guard(e.auth);
+  X.paper(String(b.id || ""), b.html); return e.json(200, { ok: true });
+}, $apis.requireAuth("users"));
+routerAdd("POST", "/api/gtg/chase/run", (e) => {
+  const X = require(`${__hooks}/gtg_chase.js`); X.guard(e.auth);
+  if (!X.state().mail) throw new BadRequestError("Email is not switched on here.");
+  if (!X.state().on) throw new BadRequestError("Turn automatic reminders on first.");
+  return e.json(200, X.run("manual"));
+}, $apis.requireAuth("users"));
 routerAdd("POST", "/api/gtg/expiry/run", (e) => {
   if (e.auth.getString("role") !== "superadmin") throw new ForbiddenError("Super admin only");
   const M = require(`${__hooks}/gtg_mail.js`);

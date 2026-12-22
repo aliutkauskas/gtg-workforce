@@ -144,6 +144,16 @@ function sendWith(to, cc, subject, html, fileName, filePath, extra) {
   try { extra.forEach(x => { const rd = fs.getReader(x.key); open.push(rd); msg.attachments[x.name] = rd }); $app.newMailClient().send(msg) }
   finally { open.forEach(r => { try { r.close() } catch (_) { } }); fs.close() }
 }
+// Send with several PDFs made by the app ([{ name, path }]): the payment reminders.
+function sendFiles(to, subject, html, files) {
+  if (isTest()) throw new Error("This is the test copy, so email is switched off.");
+  const s = $app.settings(), open = [];
+  if (!s.smtp.enabled) throw new Error("Email is not set up yet. Open the Email page and save the mail settings.");
+  const msg = new MailerMessage({ from: { address: s.meta.senderAddress, name: s.meta.senderName }, to: [{ address: to }], subject: subject, html: html });
+  msg.attachments = {};
+  try { files.forEach(f => { const rd = $filesystem.fileFromPath(f.path).reader.open(); open.push(rd); msg.attachments[f.name] = rd }); $app.newMailClient().send(msg) }
+  finally { open.forEach(r => { try { r.close() } catch (_) { } }) }
+}
 function welcome(rec) {
   const name = rec.getString("name") || "there", url = appUrl();
   // Welcome links last 3 days; forgotten-password links (PocketBase's own) last 1 hour. Either stops working once used.
@@ -294,7 +304,8 @@ function cronTick() {
   if (cur.data.expiry !== false && cur.data.lastExp !== ymd(local)) { try { runExpiry("schedule") } catch (e) { console.log("expiry reminders failed", e) } }
   const dd = ymd(local).slice(8, 10);
   if ((dd === "10" || dd === "14") && sysGet().data.tax !== false && sysGet().data.lastTax !== ymd(local)) { try { runTax("schedule") } catch (e) { console.log("tax reminders failed", e) } }
+  try { require(`${__hooks}/gtg_chase.js`).tick(local) } catch (e) { console.log("payment reminders failed", e) }
   const c2 = sysGet(); if (c2.data.enabled === false || c2.data.lastRun === ymd(local)) return;
   runReminders("schedule");
 }
-module.exports = { vilnius, runTax, taxOpen, sendWith, extraFiles, isTest, runExpiry, expiryItems, send, shell, welcome, runReminders, cronTick, sysGet, sysSave, appUrl, activeHtml, sealDoc, mailQuota };
+module.exports = { vilnius, runTax, taxOpen, sendWith, sendFiles, extraFiles, isTest, runExpiry, expiryItems, send, shell, welcome, runReminders, cronTick, sysGet, sysSave, appUrl, activeHtml, sealDoc, mailQuota };
