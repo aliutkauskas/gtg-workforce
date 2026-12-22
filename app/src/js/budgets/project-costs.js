@@ -84,7 +84,7 @@ function projMonth(p, m) {
   const whole = invM.filter(i => invKind(i) !== 'hours' && i.projectId === p.id);
   const invL = invM
     .filter(i => invKind(i) === 'hours')
-    .flatMap(i => (i.lines || []).filter(l => l.projectId === p.id || String(l.desc || '').includes(tag)));
+    .flatMap(i => invCalc(i).rows.filter(l => l.projectId === p.id || String(l.desc || '').includes(tag)));
   const hs = D.hours.filter(h => h.projectId === p.id && h.date.startsWith(m) && h.status !== 'rejected');
   hs.forEach(h => {
     const x = rateOf(h.workerId, p.id);

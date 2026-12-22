@@ -22,10 +22,14 @@ P.invoices = () => {
         : 'Hours · ' + fm(i.period);
   };
   const rows = L.map(i => {
-    const x = invCalc(i),
+    // The office sees euros with the invoice amount under it; a client sees the invoice as it was sent.
+    const cl = r === 'client',
+      x = cl ? invCalcN(i) : invCalc(i),
+      m = v => cMoney(v, cl ? i.cur : ''),
+      own = !cl && invFx(i) ? `<small>${cMoney(invCalcN(i).total, i.cur)}</small>` : '',
       st = invSt(i);
     const ed = (i.history || []).filter(h => /^Changed/.test(h.what || '')).length;
-    return `<tr><td><button class="link nw" data-a="viewInv" data-id="${e(i.id)}">${e(i.number)}</button><small>${ktxt(i)}${ed && r !== 'client' ? ` · edited${ed > 1 ? ' ' + ed + '×' : ''}` : ''}</small>${fin && i.check ? `<button class="chkf" data-a="viewInv" data-id="${e(i.id)}">${ic('alert')}Check: lines ${eur(i.check.sum)}, invoice ${eur(i.check.printed)}</button>` : fin && invOldRead(i) ? `<button class="chkf" data-a="viewInv" data-id="${e(i.id)}">${ic('alert')}Check: only 1 line taken from the file</button>` : ''}</td>${r !== 'client' ? `<td>${e(cname(i.clientId))}</td>` : ''}<td class="num">${eur(x.net)}</td><td class="num"><b>${eur(x.total)}</b>${i.rc ? '<small>reverse charge</small>' : ''}</td><td class="nw">${fd(i.issued)}<small>due ${fd(i.due)}</small></td><td>${pill(st)}${(i.reminders || []).length ? `<small>${i.reminders.length} reminder${i.reminders.length > 1 ? 's' : ''}, last ${fd(i.reminders[i.reminders.length - 1])}</small>` : ''}</td><td><div class="acts">${fin && i.status === 'draft' ? `<button class="sm" data-a="invSet" data-id="${e(i.id)}" data-s="sent">Mark sent</button>` : ''}${fin && st === 'overdue' ? `<button class="sm${remDue(i) ? ' pri' : ''}" data-a="remind" data-id="${e(i.id)}">Remind</button>` : ''}${fin && ['sent'].includes(i.status) ? `<button class="sm ok" data-a="invSet" data-id="${e(i.id)}" data-s="paid">${i.creditOf ? 'Mark refunded' : 'Mark paid'}</button>` : ''}${fin ? `<button class="sm" data-a="invEdit" data-id="${e(i.id)}">Edit</button>` : ''}<button class="sm" data-a="viewInv" data-id="${e(i.id)}">View</button></div></td></tr>`;
+    return `<tr><td><button class="link nw" data-a="viewInv" data-id="${e(i.id)}">${e(i.number)}</button><small>${ktxt(i)}${ed && r !== 'client' ? ` · edited${ed > 1 ? ' ' + ed + '×' : ''}` : ''}</small>${fin && i.check ? `<button class="chkf" data-a="viewInv" data-id="${e(i.id)}">${ic('alert')}Check: lines ${cMoney(i.check.sum, i.cur)}, invoice ${cMoney(i.check.printed, i.cur)}</button>` : fin && invOldRead(i) ? `<button class="chkf" data-a="viewInv" data-id="${e(i.id)}">${ic('alert')}Check: only 1 line taken from the file</button>` : ''}</td>${r !== 'client' ? `<td>${e(cname(i.clientId))}</td>` : ''}<td class="num">${m(x.net)}</td><td class="num"><b>${m(x.total)}</b>${own}${i.rc ? '<small>reverse charge</small>' : ''}</td><td class="nw">${fd(i.issued)}<small>due ${fd(i.due)}</small></td><td>${pill(st)}${(i.reminders || []).length ? `<small>${i.reminders.length} reminder${i.reminders.length > 1 ? 's' : ''}, last ${fd(i.reminders[i.reminders.length - 1])}</small>` : ''}</td><td><div class="acts">${fin && i.status === 'draft' ? `<button class="sm" data-a="invSet" data-id="${e(i.id)}" data-s="sent">Mark sent</button>` : ''}${fin && st === 'overdue' ? `<button class="sm${remDue(i) ? ' pri' : ''}" data-a="remind" data-id="${e(i.id)}">Remind</button>` : ''}${fin && ['sent'].includes(i.status) ? `<button class="sm ok" data-a="invSet" data-id="${e(i.id)}" data-s="paid">${i.creditOf ? 'Mark refunded' : 'Mark paid'}</button>` : ''}${fin ? `<button class="sm" data-a="invEdit" data-id="${e(i.id)}">Edit</button>` : ''}<button class="sm" data-a="viewInv" data-id="${e(i.id)}">View</button></div></td></tr>`;
   });
   const all = r === 'client' ? D.invoices.filter(i => i.clientId === S.id && i.status !== 'draft') : D.invoices;
   const open = all.filter(i => ['sent', 'overdue'].includes(invSt(i)));
@@ -34,7 +38,7 @@ P.invoices = () => {
       r === 'client' ? 'Invoices' : 'Client invoices',
       `${pl(all.length, 'invoice', 'invoices')} · ${eur(sum(open, i => invCalc(i).total))} outstanding incl. VAT`,
       fin
-        ? `<button data-a="coEdit">${ic('building')}Company details</button><button class="pri" data-a="invNew">${ic('plus')}New invoice</button>`
+        ? `<button data-a="coEdit">${ic('building')}Company details</button>${certOn() ? `<button data-a="certNew">${ic('receipt')}Invoice from certificate</button>` : ''}<button class="pri" data-a="invNew">${ic('plus')}New invoice</button>`
         : ''
     ) +
     (r !== 'client'

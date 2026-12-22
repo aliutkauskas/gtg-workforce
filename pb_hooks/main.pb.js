@@ -727,6 +727,13 @@ routerAdd("GET", "/api/gtg/read", (e) => {
   return e.json(200, { on: !!require(`${__hooks}/gtg_bills.js`).status().configured });
 }, $apis.requireAuth("users"));
 
+// The official exchange rate of a day, for invoices and bills in another currency (office only).
+routerAdd("GET", "/api/gtg/fx", (e) => {
+  const L = require(`${__hooks}/gtg_lib.js`), u = L.me(e.auth), q = e.request.url.query();
+  if (!u || L.STAFF.indexOf(u.role) < 0) throw new ForbiddenError("Only the office can do that");
+  return e.json(200, require(`${__hooks}/gtg_fx.js`).rate(q.get("cur"), q.get("date")));
+}, $apis.requireAuth("users"));
+
 // ---------- sign-in: stop password guessing without locking people out ----------
 // The per-address limit is kept high so a whole crew can sign in from one site Wi-Fi.
 // Guessing is stopped per account and address: 8 wrong passwords for one email from one address within 10 minutes

@@ -311,7 +311,7 @@ const SCHEMA = {
   type: "object", additionalProperties: false,
   properties: {
     is_invoice: { type: "boolean" },
-    doc_type: { type: "string", enum: ["invoice", "credit_note", "receipt", "proforma", "statement", "other"] },
+    doc_type: { type: "string", enum: ["invoice", "credit_note", "receipt", "proforma", "statement", "payment_certificate", "other"] },
     seller: S, seller_code: S, seller_vat: S, seller_iban: S, buyer: S, buyer_code: S, buyer_vat: S, buyer_address: S,
     invoice_no: S, date: S, due: S, payment_days: S, reference: S, attention: S, period: S, period_start: S, currency: S, net: S, vat: S, total: S,
     vat_rate: { type: "string", enum: ["21", "9", "5", "0", "rc", "other", ""] },
@@ -333,7 +333,8 @@ function system(us) {
     "Copy values as they are written. If something is not on the document, return an empty string for it. Do not work out or guess a value that is not printed, with one exception: the VAT rate may be worked out from the net and VAT amounts.",
     "Fields:",
     "- is_invoice: true when this is a document that asks for or confirms a payment (invoice, receipt, credit note, proforma, booking confirmation with a price). False for anything else, such as a contract, a statement of account, an advert or a blank form.",
-    "- doc_type: the closest type.",
+    "- doc_type: the closest type. payment_certificate is a document in which a client or main contractor confirms how much of a contractor's work it accepts and will pay (payment certificate, interim certificate, certificate of payment, payment notice, maksutodistus, Zahlungsfreigabe, atliktų darbų aktas), so that the contractor can invoice that amount.",
+    "- For a payment_certificate: is_invoice is false; seller is the contractor who did the work and is to be paid, and buyer is the client who certifies and pays, whoever issued the document; invoice_no is the certificate number; date is the certificate date; net is the amount certified for payment now, without VAT, after previous payments and retention are taken off; when VAT is not mentioned, leave vat, total and vat_rate empty; reference is the contract, order or PO number.",
     "- seller: the seller's name as printed, with its legal form (UAB, MB, Oy, GmbH, AB and so on).",
     "- seller_code: the seller's company registration code or business ID (įmonės kodas, Y-tunnus, Firmenbuchnummer, org.nr). Not the VAT code.",
     "- seller_vat: the seller's VAT code with its country letters, for example LT100001234567 or FI12345678.",
@@ -486,17 +487,20 @@ function isUs(p, us) {
   const n = nameKey(p.name); if (n.length < 4) return false;
   return [us.name, us.alt].map(nameKey).some((m) => m.length >= 4 && (m === n || (m.length >= 8 && (" " + n + " ").indexOf(" " + m + " ") >= 0)));
 }
-function tidy(raw, us) {
+function tidy(raw, us, as) {
   const r = raw && typeof raw === "object" ? raw : {};
   const vatK = (v) => clean(v, 24).replace(/\s/g, "").toUpperCase(), ibanK = (v) => clean(v, 40).replace(/\s/g, "").toUpperCase();
   // Older answers (and the stand-in) may still name the parties supplier / buyer.
-  const seller = { name: clean(r.seller != null ? r.seller : r.supplier, 140), code: clean(r.seller_code != null ? r.seller_code : r.supplier_code, 30), vat: vatK(r.seller_vat != null ? r.seller_vat : r.supplier_vat), iban: ibanK(r.seller_iban != null ? r.seller_iban : r.supplier_iban) };
-  const buyer = { name: clean(r.buyer, 140), code: clean(r.buyer_code, 30), vat: vatK(r.buyer_vat), address: clean(r.buyer_address, 200) };
-  const sellerUs = isUs(seller, us), buyerUs = isUs(buyer, us);
+  let seller = { name: clean(r.seller != null ? r.seller : r.supplier, 140), code: clean(r.seller_code != null ? r.seller_code : r.supplier_code, 30), vat: vatK(r.seller_vat != null ? r.seller_vat : r.supplier_vat), iban: ibanK(r.seller_iban != null ? r.seller_iban : r.supplier_iban) };
+  let buyer = { name: clean(r.buyer, 140), code: clean(r.buyer_code, 30), vat: vatK(r.buyer_vat), address: clean(r.buyer_address, 200) };
+  let sellerUs = isUs(seller, us), buyerUs = isUs(buyer, us);
+  // A payment certificate: the client confirms what we may invoice. Uploaded as one, it is one, and we are the payee.
+  const cert = as === "cert" || (r.doc_type === "payment_certificate" && !buyerUs);
+  if (as === "cert" && buyerUs && !sellerUs) { const t = seller; seller = buyer; buyer = Object.assign({ address: "" }, t); sellerUs = true; buyerUs = false }
   // We issued it: an invoice to a client. Otherwise it is a bill from the seller.
-  const sale = sellerUs && !buyerUs;
+  const sale = cert || (sellerUs && !buyerUs);
   const x = {
-    isInvoice: r.is_invoice !== false, docType: ["invoice", "credit_note", "receipt", "proforma", "statement", "other"].indexOf(r.doc_type) >= 0 ? r.doc_type : "invoice",
+    isInvoice: r.is_invoice !== false, docType: cert ? "payment_certificate" : ["invoice", "credit_note", "receipt", "proforma", "statement", "payment_certificate", "other"].indexOf(r.doc_type) >= 0 ? r.doc_type : "invoice",
     dir: sale ? "sale" : "buy",
     supplier: sale ? "" : seller.name, supplierCode: sale ? "" : seller.code, supplierVat: sale ? "" : seller.vat, supplierIban: sale ? "" : seller.iban,
     client: sale ? buyer.name : "", clientCode: sale ? buyer.code : "", clientVat: sale ? buyer.vat : "", clientAddress: sale ? buyer.address : "",
@@ -514,6 +518,9 @@ function tidy(raw, us) {
   if (has("total") && !has("net") && !has("vat")) { x.net = x.total; x.vat = 0; x.onlyTotal = true }
   if (has("net") && has("vat") && has("total") && Math.abs(x.net + x.vat - x.total) > 0.02) x.sumOff = true;
   if (!x.vatRate && !x.onlyTotal && has("net") && has("vat") && x.net) { const p = x.vat / x.net * 100; const hit = [21, 9, 5, 0].filter((k) => Math.abs(p - k) < 0.35)[0]; x.vatRate = hit !== undefined ? String(hit) : "other" }
+  // A certificate often shows one amount and says nothing about VAT: that amount is without VAT, and the client's usual
+  // VAT is put on the invoice.
+  if (cert) { x.cert = true; delete x.onlyTotal; if (!x.vat && ["21", "9", "5", "rc"].indexOf(x.vatRate) < 0) { x.vat = ""; x.vatRate = ""; x.total = x.net } }
   // The document's own structure: every line, the period, the reference and the payment terms.
   const day = okDay(r.period_start), pd = /^\d{1,3}$/.test(String(r.payment_days || "").trim()) ? +String(r.payment_days).trim() : "";
   x.v = 2; x.custRef = /^(n\/?a|-|—|none)$/i.test(clean(r.reference, 80)) ? "" : clean(r.reference, 80); x.attn = clean(r.attention, 80);
@@ -562,12 +569,12 @@ function newKey() { return "b" + Date.now().toString(36) + $security.randomStrin
 
 // What can be read: who may ask, the instructions, the answer shape and the clean-up for each.
 const KINDS = {
-  bill: { roles: READERS, schema: SCHEMA, system: () => system(ourLine()), tidy: (raw) => tidy(raw, ourId()) },
+  bill: { roles: READERS, schema: SCHEMA, system: () => system(ourLine()), tidy: (raw, as) => tidy(raw, ourId(), as) },
   flight: { roles: L.STAFF, schema: FSCHEMA, system: fsystem, tidy: tidyFlight },
   doc: { roles: L.STAFF, schema: DSCHEMA, system: dsystem, tidy: tidyDoc }
 };
 // One paid read, counted against the daily ceiling. Returns { x, kind, model } or throws a BadRequestError with the reason.
-function readFile(u, name, K) {
+function readFile(u, name, K, as) {
   const cfg = Object.assign({}, cfgGet().data), now = new Date().toISOString();
   if (!cfg.key) throw new BadRequestError("nokey");
   const made = blockFor(u, name);
@@ -578,7 +585,7 @@ function readFile(u, name, K) {
   const raw = parseAnswer(ans.j), us = ans.j.usage || {}, c2 = Object.assign({}, cfgGet().data);
   c2.lastOk = now; c2.lastError = ""; c2.read = (+c2.read || 0) + 1; c2.inTok = (+c2.inTok || 0) + (+us.input_tokens || 0); c2.outTok = (+c2.outTok || 0) + (+us.output_tokens || 0); c2.shape = ans.shape;
   cfgSave(cfgGet(), c2);
-  return { x: K.tidy(raw), kind: made.kind, model: clean(ans.j.model || model(), 60), at: now };
+  return { x: K.tidy(raw, as), kind: made.kind, model: clean(ans.j.model || model(), 60), at: now };
 }
 // Reads a file that is being attached in a form (a flight ticket, a worker's document, a bill) and answers with the
 // fields found. Nothing is stored: the form on the page is filled in and the person saves it as usual.
@@ -601,6 +608,7 @@ function read(auth, body) {
   if (rec.getString("owner") !== auth.id && READERS.indexOf(auth.getString("role")) < 0) throw new ForbiddenError("This is not your file.");
   const name = clean(body.fileName || rec.getString("file"), 120) || "bill", now = new Date().toISOString();
   const bill = { status: "new", src: "upload", fileUrl: "/_blob/" + rec.id, fileName: name, fileType: clean(body.fileType, 80), by: clean(auth.getString("name") || auth.email(), 80), at: now, x: {}, err: "" };
+  const as = body.as === "cert" ? "cert" : ""; if (as) bill.as = as; // uploaded as a payment certificate
   const want = /^b[a-z0-9]{6,30}$/.test(String(body.id || "")) ? String(body.id) : "", was = want ? L.getDoc("bills", want) : null;
   const again = !!was && was.data.fileUrl === bill.fileUrl && (was.data.status === "failed" || (was.data.status === "new" && (was.data.x || {}).v !== 2));
   const key = want && (!was || again) ? want : newKey(); // a failed one, or one read before sent and received were told apart, is read again in place
@@ -609,9 +617,9 @@ function read(auth, body) {
   if (bytes.length > MAXB) return fail("This file is bigger than 8 MB, so it was not read automatically.");
   const u = u8(bytes); bill.hash = $security.sha256(String(u.length) + ":" + b64(u.subarray(0, Math.min(u.length, 300000))));
   // The same file again: answer with what is already known, and spend nothing.
-  const same = L.listCol("bills").find((b) => b.hash && b.hash === bill.hash && b.status !== "failed" && (b.x || {}).v === 2 && b.id !== key);
+  const same = L.listCol("bills").find((b) => b.hash && b.hash === bill.hash && b.status !== "failed" && (b.x || {}).v === 2 && (!as || (b.x || {}).cert) && b.id !== key);
   if (same && !again) { bill.dupOf = same.id; bill.x = same.x || {}; bill.kind = same.kind || ""; bill.read = same.read || ""; return saveBill(key, bill) }
-  let r; try { r = readFile(u, name, KINDS.bill) } catch (x) { return fail(noKey(x) ? "nokey" : (x && x.message) || String(x)) }
+  let r; try { r = readFile(u, name, KINDS.bill, as) } catch (x) { return fail(noKey(x) ? "nokey" : (x && x.message) || String(x)) }
   bill.kind = r.kind; bill.x = r.x; bill.read = r.at; bill.model = r.model;
   return saveBill(key, bill);
 }

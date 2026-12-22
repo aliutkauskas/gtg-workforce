@@ -250,9 +250,9 @@ const ENUMS = {
 };
 // Money and count fields (at any depth) must be numbers, or empty.
 const NUMK = {
-  assets: ["cost", "life", "residual"], bills: ["net", "vat", "total"], cars: ["mileage", "monthly"], costs: ["amount", "vatRate"], diary: ["headcount", "temp"], flights: ["cost"],
+  assets: ["cost", "life", "residual"], bills: ["net", "vat", "total"], cars: ["mileage", "monthly"], costs: ["amount", "vatRate", "fxAmt", "fxNet", "fxRate", "fxEur"], diary: ["headcount", "temp"], flights: ["cost"],
   hours: ["dayFrac", "hours", "ot"], houses: ["beds", "rent"], journal: ["cr", "dr"], pos: ["value"], stays: ["deduction"], tools: ["value"], rates: ["bill", "billOt", "pay", "payOt"],
-  invoices: ["certified", "pct", "prev", "price", "qty", "retention", "value", "vatRate", "total", "net", "paidAmt", "amount"],
+  invoices: ["certified", "pct", "prev", "price", "qty", "retention", "value", "vatRate", "total", "net", "paidAmt", "amount", "rate", "fxAmt"],
   payslips: ["days", "deduction", "hours", "ltSalary", "ot", "otPay", "regPay", "wDays", "wage", "wdTotal", "net", "gross", "bonus"],
   projects: ["bCars", "bFlights", "bHousing", "bOther", "bWages", "budget", "contractValue", "defectsMonths", "otRate", "rate", "targetMargin", "value", "lat", "lng", "radius"],
   quotes: ["hours", "labourRate", "materials", "oCars", "oFlights", "oHousing", "oOther", "payDays", "retention", "value"],

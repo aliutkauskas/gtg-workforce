@@ -14,9 +14,9 @@ async function mailDoc(o) {
 function invMailForm(i) {
   const c = by('clients', i.clientId) || {};
   const co = COMP();
-  const t = invCalc(i);
+  const t = invCalcN(i);
   const to = c.billingEmail || c.email || '';
-  const txt = `Hello${c.contact ? ' ' + c.contact.split(' ')[0] : ''},\n\nPlease find attached invoice ${i.number} for ${eur(t.total)}, due on ${fd(i.due)}.${co.iban ? `\n\nPayment to ${co.name || 'GTGlobal Engineering'}, IBAN ${co.iban}${co.bic ? ', BIC ' + co.bic : ''}, reference ${i.number}.` : ''}\n\nKind regards,\n${whoName()}\n${co.name || 'GTGlobal Engineering'}`;
+  const txt = `Hello${c.contact ? ' ' + c.contact.split(' ')[0] : ''},\n\nPlease find attached invoice ${i.number} for ${cMoney(t.total, i.cur)}, due on ${fd(i.due)}.${co.iban ? `\n\nPayment to ${co.name || 'GTGlobal Engineering'}, IBAN ${co.iban}${co.bic ? ', BIC ' + co.bic : ''}, reference ${i.number}.` : ''}\n\nKind regards,\n${whoName()}\n${co.name || 'GTGlobal Engineering'}`;
   form(
     'Email invoice ' + i.number,
     [

@@ -215,6 +215,8 @@ Client invoices, payslips, supplier bills, rates, bank.
 | `payslips-editor-and-document.js` | The payslip editor, self-billing invoice numbers, and the printed payslip and self-employed invoice. |
 | `payslips-page.js` | The Payslips page. |
 | `rates-page.js` | The Rates page. |
+| `currencies.js` | Invoices and bills in another currency: the list, the official rate of a day, the bill form's currency fields. Books stay in euros (`invCalc` = euros, `invCalcN` = as printed). |
+| `payment-certificates.js` | A client's payment certificate becomes a draft invoice (Client invoices → Invoice from certificate). |
 | `supplier-bills-page.js` | The Supplier bills page. |
 | `supplier-bills-reading-and-sorting.js` | Files read automatically (Claude API on the server): forms that fill themselves in, and the Bills to sort list. |
 
@@ -302,6 +304,7 @@ own data API (it is closed); it uses the routes below.
 | `pb_hooks/gtg_2fa.js` | Two-step sign-in with an authenticator app (TOTP, RFC 6238: SHA-1, 6 digits, 30 s): who needs it (office roles, or anyone who turned it on), the code check with replay guard, backup codes (stored as SHA-256), wrong-code lock (5 in 10 min), the set-up QR code. Used by the sign-in hook and the `/api/gtg/2fa` routes in main.pb.js. Rule: PocketBase's own OTP, MFA and OAuth2 stay off (migration 1700000700), so the password route with its code check is the only way in. A login that needs two-step but has not set it up gets 401 on every API call (routerUse in main.pb.js). |
 | `pb_hooks/vendor_qrcode.js` | qrcode-generator 2.0.4 (MIT, Kazuhiko Arase), unchanged; draws the set-up QR code on the server. |
 | `pb_hooks/gtg_var.js` | Client sign-off of variations. |
+| `pb_hooks/gtg_fx.js` | Official exchange rate of a day (ECB, then Frankfurter), GET /api/gtg/fx, office only. Sends only a currency code and a date. |
 | `pb_hooks/gtg_clock.js` | Clock in and out on the server: refuses a worker's clock-in away from the project's site pin (projects.lat, lng, radius), sends unsent clocked weeks as pending timesheet days on Monday 06:00 Vilnius (cron gtg_clock_weeks), and finds a site address for the map (GET /api/gtg/geocode, office only, OpenStreetMap Nominatim). Map tiles come from tile.openstreetmap.org (allowed in the page's img-src). |
 | `pb_hooks/gtg_push.js` | Phone reminders (Web Push). Devices in the server-only collection `_push`; the wake-up carries no text, the service worker (`web/sw.js`) fetches it with the device's pull key. Signs with its own VAPID key (P-256 in plain JavaScript, kept in `_sys/push`). Sends on saves (`afterSave`: new task or snag, flight, hours sent back, site problem, pay sent) and every 15 minutes (`tick`: still clocked in, timesheet due, own documents expiring, office morning note). Only known push services are accepted as addresses. |
 | `pb_hooks/gtg_ho.js` | Handover acceptance and retention release dates. |
