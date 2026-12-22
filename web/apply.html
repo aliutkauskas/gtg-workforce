@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Apply for work</title>
+<meta name="description" content="Send us your details and your CV. It takes two minutes.">
+<meta name="theme-color" content="#0b1d33">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<style>
+:root{--ink:#11161f;--mute:#5a6474;--line:#cfd6df;--bg:#f3f5f8;--card:#fff;--navy:#0b1d33;--acc:#1f5fd6;--bad:#b3261e;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--navy);color:#fff}
+header .in{display:flex;align-items:center;gap:12px;padding:14px 20px}
+header img{width:36px;height:36px;border-radius:8px}
+header b{flex:1;min-width:0;overflow-wrap:anywhere}
+.in{max-width:640px;margin:0 auto}
+.lang{display:flex;gap:4px}
+.lang button{width:auto;min-height:44px;padding:0 12px;background:none;border:1px solid transparent;color:#c9d4e4;font-weight:600}
+.lang button[aria-pressed=true]{border-color:#5b7396;color:#fff}
+main{padding:28px 20px 60px}
+h1{font-size:30px;line-height:1.15;letter-spacing:-.02em;margin:0 0 8px;text-wrap:balance}
+p{margin:0 0 16px}
+.mute{color:var(--mute)}
+form{display:grid;grid-template-columns:1fr 1fr;gap:18px 16px;margin-top:24px}
+label,fieldset{display:block;font-weight:600;font-size:15px;min-width:0}
+.w{grid-column:1/-1}
+input,select,textarea,button{font:inherit;width:100%;min-height:48px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 12px;margin-top:6px}
+textarea{min-height:96px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,.file:focus-within{outline:3px solid #8fb4f5;outline-offset:1px}
+[aria-invalid=true]{border-color:var(--bad)}
+small{display:block;font-weight:400;color:var(--mute)}
+.file{position:relative;display:block;margin-top:6px;border:1.5px dashed #9fb0c6;border-radius:12px;background:var(--card);padding:16px;cursor:pointer;color:var(--acc);overflow:hidden}
+.file input{position:absolute;inset:0;opacity:0;height:100%;margin:0;cursor:pointer}
+.file span{display:block;overflow-wrap:anywhere}
+.ok{display:flex;gap:12px;align-items:flex-start;font-weight:400}
+.ok input{width:24px;height:24px;min-height:24px;flex:none;margin:0;accent-color:var(--acc)}
+button.go{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700;min-height:54px;margin:0}
+button[disabled]{opacity:.6}
+.err{color:var(--bad);font-weight:600;margin:0}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+[hidden]{display:none!important}
+@media(max-width:480px){form{grid-template-columns:1fr}h1{font-size:26px}}
+</style>
+</head>
+<body>
+<header><div class="in"><img src="/icons/icon-192.png" alt=""><b id="co"></b><div class="lang"><button type="button" data-l="en" aria-pressed="true">EN</button><button type="button" data-l="lt" aria-pressed="false">LT</button></div></div></header>
+<main class="in">
+<section id="wait"><p class="mute" data-t="load">Loading…</p></section>
+<section id="off" hidden><h1 data-t="offH">We are not taking applications right now</h1><p class="mute" data-t="offP">Please try again later.</p></section>
+<section id="done" hidden tabindex="-1"><h1 data-t="doneH">Thank you, we have your application</h1><p data-t="doneP">We will read it and call or write to you if we have work for you.</p></section>
+<section id="apply" hidden>
+<h1 data-t="h">Apply for work</h1>
+<p class="mute" data-t="p">Fill in your details and add your CV. It takes two minutes.</p>
+<form id="f" novalidate>
+<label><span data-t="first">First name</span><input name="first" autocomplete="given-name" maxlength="60" required></label>
+<label><span data-t="last">Last name</span><input name="last" autocomplete="family-name" maxlength="60" required></label>
+<label><span data-t="phone">Phone, with country code</span><input name="phone" type="tel" autocomplete="tel" maxlength="30" placeholder="+370 600 00000" required></label>
+<label><span data-t="email">Email</span><input name="email" type="email" autocomplete="email" maxlength="120" required></label>
+<label><span data-t="trade">What work do you do?</span><input name="trade" list="trades" maxlength="60" required></label><datalist id="trades"></datalist>
+<label><span data-t="years">Years of experience</span><input name="years" type="number" inputmode="numeric" min="0" max="60"></label>
+<label><span data-t="nat">Nationality</span><input name="nat" autocomplete="country-name" maxlength="60"></label>
+<label><span data-t="start">When can you start?</span><input name="canStart" type="date"></label>
+<label class="w"><span data-t="cv">Your CV</span><span class="file"><span id="cvn" data-t="cvn">Choose a file or take a photo</span><small data-t="cvs">PDF, Word (.docx) or photo, up to 10 MB</small><input name="cv" type="file" accept=".pdf,.docx,image/*" required></span></label>
+<label class="w"><span data-t="ce">Certificates and cards (optional)</span><span class="file"><span id="cen" data-t="cen">Choose up to 4 files</span><small data-t="ces">For example a trade certificate, safety card or licence</small><input name="certs" type="file" accept=".pdf,.docx,image/*" multiple></span></label>
+<label class="w"><span data-t="msg">Anything else we should know? (optional)</span><textarea name="note" maxlength="1500"></textarea></label>
+<div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+<label class="ok w"><input name="agree" type="checkbox" value="1" required><span id="agree"></span></label>
+<p class="err w" id="err" role="alert" hidden></p>
+<button class="go w" id="go" data-t="go">Send my application</button>
+</form>
+</section>
+</main>
+<script>
+'use strict';
+// The public "apply for work" page. It knows nothing about the platform: it reads the company name and sends one form.
+const LT = {
+  load: 'Kraunama…', offH: 'Šiuo metu paraiškų nepriimame', offP: 'Pabandykite vėliau.',
+  doneH: 'Ačiū, gavome jūsų paraišką', doneP: 'Ją perskaitysime ir susisieksime, jei turėsime jums darbo.',
+  h: 'Kandidatuoti į darbą', p: 'Įrašykite savo duomenis ir pridėkite CV. Tai užtruks dvi minutes.',
+  first: 'Vardas', last: 'Pavardė', phone: 'Telefonas su šalies kodu', email: 'El. paštas', trade: 'Kokį darbą dirbate?',
+  years: 'Darbo patirtis, metais', nat: 'Pilietybė', start: 'Kada galite pradėti?', cv: 'Jūsų CV',
+  cvn: 'Pasirinkite failą arba nufotografuokite', cvs: 'PDF, Word (.docx) arba nuotrauka, iki 10 MB',
+  ce: 'Pažymėjimai ir kortelės (nebūtina)', cen: 'Pasirinkite iki 4 failų', ces: 'Pavyzdžiui, kvalifikacijos ar saugos pažymėjimas, vairuotojo pažymėjimas',
+  msg: 'Ką dar turėtume žinoti? (nebūtina)', go: 'Siųsti paraišką'
+};
+const TX = {
+  en: { agree: c => `I agree that ${c} keeps these details and files for up to 12 months to offer me work.`, mail: m => ` To have them deleted sooner, write to ${m}.`,
+    need: 'Please fill in the marked fields.', mailBad: 'Check your email address.', noCv: 'Please add your CV.', yes: 'Please tick the box to agree.', big: n => `${n} is too big. Use a file under 10 MB.`, many: 'Add up to 4 certificates.', sending: 'Sending…', net: 'It was not sent. Check your internet and try again.', title: 'Apply for work', files: n => `${n} files chosen` },
+  lt: { agree: c => `Sutinku, kad ${c} iki 12 mėnesių saugotų šiuos duomenis ir failus, kad galėtų pasiūlyti man darbą.`, mail: m => ` Jei norite, kad juos ištrintume anksčiau, rašykite ${m}.`,
+    need: 'Užpildykite pažymėtus laukus.', mailBad: 'Patikrinkite el. pašto adresą.', noCv: 'Pridėkite savo CV.', yes: 'Pažymėkite, kad sutinkate.', big: n => `${n} per didelis. Naudokite failą iki 10 MB.`, many: 'Pridėkite iki 4 pažymėjimų.', sending: 'Siunčiama…', net: 'Neišsiųsta. Patikrinkite internetą ir bandykite dar kartą.', title: 'Kandidatuoti į darbą', files: n => `Pasirinkta failų: ${n}` }
+};
+const TRADES = { en: ['Electrician', 'Cable puller', 'Welder', 'Pipe fitter', 'Carpenter', 'Scaffolder', 'Mechanical fitter', 'Site helper', 'Foreman', 'Site manager'],
+  lt: ['Elektrikas', 'Kabelių klojėjas', 'Suvirintojas', 'Vamzdynų montuotojas', 'Dailidė', 'Pastolių montuotojas', 'Mechanikas montuotojas', 'Pagalbinis darbininkas', 'Meistras', 'Statybos vadovas'] };
+const $ = s => document.querySelector(s), f = $('#f');
+const EN = {}; document.querySelectorAll('[data-t]').forEach(x => { EN[x.dataset.t] = x.textContent });
+let lang = /^lt/i.test(navigator.language || '') ? 'lt' : 'en', co = { name: '', email: '' };
+const names = (id, key, files) => { $(id).textContent = files.length > 1 ? TX[lang].files(files.length) : files.length ? files[0].name : (lang === 'lt' ? LT : EN)[key] };
+function draw() {
+  document.documentElement.lang = lang; document.title = TX[lang].title + (co.name ? ' · ' + co.name : '');
+  document.querySelectorAll('[data-t]').forEach(x => { x.textContent = (lang === 'lt' ? LT : EN)[x.dataset.t] });
+  document.querySelectorAll('.lang button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.l === lang)));
+  $('#co').textContent = co.name; $('#agree').textContent = TX[lang].agree(co.name || 'the company') + (co.email ? TX[lang].mail(co.email) : '');
+  $('#trades').replaceChildren(...TRADES[lang].map(t => { const o = document.createElement('option'); o.value = t; return o }));
+  names('#cvn', 'cvn', f.cv.files); names('#cen', 'cen', f.certs.files);
+}
+const show = id => ['wait', 'off', 'done', 'apply'].forEach(x => { $('#' + x).hidden = x !== id });
+document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => { lang = b.dataset.l; draw() }));
+f.cv.addEventListener('change', draw); f.certs.addEventListener('change', draw);
+function fail(t, el) { const e = $('#err'); e.textContent = t; e.hidden = false; if (el) { el.setAttribute('aria-invalid', 'true'); el.focus() } }
+// Phone photos are often over 5 MB: make them smaller before sending. Anything the phone can't read goes as it is.
+async function small(file) {
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < 1500000) return file;
+  try {
+    const im = await createImageBitmap(file), k = Math.min(1, 2400 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+    c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+    const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .85)); return b && b.size < file.size ? new File([b], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : file;
+  } catch (_) { return file }
+}
+f.addEventListener('submit', async ev => {
+  ev.preventDefault(); const T = TX[lang]; $('#err').hidden = true; f.querySelectorAll('[aria-invalid]').forEach(x => x.removeAttribute('aria-invalid'));
+  const miss = ['first', 'last', 'phone', 'email', 'trade'].filter(k => !f[k].value.trim()); miss.forEach(k => f[k].setAttribute('aria-invalid', 'true'));
+  if (miss.length) return fail(T.need, f[miss[0]]);
+  if (!/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(f.email.value.trim())) return fail(T.mailBad, f.email);
+  if (!f.cv.files.length) return fail(T.noCv, f.cv);
+  if (f.certs.files.length > 4) return fail(T.many, f.certs);
+  if (!f.agree.checked) return fail(T.yes, f.agree);
+  const go = $('#go'); go.disabled = true; go.textContent = T.sending;
+  try {
+    const d = new FormData(); ['first', 'last', 'phone', 'email', 'trade', 'years', 'nat', 'canStart', 'note', 'website'].forEach(k => d.append(k, f[k].value.trim())); d.append('agree', '1'); d.append('lang', lang);
+    for (const [k, L] of [['cv', f.cv.files], ['certs', f.certs.files]]) for (const x of L) { const s = await small(x); if (s.size > 10485760) throw { m: T.big(x.name) }; d.append(k, s, s.name) }
+    let r; try { r = await fetch('/api/gtg/apply', { method: 'POST', body: d }) } catch (_) { throw { m: T.net } }
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw { m: j.message || T.net };
+    show('done'); f.reset(); scrollTo(0, 0); $('#done').focus();
+  } catch (x) { fail(x.m || T.net) } finally { go.disabled = false; go.textContent = (lang === 'lt' ? LT : EN).go }
+});
+draw();
+fetch('/api/gtg/apply').then(r => r.json()).then(j => { co = { name: String(j.name || ''), email: String(j.email || '') }; show(j.on ? 'apply' : 'off'); draw() }).catch(() => { show('off'); draw() });
+</script>
+</body>
+</html>

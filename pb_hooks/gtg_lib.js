@@ -2,7 +2,7 @@
 // Every document lives in the "docs" collection as {col, key, data}.
 const STAFF = ["superadmin", "admin", "manager", "accountant"];
 const BUDGET = ["contractValue", "targetMargin", "bWages", "bCars", "bHousing", "bFlights", "bOther", "sections", "retDue1", "retDue2", "retPaid"];
-const COLS = ["settings","clients","projects","workers","hours","cars","houses","stays","flights","docs","invoices","costs","payslips","rates","templates","requests","cusers","tools","diary","clocks","tasks","pdocs","leave","variations","pos","terms","sdn","bank","audit","dsr","pack","journal","assets","quotes","snags","issues","jobs","bills","wsizes","workwear","plans","advances"];
+const COLS = ["settings","clients","projects","workers","hours","cars","houses","stays","flights","docs","invoices","costs","payslips","rates","templates","requests","cusers","tools","diary","clocks","tasks","pdocs","leave","variations","pos","terms","sdn","bank","audit","dsr","pack","journal","assets","quotes","snags","issues","jobs","bills","wsizes","workwear","plans","advances","cands"];
 
 function parse(rec) { try { return JSON.parse(rec.getString("data") || "{}") } catch (_) { return {} } }
 function getDoc(col, key) {
@@ -67,6 +67,7 @@ function hrMerge(col, old, nw) {
 function view(u, col, d) {
   if (COLS.indexOf(col) < 0) return null; // _sys and anything unknown: server only, for every role
   if (STAFF.indexOf(u.role) >= 0) {
+    if (col === "cands") { if (u.rec === undefined) u.rec = canDo(u, "recruit.manage"); return u.rec ? d : null } // people who applied for work
     if (col === "audit") return u.role === "superadmin" || u.role === "admin" ? d : null;
     return u.role === "manager" ? hrView(col, d) : d;
   }
@@ -122,7 +123,7 @@ function clockOk(u, old, nw) {
 }
 // What the Permissions page allows for the actions the server checks itself. The owner may always; the defaults are the
 // same as in ACTS on the page (core/session-pages-permissions.js).
-const ACT_DEF = { "advances.approve": ["admin"], "advances.pay": ["admin", "accountant"], "invoices.manage": ["admin", "accountant"] };
+const ACT_DEF = { "advances.approve": ["admin"], "advances.pay": ["admin", "accountant"], "invoices.manage": ["admin", "accountant"], "recruit.manage": ["admin", "manager"] };
 function canDo(u, act) {
   if (u.role === "superadmin") return true;
   if (STAFF.indexOf(u.role) < 0) return false;
@@ -159,12 +160,14 @@ function canWrite(u, col, old, nw) {
       // Company-wide settings. The page hides these buttons from other roles; the server refuses them too.
       const sid = String((old || nw || {}).id || "");
       if (/^(permissions|esign|brand|features)$/.test(sid)) return u.role === "superadmin";
+      if (sid === "apply") return canDo(u, "recruit.manage"); // the public application form on or off
       if (sid === "privacy") return u.role === "superadmin" || u.role === "admin";
       if (sid === "company") return u.role !== "manager"; // the bank account printed on invoices
     }
     if (col === "advances" && !nw) return !!old && old.status !== "paid" && canDo(u, "advances.approve"); // changes: advRefusal
     if (col === "bank" || (col === "settings" && /^(bank|ye-)/.test((old || nw || {}).id || ""))) return u.role !== "manager";
     if (col === "assets") return u.role !== "manager";
+    if (col === "cands") return canDo(u, "recruit.manage");
     if (u.role === "manager") {
       if (HR_NONE.indexOf(col) >= 0) return false;
       if (col === "costs") return [old, nw].filter(Boolean).every(hrCost);
@@ -232,7 +235,7 @@ function canWrite(u, col, old, nw) {
 
 // Field checks for every write, whoever sends it: dates must be dates, numbers must be numbers in range,
 // no HTML or script in text, and no oversized fields.
-const DATES = {"advances":["created","needBy","decidedOn","paidOn","mailed"],"plans":["from","to"],"wsizes":["updated"],"workwear":["created","givenOn","returnedOn"],"bills":["at","read"],"jobs":["end","created"],"issues":["raisedOn"],"quotes":["date","validUntil","start","end","wonOn","sentOn","lostOn"],"snags":["raisedOn","due","fixedOn","closedOn"],"assets":["inUse"],"terms":["lastDay","created"],"variations":["date","approvedOn","sentOn"],"pos":["date","due"],"leave":["from","to","created","decidedAt"],"tasks":["start","end"],"pdocs":["date"],"tools":["serviceDue","issuedOn"],"diary":["date"],"requests":["due","created","submitted","expires","signedAt","cStart","cEnd"],"rates":["updated"],"clients":["contractStart","contractEnd"],"projects":["start","end","retDue1","retDue2"],"workers":["start","a1Expiry","dob","passportExpiry","valttiExpiry","permitExpiry","sodra1At"],"cars":["insurance","inspection"],"stays":["checkIn","checkOut"],"flights":["date","ticketAt"],"docs":["expires","uploaded"],"hours":["date"],"invoices":["issued","due","certOn"],"payslips":["paidOn","issued"],"costs":["date","due"]};
+const DATES = {"cands":["at"],"advances":["created","needBy","decidedOn","paidOn","mailed"],"plans":["from","to"],"wsizes":["updated"],"workwear":["created","givenOn","returnedOn"],"bills":["at","read"],"jobs":["end","created"],"issues":["raisedOn"],"quotes":["date","validUntil","start","end","wonOn","sentOn","lostOn"],"snags":["raisedOn","due","fixedOn","closedOn"],"assets":["inUse"],"terms":["lastDay","created"],"variations":["date","approvedOn","sentOn"],"pos":["date","due"],"leave":["from","to","created","decidedAt"],"tasks":["start","end"],"pdocs":["date"],"tools":["serviceDue","issuedOn"],"diary":["date"],"requests":["due","created","submitted","expires","signedAt","cStart","cEnd"],"rates":["updated"],"clients":["contractStart","contractEnd"],"projects":["start","end","retDue1","retDue2"],"workers":["start","a1Expiry","dob","passportExpiry","valttiExpiry","permitExpiry","sodra1At"],"cars":["insurance","inspection"],"stays":["checkIn","checkOut"],"flights":["date","ticketAt"],"docs":["expires","uploaded"],"hours":["date"],"invoices":["issued","due","certOn"],"payslips":["paidOn","issued"],"costs":["date","due"]};
 const MONTHS = {"invoices":["period"],"payslips":["period"]};
 const NUMS = {"hours":{"hours":[0,24],"ot":[0,24],"dayFrac":[0,1]},"leave":{"days":[0,366]}};
 const HTML_OK = ["templates", "settings"]; // these hold formatted text written by staff
@@ -274,6 +277,7 @@ const ENUMS = {
   pdocs: { status: ["draft", "issued", "approved", "superseded"] },
   projects: { status: ["active", "planned", "finished"], type: ["recruitment", "subcontracting"], country: ["LT", "FI", "AT", "other"] },
   clients: { type: ["recruitment", "subcontracting"] },
+  cands: { status: ["new", "talk", "hired", "rejected"] },
   workers: { status: ["active", "inactive"], kind: ["employee", "subcontractor"], payType: ["hourly", "daily", "monthly"], taxProfile: ["a1", "fin", "sub", "lt"] },
   invoices: { status: ["draft", "sent", "paid"], kind: ["claim", "items", "hours"] },
   payslips: { status: ["unpaid", "paid"], payType: ["hourly", "daily", "monthly"] },
@@ -294,7 +298,7 @@ const NUMK = {
   payslips: ["days", "deduction", "hours", "ltSalary", "ot", "otPay", "regPay", "wDays", "wage", "wdTotal", "net", "gross", "bonus"],
   projects: ["bCars", "bFlights", "bHousing", "bOther", "bWages", "budget", "contractValue", "defectsMonths", "otRate", "rate", "targetMargin", "value", "lat", "lng", "radius"],
   quotes: ["hours", "labourRate", "materials", "oCars", "oFlights", "oHousing", "oOther", "payDays", "retention", "value"],
-  workwear: ["qty", "cost"], advances: ["amount", "asked"],
+  workwear: ["qty", "cost"], cands: ["years"], advances: ["amount", "asked"],
   variations: ["cost", "hours", "rate", "value"], workers: ["dayRate", "finTaxRate", "salary", "wage"], leave: ["days"], clocks: ["lat", "lng", "acc"]
 };
 const RNUM = /^-?\d+(\.\d+)?$/;
@@ -303,7 +307,7 @@ const REQ = {
   workers: ["first|last"], clients: ["name"], projects: ["name"], invoices: ["clientId"], costs: ["supplier"], cars: ["plate"], houses: ["name|address"],
   tools: ["name"], assets: ["name"], jobs: ["projectId", "stage"], issues: ["projectId", "title"], snags: ["projectId", "title"], variations: ["projectId", "title"],
   pdocs: ["projectId", "title"], cusers: ["name", "clientId"], hours: ["workerId", "projectId", "date"], leave: ["workerId", "from", "to"],
-  payslips: ["workerId", "period"], plans: ["workerId", "projectId", "from", "to"], wsizes: ["workerId"], workwear: ["workerId", "item"], advances: ["workerId", "amount", "status"], rates: ["workerId", "projectId"], stays: ["workerId", "houseId"], flights: ["workerId"]
+  payslips: ["workerId", "period"], plans: ["workerId", "projectId", "from", "to"], wsizes: ["workerId"], workwear: ["workerId", "item"], advances: ["workerId", "amount", "status"], cands: ["first|last", "status"], rates: ["workerId", "projectId"], stays: ["workerId", "houseId"], flights: ["workerId"]
 };
 // What a worker may set on their own records. Every other field must stay as it was (or be absent on a new record).
 const WORKER_FIELDS = {

@@ -57,6 +57,7 @@ function render() {
   cnt.costs = billsOn() ? billsOpen().length : 0;
   rdLoad();
   chaseSync();
+  cnt.recruit = perm('recruit.manage') ? D.cands.filter(c => c.status === 'new').length : 0;
   cnt.advances = advTodo().length;
   cnt.money = cnt.costs + cnt.advances;
   cnt.sodra =

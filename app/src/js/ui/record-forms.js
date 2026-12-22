@@ -376,12 +376,13 @@ const delBtn = (col, id) =>
     : '';
 const editor =
   (col, key, title, wide) =>
-  ({ id }) => {
+  ({ id, cand }) => {
     const cur = id ? by(col, id) : null;
+    const from = !cur && cand ? by('cands', cand) : null; // a new worker who comes from Recruitment
     form(
       (cur ? 'Edit ' : col === 'workers' || col === 'clients' ? 'Register ' : 'Add ') + title,
       FORMS[key](),
-      col === 'workers' ? wkVals(cur) : cur,
+      col === 'workers' ? { ...wkVals(cur), ...(from ? candVals(from) : {}) } : cur,
       o => {
         const rec = { ...(cur || {}), ...o, id: cur ? cur.id : uid(key[0]) };
         // The type buttons only steer the form; the tax profile already says the same.
@@ -397,14 +398,16 @@ const editor =
               miss,
               () => form(lf[0], lf[1], { ...lf[2], ...o }, lf[3], lf[4], lf[5], lf[6]),
               () => {
-                put(col, { ...rec, _override: 1 });
+                const p = put(col, { ...rec, _override: 1 });
+                if (from) candHired(from, rec.id, p);
                 toast(`${wn(rec)} assigned without: ${rL(miss)}`);
               }
             );
             return;
           }
         }
-        put(col, rec);
+        const p = put(col, rec);
+        if (from) candHired(from, rec.id, p);
         if (!cur && col === 'workers') {
           const sent = autoSend('onboard', rec.id);
           if (sent.length) toast(`${wn(rec)} registered · ${sent.length} onboarding documents requested`);

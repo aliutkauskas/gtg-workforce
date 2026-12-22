@@ -70,9 +70,18 @@ def server_page(html):
     return html
 
 
+def apply_page():
+    """The public application form: a page of its own that may only run its own script and talk to its own server."""
+    html = read(root / 'web' / 'apply.html')
+    hs = ["'sha256-" + base64.b64encode(hashlib.sha256(m.encode()).digest()).decode() + "'" for m in re.findall(r'<script>(.*?)</script>', html, re.S)]
+    csp = ("default-src 'none'; script-src " + ' '.join(hs) + "; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'")
+    return html.replace('<head>', '<head><meta http-equiv="Content-Security-Policy" content="' + csp + '">', 1)
+
+
 beta = beta_page()
 server = server_page(beta)
-pages = ((root / 'app' / 'index.html', beta), (root / 'pb_public' / 'index.html', server))
+pages = ((root / 'app' / 'index.html', beta), (root / 'pb_public' / 'index.html', server),
+         (root / 'pb_public' / 'apply' / 'index.html', apply_page()))
 copies = [(root / 'app' / 'seed.js', root / 'pb_hooks' / 'seed.js'),
           (root / 'web' / 'sw.js', root / 'pb_public' / 'sw.js'),
           (root / 'web' / 'manifest.json', root / 'pb_public' / 'manifest.json'),

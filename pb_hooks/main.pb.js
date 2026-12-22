@@ -159,6 +159,7 @@ routerAdd("DELETE", "/api/gtg/doc/{col}/{key}", (e) => {
     if (L.monthClosed(ex.data.period)) throw new ForbiddenError("This month is closed, so its payslips stay as they are.");
   }
   $app.delete(ex.rec);
+  if (col === "cands") require(`${__hooks}/gtg_recruit.js`).dropFiles(ex.data, key);
   L.broadcast(col, key, true);
   if (col === "workers") L.audit(L.me(e.auth), "delete", key, "Deleted worker record");
   if (col === "settings" && key.indexOf("close-") === 0 && ex.data.closedAt) L.audit(L.me(e.auth), "change", "", "Reopened " + key.slice(6)); // removing the close record reopens the month, so it is logged like Reopen
@@ -462,6 +463,11 @@ routerAdd("POST", "/api/gtg/mail/doc", (e) => {
   catch (x) { throw new BadRequestError("Sending failed: " + (x && x.message || x)) }
   return e.json(200, { ok: true, to: to, cc: cc, by: e.auth.getString("name") || e.auth.email() });
 }, $apis.requireAuth("users"));
+// ----- recruitment: the public application form (gtg_recruit.js). These two need no login. -----
+routerAdd("GET", "/api/gtg/apply", (e) => e.json(200, require(`${__hooks}/gtg_recruit.js`).info()));
+routerAdd("POST", "/api/gtg/apply", (e) => e.json(200, require(`${__hooks}/gtg_recruit.js`).apply(e)), $apis.bodyLimit(52 * 1024 * 1024));
+cronAdd("gtg_recruit_tidy", "20 2 * * *", () => { try { require(`${__hooks}/gtg_recruit.js`).tidy() } catch (x) { console.log("old applications not deleted", x) } });
+
 // ----- automatic payment reminders to clients (gtg_chase.js) -----
 routerAdd("GET", "/api/gtg/chase", (e) => { const X = require(`${__hooks}/gtg_chase.js`); X.guard(e.auth); return e.json(200, X.state()) }, $apis.requireAuth("users"));
 routerAdd("POST", "/api/gtg/chase", (e) => {
