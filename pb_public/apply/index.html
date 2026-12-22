@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wkKawF2ZIi79yPA9DSajZaZLm2y3fzaPb9G3739XDOo='; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0Y/8pcoBTryxRfuKUvms+2HsLbTIOyeP8AeT2kf2yS8='; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Apply for work</title>
@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#0b1d33">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <style>
+/* The look of the public pages: apply for work (apply.html) and worker registration (register.html). */
 :root{--ink:#11161f;--mute:#5a6474;--line:#cfd6df;--bg:#f3f5f8;--card:#fff;--navy:#0b1d33;--acc:#1f5fd6;--bad:#b3261e;color-scheme:light}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -40,8 +41,17 @@ button.go{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:7
 button[disabled]{opacity:.6}
 .err{color:var(--bad);font-weight:600;margin:0}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+h2{font-size:20px;line-height:1.25;margin:0;padding-top:22px;border-top:1px solid var(--line)}
+.q{display:flex;gap:10px;margin-top:8px}
+.q label{flex:1;display:flex;gap:10px;align-items:center;font-weight:500;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;cursor:pointer}
+.q label:has(:checked){border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.q input{width:22px;height:22px;min-height:22px;flex:none;margin:0;accent-color:var(--acc)}
+fieldset{border:0;padding:0;margin:0}
+legend{padding:0}
+.file.on{border-style:solid;border-color:var(--acc)}
 [hidden]{display:none!important}
 @media(max-width:480px){form{grid-template-columns:1fr}h1{font-size:26px}}
+
 </style>
 </head>
 <body>
@@ -62,8 +72,8 @@ button[disabled]{opacity:.6}
 <label><span data-t="years">Years of experience</span><input name="years" type="number" inputmode="numeric" min="0" max="60"></label>
 <label><span data-t="nat">Nationality</span><input name="nat" autocomplete="country-name" maxlength="60"></label>
 <label><span data-t="start">When can you start?</span><input name="canStart" type="date"></label>
-<label class="w"><span data-t="cv">Your CV</span><span class="file"><span id="cvn" data-t="cvn">Choose a file or take a photo</span><small data-t="cvs">PDF, Word (.docx) or photo, up to 10 MB</small><input name="cv" type="file" accept=".pdf,.docx,image/*" required></span></label>
-<label class="w"><span data-t="ce">Certificates and cards (optional)</span><span class="file"><span id="cen" data-t="cen">Choose up to 4 files</span><small data-t="ces">For example a trade certificate, safety card or licence</small><input name="certs" type="file" accept=".pdf,.docx,image/*" multiple></span></label>
+<label class="w"><span data-t="cv">Your CV</span><span class="file"><span id="n-cv" data-t="cvn">Choose a file or take a photo</span><small data-t="cvs">PDF, Word (.docx) or photo, up to 10 MB</small><input name="cv" type="file" accept=".pdf,.docx,image/*" required></span></label>
+<label class="w"><span data-t="ce">Certificates and cards (optional)</span><span class="file"><span id="n-certs" data-t="cen">Choose up to 4 files</span><small data-t="ces">For example a trade certificate, safety card or licence</small><input name="certs" type="file" accept=".pdf,.docx,image/*" multiple></span></label>
 <label class="w"><span data-t="msg">Anything else we should know? (optional)</span><textarea name="note" maxlength="1500"></textarea></label>
 <div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
 <label class="ok w"><input name="agree" type="checkbox" value="1" required><span id="agree"></span></label>
@@ -74,69 +84,95 @@ button[disabled]{opacity:.6}
 </main>
 <script>
 'use strict';
+// Shared by the public pages (apply.html, register.html): two languages, checks before sending, smaller phone photos.
+// cfg: url, need (field names), files { name: { max, need, none } }, lt (texts by data-t), say { en, lt } (messages), code,
+//      check(form, say) -> [message, field] when something is wrong.
+function publicForm(cfg) {
+  const COMMON = {
+    en: { mail: m => ` To have them deleted sooner, write to ${m}.`, need: 'Please fill in the marked fields.', mailBad: 'Check your email address.', yes: 'Please tick the box to agree.', big: n => `${n} is too big. Use a file under 10 MB.`, many: n => `Add up to ${n} files.`, sending: 'Sending…', net: 'It was not sent. Check your internet and try again.', files: n => `${n} files chosen` },
+    lt: { mail: m => ` Jei norite, kad juos ištrintume anksčiau, rašykite ${m}.`, need: 'Užpildykite pažymėtus laukus.', mailBad: 'Patikrinkite el. pašto adresą.', yes: 'Pažymėkite, kad sutinkate.', big: n => `${n} per didelis. Naudokite failą iki 10 MB.`, many: n => `Pridėkite iki ${n} failų.`, sending: 'Siunčiama…', net: 'Neišsiųsta. Patikrinkite internetą ir bandykite dar kartą.', files: n => `Pasirinkta failų: ${n}` }
+  };
+  const TRADES = {
+    en: ['Electrician', 'Cable puller', 'Welder', 'Pipe fitter', 'Carpenter', 'Scaffolder', 'Mechanical fitter', 'Site helper', 'Foreman', 'Site manager'],
+    lt: ['Elektrikas', 'Kabelių klojėjas', 'Suvirintojas', 'Vamzdynų montuotojas', 'Dailidė', 'Pastolių montuotojas', 'Mechanikas montuotojas', 'Pagalbinis darbininkas', 'Meistras', 'Statybos vadovas']
+  };
+  const $ = s => document.querySelector(s), all = s => [...document.querySelectorAll(s)], f = $('#f');
+  const T = { en: {}, lt: cfg.lt }; all('[data-t]').forEach(x => { T.en[x.dataset.t] = x.textContent });
+  let lang = /^lt/i.test(navigator.language || '') ? 'lt' : 'en', co = { name: '', email: '' };
+  const say = () => ({ ...COMMON[lang], ...cfg.say[lang] });
+  function draw() {
+    const M = say();
+    document.documentElement.lang = lang; document.title = M.title + (co.name ? ' · ' + co.name : '');
+    all('[data-t]').forEach(x => { x.textContent = T[lang][x.dataset.t] || T.en[x.dataset.t] });
+    all('.lang button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.l === lang)));
+    $('#co').textContent = co.name; $('#agree').textContent = M.agree(co.name || 'the company') + (co.email ? M.mail(co.email) : '');
+    $('#trades').replaceChildren(...TRADES[lang].map(t => { const o = document.createElement('option'); o.value = t; return o }));
+    Object.entries(cfg.files).forEach(([k, r]) => {
+      const L = f[k].files, n = $('#n-' + k);
+      n.textContent = L.length > 1 ? M.files(L.length) : L.length ? L[0].name : T[lang][r.none] || T.en[r.none];
+      n.parentNode.classList.toggle('on', L.length > 0);
+    });
+  }
+  const show = id => ['wait', 'off', 'done', 'apply'].forEach(x => { $('#' + x).hidden = x !== id });
+  all('.lang button').forEach(b => b.addEventListener('click', () => { lang = b.dataset.l; draw() }));
+  Object.keys(cfg.files).forEach(k => f[k].addEventListener('change', draw));
+  function fail(t, el) { const x = $('#err'); x.textContent = t; x.hidden = false; if (el) { el.setAttribute('aria-invalid', 'true'); el.focus() } }
+  f.addEventListener('change', () => { $('#err').hidden = true });
+  // Phone photos are often over 5 MB: make them smaller before sending. Anything the phone can't read goes as it is.
+  async function small(file) {
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < 1500000) return file;
+    try {
+      const im = await createImageBitmap(file), k = Math.min(1, 2400 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+      c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .85)); return b && b.size < file.size ? new File([b], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : file;
+    } catch (_) { return file }
+  }
+  f.addEventListener('submit', async ev => {
+    ev.preventDefault(); const M = say(); $('#err').hidden = true; f.querySelectorAll('[aria-invalid]').forEach(x => x.removeAttribute('aria-invalid'));
+    const miss = cfg.need.filter(k => !f[k].value.trim()); miss.forEach(k => f[k].setAttribute('aria-invalid', 'true'));
+    if (miss.length) return fail(M.need, f[miss[0]]);
+    if (!/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(f.email.value.trim())) return fail(M.mailBad, f.email);
+    const w = cfg.check && cfg.check(f, M); if (w) return fail(w[0], w[1]);
+    for (const [k, r] of Object.entries(cfg.files)) {
+      if (r.need && !f[k].files.length) return fail(M[r.need], f[k]);
+      if (f[k].files.length > r.max) return fail(M.many(r.max), f[k]);
+    }
+    if (!f.agree.checked) return fail(M.yes, f.agree);
+    const go = $('#go'); go.disabled = true; go.textContent = M.sending;
+    try {
+      const d = new FormData();
+      for (const [k, v] of new FormData(f)) if (typeof v === 'string') d.append(k, v.trim());
+      d.append('lang', lang); if (cfg.code) d.append('code', cfg.code());
+      for (const k of Object.keys(cfg.files)) for (const x of f[k].files) { const s = await small(x); if (s.size > 10485760) throw { m: M.big(x.name) }; d.append(k, s, s.name) }
+      let r; try { r = await fetch(cfg.url, { method: 'POST', body: d }) } catch (_) { throw { m: M.net } }
+      const j = await r.json().catch(() => ({})); if (!r.ok) throw { m: j.message || M.net };
+      show('done'); f.reset(); scrollTo(0, 0); $('#done').focus();
+    } catch (x) { fail(x.m || M.net) } finally { go.disabled = false; go.textContent = T[lang].go }
+  });
+  draw();
+  fetch(cfg.url + (cfg.code ? '?c=' + encodeURIComponent(cfg.code()) : '')).then(r => r.json()).then(j => { co = { name: String(j.name || ''), email: String(j.email || '') }; show(j.on ? 'apply' : 'off'); draw() }).catch(() => { show('off'); draw() });
+}
+
 // The public "apply for work" page. It knows nothing about the platform: it reads the company name and sends one form.
-const LT = {
-  load: 'Kraunama…', offH: 'Šiuo metu paraiškų nepriimame', offP: 'Pabandykite vėliau.',
-  doneH: 'Ačiū, gavome jūsų paraišką', doneP: 'Ją perskaitysime ir susisieksime, jei turėsime jums darbo.',
-  h: 'Kandidatuoti į darbą', p: 'Įrašykite savo duomenis ir pridėkite CV. Tai užtruks dvi minutes.',
-  first: 'Vardas', last: 'Pavardė', phone: 'Telefonas su šalies kodu', email: 'El. paštas', trade: 'Kokį darbą dirbate?',
-  years: 'Darbo patirtis, metais', nat: 'Pilietybė', start: 'Kada galite pradėti?', cv: 'Jūsų CV',
-  cvn: 'Pasirinkite failą arba nufotografuokite', cvs: 'PDF, Word (.docx) arba nuotrauka, iki 10 MB',
-  ce: 'Pažymėjimai ir kortelės (nebūtina)', cen: 'Pasirinkite iki 4 failų', ces: 'Pavyzdžiui, kvalifikacijos ar saugos pažymėjimas, vairuotojo pažymėjimas',
-  msg: 'Ką dar turėtume žinoti? (nebūtina)', go: 'Siųsti paraišką'
-};
-const TX = {
-  en: { agree: c => `I agree that ${c} keeps these details and files for up to 12 months to offer me work.`, mail: m => ` To have them deleted sooner, write to ${m}.`,
-    need: 'Please fill in the marked fields.', mailBad: 'Check your email address.', noCv: 'Please add your CV.', yes: 'Please tick the box to agree.', big: n => `${n} is too big. Use a file under 10 MB.`, many: 'Add up to 4 certificates.', sending: 'Sending…', net: 'It was not sent. Check your internet and try again.', title: 'Apply for work', files: n => `${n} files chosen` },
-  lt: { agree: c => `Sutinku, kad ${c} iki 12 mėnesių saugotų šiuos duomenis ir failus, kad galėtų pasiūlyti man darbą.`, mail: m => ` Jei norite, kad juos ištrintume anksčiau, rašykite ${m}.`,
-    need: 'Užpildykite pažymėtus laukus.', mailBad: 'Patikrinkite el. pašto adresą.', noCv: 'Pridėkite savo CV.', yes: 'Pažymėkite, kad sutinkate.', big: n => `${n} per didelis. Naudokite failą iki 10 MB.`, many: 'Pridėkite iki 4 pažymėjimų.', sending: 'Siunčiama…', net: 'Neišsiųsta. Patikrinkite internetą ir bandykite dar kartą.', title: 'Kandidatuoti į darbą', files: n => `Pasirinkta failų: ${n}` }
-};
-const TRADES = { en: ['Electrician', 'Cable puller', 'Welder', 'Pipe fitter', 'Carpenter', 'Scaffolder', 'Mechanical fitter', 'Site helper', 'Foreman', 'Site manager'],
-  lt: ['Elektrikas', 'Kabelių klojėjas', 'Suvirintojas', 'Vamzdynų montuotojas', 'Dailidė', 'Pastolių montuotojas', 'Mechanikas montuotojas', 'Pagalbinis darbininkas', 'Meistras', 'Statybos vadovas'] };
-const $ = s => document.querySelector(s), f = $('#f');
-const EN = {}; document.querySelectorAll('[data-t]').forEach(x => { EN[x.dataset.t] = x.textContent });
-let lang = /^lt/i.test(navigator.language || '') ? 'lt' : 'en', co = { name: '', email: '' };
-const names = (id, key, files) => { $(id).textContent = files.length > 1 ? TX[lang].files(files.length) : files.length ? files[0].name : (lang === 'lt' ? LT : EN)[key] };
-function draw() {
-  document.documentElement.lang = lang; document.title = TX[lang].title + (co.name ? ' · ' + co.name : '');
-  document.querySelectorAll('[data-t]').forEach(x => { x.textContent = (lang === 'lt' ? LT : EN)[x.dataset.t] });
-  document.querySelectorAll('.lang button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.l === lang)));
-  $('#co').textContent = co.name; $('#agree').textContent = TX[lang].agree(co.name || 'the company') + (co.email ? TX[lang].mail(co.email) : '');
-  $('#trades').replaceChildren(...TRADES[lang].map(t => { const o = document.createElement('option'); o.value = t; return o }));
-  names('#cvn', 'cvn', f.cv.files); names('#cen', 'cen', f.certs.files);
-}
-const show = id => ['wait', 'off', 'done', 'apply'].forEach(x => { $('#' + x).hidden = x !== id });
-document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => { lang = b.dataset.l; draw() }));
-f.cv.addEventListener('change', draw); f.certs.addEventListener('change', draw);
-function fail(t, el) { const e = $('#err'); e.textContent = t; e.hidden = false; if (el) { el.setAttribute('aria-invalid', 'true'); el.focus() } }
-// Phone photos are often over 5 MB: make them smaller before sending. Anything the phone can't read goes as it is.
-async function small(file) {
-  if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < 1500000) return file;
-  try {
-    const im = await createImageBitmap(file), k = Math.min(1, 2400 / Math.max(im.width, im.height)), c = document.createElement('canvas');
-    c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-    const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .85)); return b && b.size < file.size ? new File([b], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : file;
-  } catch (_) { return file }
-}
-f.addEventListener('submit', async ev => {
-  ev.preventDefault(); const T = TX[lang]; $('#err').hidden = true; f.querySelectorAll('[aria-invalid]').forEach(x => x.removeAttribute('aria-invalid'));
-  const miss = ['first', 'last', 'phone', 'email', 'trade'].filter(k => !f[k].value.trim()); miss.forEach(k => f[k].setAttribute('aria-invalid', 'true'));
-  if (miss.length) return fail(T.need, f[miss[0]]);
-  if (!/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(f.email.value.trim())) return fail(T.mailBad, f.email);
-  if (!f.cv.files.length) return fail(T.noCv, f.cv);
-  if (f.certs.files.length > 4) return fail(T.many, f.certs);
-  if (!f.agree.checked) return fail(T.yes, f.agree);
-  const go = $('#go'); go.disabled = true; go.textContent = T.sending;
-  try {
-    const d = new FormData(); ['first', 'last', 'phone', 'email', 'trade', 'years', 'nat', 'canStart', 'note', 'website'].forEach(k => d.append(k, f[k].value.trim())); d.append('agree', '1'); d.append('lang', lang);
-    for (const [k, L] of [['cv', f.cv.files], ['certs', f.certs.files]]) for (const x of L) { const s = await small(x); if (s.size > 10485760) throw { m: T.big(x.name) }; d.append(k, s, s.name) }
-    let r; try { r = await fetch('/api/gtg/apply', { method: 'POST', body: d }) } catch (_) { throw { m: T.net } }
-    const j = await r.json().catch(() => ({})); if (!r.ok) throw { m: j.message || T.net };
-    show('done'); f.reset(); scrollTo(0, 0); $('#done').focus();
-  } catch (x) { fail(x.m || T.net) } finally { go.disabled = false; go.textContent = (lang === 'lt' ? LT : EN).go }
+publicForm({
+  url: '/api/gtg/apply',
+  need: ['first', 'last', 'phone', 'email', 'trade'],
+  files: { cv: { max: 1, need: 'noCv', none: 'cvn' }, certs: { max: 4, none: 'cen' } },
+  lt: {
+    load: 'Kraunama…', offH: 'Šiuo metu paraiškų nepriimame', offP: 'Pabandykite vėliau.',
+    doneH: 'Ačiū, gavome jūsų paraišką', doneP: 'Ją perskaitysime ir susisieksime, jei turėsime jums darbo.',
+    h: 'Kandidatuoti į darbą', p: 'Įrašykite savo duomenis ir pridėkite CV. Tai užtruks dvi minutes.',
+    first: 'Vardas', last: 'Pavardė', phone: 'Telefonas su šalies kodu', email: 'El. paštas', trade: 'Kokį darbą dirbate?',
+    years: 'Darbo patirtis, metais', nat: 'Pilietybė', start: 'Kada galite pradėti?', cv: 'Jūsų CV',
+    cvn: 'Pasirinkite failą arba nufotografuokite', cvs: 'PDF, Word (.docx) arba nuotrauka, iki 10 MB',
+    ce: 'Pažymėjimai ir kortelės (nebūtina)', cen: 'Pasirinkite iki 4 failų', ces: 'Pavyzdžiui, kvalifikacijos ar saugos pažymėjimas, vairuotojo pažymėjimas',
+    msg: 'Ką dar turėtume žinoti? (nebūtina)', go: 'Siųsti paraišką'
+  },
+  say: {
+    en: { title: 'Apply for work', noCv: 'Please add your CV.', agree: c => `I agree that ${c} keeps these details and files for up to 12 months to offer me work.` },
+    lt: { title: 'Kandidatuoti į darbą', noCv: 'Pridėkite savo CV.', agree: c => `Sutinku, kad ${c} iki 12 mėnesių saugotų šiuos duomenis ir failus, kad galėtų pasiūlyti man darbą.` }
+  }
 });
-draw();
-fetch('/api/gtg/apply').then(r => r.json()).then(j => { co = { name: String(j.name || ''), email: String(j.email || '') }; show(j.on ? 'apply' : 'off'); draw() }).catch(() => { show('off'); draw() });
 </script>
 </body>
 </html>

@@ -376,13 +376,14 @@ const delBtn = (col, id) =>
     : '';
 const editor =
   (col, key, title, wide) =>
-  ({ id, cand }) => {
+  ({ id, cand, reg }) => {
     const cur = id ? by(col, id) : null;
+    const rg = reg ? by('regs', reg) : null; // what the person filled in on the registration page
     const from = !cur && cand ? by('cands', cand) : null; // a new worker who comes from Recruitment
     form(
       (cur ? 'Edit ' : col === 'workers' || col === 'clients' ? 'Register ' : 'Add ') + title,
       FORMS[key](),
-      col === 'workers' ? { ...wkVals(cur), ...(from ? candVals(from) : {}) } : cur,
+      col === 'workers' ? { ...wkVals(cur), ...(from ? candVals(from) : {}), ...(rg ? regVals(rg, cur) : {}) } : cur,
       o => {
         const rec = { ...(cur || {}), ...o, id: cur ? cur.id : uid(key[0]) };
         // The type buttons only steer the form; the tax profile already says the same.
@@ -400,6 +401,7 @@ const editor =
               () => {
                 const p = put(col, { ...rec, _override: 1 });
                 if (from) candHired(from, rec.id, p);
+                if (rg) regDone(rg, rec.id, p);
                 toast(`${wn(rec)} assigned without: ${rL(miss)}`);
               }
             );
@@ -408,13 +410,15 @@ const editor =
         }
         const p = put(col, rec);
         if (from) candHired(from, rec.id, p);
+        if (rg) regDone(rg, rec.id, p);
         if (!cur && col === 'workers') {
           const sent = autoSend('onboard', rec.id);
           if (sent.length) toast(`${wn(rec)} registered · ${sent.length} onboarding documents requested`);
         }
       },
-      delBtn(col, id),
-      col === 'workers' || col === 'clients'
+      rg ? '' : delBtn(col, id),
+      col === 'workers' || col === 'clients',
+      rg ? 'Approve' : undefined
     );
   };
 

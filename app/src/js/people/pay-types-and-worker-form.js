@@ -59,7 +59,7 @@ const wkVals = cur =>
 // Each field that depends on the worker: shown only when its rule says so (ty emp|sub, c country, v tax profile).
 const WK_SHOW = {
   workC: x => !!x.ty,
-  taxProfile: x => !x.ty,
+  taxProfile: () => false,
   finTaxRate: x => x.v === 'fin',
   a1Gross: x => x.v === 'a1',
   dnRate: x => x.v === 'a1',
@@ -123,7 +123,7 @@ function profToggle() {
   Object.entries(WK_SHOW).forEach(([k, ok]) => {
     const l = f.querySelector(`label[for="fld-${k}"]`);
     // Until the country is picked, only the type and the country show: the rest opens once they are known.
-    if (l) l.classList.toggle('fx', !!ty && (k === 'workC' ? !ok(x) : !c || !ok(x)));
+    if (l) l.classList.toggle('fx', !ty || (k === 'workC' ? !ok(x) : !c || !ok(x)));
   });
   f.querySelectorAll(':scope>h3.fh').forEach(h => {
     const L = [];
