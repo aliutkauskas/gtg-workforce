@@ -98,7 +98,7 @@ function view(u, col, d) {
       case "diary": case "tasks": case "snags": return inP(u, d.projectId) ? d : null;
       case "pdocs": return inP(u, d.projectId) && d.share ? d : null;
       case "rates": return !u.site && inP(u, d.projectId) ? omit(d, ["pay", "payOt", "billOt"]) : null;
-      case "invoices": return !u.site && d.clientId === u.clientId && d.status !== "draft" ? omit(d, ["history", "check", "billId", "imported", "fileUrl", "fileName", "fileType"]) : null; // our own checks and the file it was read from stay in the office
+      case "invoices": return !u.site && d.clientId === u.clientId && d.status !== "draft" ? omit(d, ["history", "check", "billId", "imported", "fileUrl", "fileName", "fileType", "mailFiles"]) : null; // our own checks and the file it was read from stay in the office
       case "variations": return !u.site && inP(u, d.projectId) && d.sentOn ? omit(d, ["cost", "note", "sentBy"]) : null;
       case "cusers": return d.id === u.cuserId ? d : null;
       default: return null;
