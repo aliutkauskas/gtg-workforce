@@ -133,6 +133,7 @@ const PIC = {
   clock: 'pin',
   days183: 'cal',
   workers: 'users',
+  recruit: 'mail',
   projects: 'brief',
   cars: 'car',
   housing: 'bed',
@@ -149,6 +150,7 @@ const PIC = {
 const PGRP = {
   hours: 'Work',
   workers: 'Work',
+  recruit: 'Work',
   projects: 'Work',
   rates: 'Work',
   ops: 'Site',

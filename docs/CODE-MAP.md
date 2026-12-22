@@ -130,6 +130,7 @@ Workers, their profile, pay types, leave, contracts and Sodra notices.
 | `leave.js` | Rotations and holidays: requests, approval, the timeline and the flights that go with them. |
 | `pay-types-and-worker-form.js` | Pay types (hour, day, month), and the worker form: fields per worker type and parts that start folded. |
 | `worker-profile.js` | The profile of one worker: everything about them in one view. |
+| `recruitment.js` | Recruitment: people who applied through the public form (`web/apply.html`, served at /apply/; server `pb_hooks/gtg_recruit.js`) or were added by hand; accept opens the worker form filled in and moves their files to the worker's documents. |
 | `workers-page.js` | The Workers page and the client users block. |
 
 ### `projects/`
