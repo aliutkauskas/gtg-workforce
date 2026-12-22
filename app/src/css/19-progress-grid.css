@@ -386,7 +386,7 @@ button.cgc {
 }
 .cgc.n {
   background: var(--acc2);
-  color: var(--acc);
+  color: var(--accT);
   outline: 2px dashed var(--acc);
   outline-offset: -2px;
 }

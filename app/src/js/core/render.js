@@ -103,6 +103,11 @@ function render() {
       } catch {}
     }
   }
+  // phones: the tab row scrolls sideways, so bring the open tab into view
+  for (const t of app.querySelectorAll('.tabs')) {
+    const on = t.querySelector('.on');
+    if (on && t.scrollWidth > t.clientWidth) t.scrollLeft = on.offsetLeft - t.offsetLeft - 40;
+  }
   privCheck();
   lastPg = pg;
   bellCount();

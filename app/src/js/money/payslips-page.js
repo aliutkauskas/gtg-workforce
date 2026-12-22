@@ -54,7 +54,7 @@ P.payslips = () => {
     ) +
     (!fin
       ? ''
-      : `<p class="note">Each worker gets the document for their type: Employee A1 (payslip: base salary taxed in Lithuania plus a tax-free daily allowance), Employee LT (payslip: monthly salary for the days worked, taxed in Lithuania), Employee FIN (payslip with Finnish withholding and contributions) or self-employed and subcontractors (a self-billing invoice in their name for approved hours × their full rate).<br>Rates are 2026 estimates; the accountant should confirm them before real payroll.</p>`)
+      : `<p class="note">Each worker gets the document for their type. Posted (A1): a payslip with base salary plus a tax-free daily allowance. Employee: a payslip for the days worked. Self-employed: a self-billing invoice for approved hours × their full rate.<br>Rates are 2026 estimates; the accountant should confirm them before real payroll.</p>`)
   );
 };
 

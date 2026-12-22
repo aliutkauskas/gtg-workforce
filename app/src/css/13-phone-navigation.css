@@ -99,7 +99,7 @@
     white-space: nowrap;
   }
   .mtab button.on {
-    color: var(--acc);
+    color: var(--accT);
   }
   .mtab button.on::before {
     content: '';
@@ -121,7 +121,7 @@
     height: 18px;
     padding: 0 5px;
     border-radius: 9px;
-    background: #ef4444;
+    background: #d42a20;
     color: #fff;
     font:
       700 10.5px/18px var(--fb),
@@ -172,7 +172,7 @@
   .mgrid button .i {
     width: 24px;
     height: 24px;
-    color: var(--acc);
+    color: var(--accT);
   }
   .mgrid button.on {
     border-color: var(--acc);

@@ -146,7 +146,7 @@
 .lvf .i {
   width: 16px;
   height: 16px;
-  color: var(--acc);
+  color: var(--accT);
 }
 .empty-c {
   text-align: center;
@@ -160,7 +160,7 @@
   height: 46px;
   border-radius: 14px;
   background: var(--acc2);
-  color: var(--acc);
+  color: var(--accT);
   display: grid;
   place-items: center;
 }

@@ -16,7 +16,7 @@
   --soft: light-dark(#f6f8fb, #161d29);
   --side: #0c1a2c;
   --sideInk: #a9b4c4;
-  --acc: light-dark(#1d55d6, #5b8cff);
+  --accT: light-dark(var(--acc), color-mix(in srgb, var(--acc) 58%, #fff));
   --acc2: light-dark(#e6eeff, #13224a);
   --hv: #f5b300;
   --hvInk: #1b1400;
