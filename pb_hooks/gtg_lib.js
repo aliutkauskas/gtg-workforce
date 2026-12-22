@@ -122,7 +122,7 @@ function clockOk(u, old, nw) {
 }
 // What the Permissions page allows for the actions the server checks itself. The owner may always; the defaults are the
 // same as in ACTS on the page (core/session-pages-permissions.js).
-const ACT_DEF = { "advances.approve": ["admin"], "advances.pay": ["admin", "accountant"] };
+const ACT_DEF = { "advances.approve": ["admin"], "advances.pay": ["admin", "accountant"], "invoices.manage": ["admin", "accountant"] };
 function canDo(u, act) {
   if (u.role === "superadmin") return true;
   if (STAFF.indexOf(u.role) < 0) return false;
@@ -445,4 +445,4 @@ function payslipFrozen(old, nw) {
   return "";
 }
 
-module.exports = { canDo, advRefusal, monthClosed, payslipFrozen, validate, hrMerge, STAFF, COLS, PERSONAL, parse, getDoc, listCol, me, view, canWrite, broadcast, omit, audit, changedPersonal, reqMiss, assignMiss };
+module.exports = { canDo, advRefusal, monthClosed, payslipFrozen, validate, hrMerge, STAFF, COLS, PERSONAL, parse, getDoc, listCol, me, view, canWrite, broadcast, canon, pick, omit, audit, changedPersonal, reqMiss, assignMiss };

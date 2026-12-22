@@ -38,7 +38,7 @@ P.invoices = () => {
       r === 'client' ? 'Invoices' : 'Client invoices',
       `${pl(all.length, 'invoice', 'invoices')} · ${eur(sum(open, i => invCalc(i).total))} outstanding incl. VAT`,
       fin
-        ? `<button data-a="coEdit">${ic('building')}Company details</button>${certOn() ? `<button data-a="certNew">${ic('receipt')}Invoice from certificate</button>` : ''}<button class="pri" data-a="invNew">${ic('plus')}New invoice</button>`
+        ? `<button data-a="chase">${ic('bell')}Payment reminders${CH && CH.on ? ' <span class="pill g">On</span>' : ''}</button><button data-a="coEdit">${ic('building')}Company details</button>${certOn() ? `<button data-a="certNew">${ic('receipt')}Invoice from certificate</button>` : ''}<button class="pri" data-a="invNew">${ic('plus')}New invoice</button>`
         : ''
     ) +
     (r !== 'client'

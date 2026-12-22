@@ -56,6 +56,7 @@ function render() {
   cnt.ops = cnt.leave;
   cnt.costs = billsOn() ? billsOpen().length : 0;
   rdLoad();
+  chaseSync();
   cnt.advances = advTodo().length;
   cnt.money = cnt.costs + cnt.advances;
   cnt.sodra =

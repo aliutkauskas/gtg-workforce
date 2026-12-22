@@ -5,9 +5,10 @@ const MAXRUN = 2; // pages made at the same time; the rest wait their turn
 function browser() { return String($os.getenv("GTG_PDF_BROWSER") || "chromium") }
 function turn(d) { const s = $app.store(), n = Math.max(0, (parseInt(s.get("gtg-pdf-run") || "0", 10) || 0) + d); s.set("gtg-pdf-run", String(n)); return n }
 // Writes the PDF in a folder of its own, hands its path to use(path), then removes the folder.
-function make(sealed, use) {
-  let i = 0; while ((parseInt($app.store().get("gtg-pdf-run") || "0", 10) || 0) >= MAXRUN) { if (++i > 100) throw new BadRequestError("The server is busy. Try again in a minute."); sleep(200) }
-  turn(1); let dir = "";
+// inside: called from within another make(), so it already has its turn (several PDFs on one email).
+function make(sealed, use, inside) {
+  let i = 0; while (!inside && (parseInt($app.store().get("gtg-pdf-run") || "0", 10) || 0) >= MAXRUN) { if (++i > 100) throw new BadRequestError("The server is busy. Try again in a minute."); sleep(200) }
+  if (!inside) turn(1); let dir = "";
   try {
     dir = $os.tempDir() + "/gtgpdf-" + $security.randomString(20); $os.mkdirAll(dir, 0o700); const src = dir + "/doc.html", out = dir + "/doc.pdf";
     $os.writeFile(src, String(sealed).replace(/<link [^>]*fonts\.googleapis\.com[^>]*>/gi, ""), 0o600);
@@ -17,7 +18,7 @@ function make(sealed, use) {
     let ok = false; try { ok = $os.stat(out).size() > 500 } catch (_) { }
     if (!ok) throw new BadRequestError("The PDF could not be made. Try again in a minute.");
     return use(out);
-  } finally { turn(-1); if (dir) try { $os.removeAll(dir) } catch (_) { } }
+  } finally { if (!inside) turn(-1); if (dir) try { $os.removeAll(dir) } catch (_) { } }
 }
 // At most 40 downloads a minute per login, so one login can't keep the server busy.
 function quota(uid) {
