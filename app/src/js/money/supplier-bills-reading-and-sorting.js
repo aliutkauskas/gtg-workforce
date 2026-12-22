@@ -623,6 +623,8 @@ function billsCard() {
   const L = billsOpen(),
     on = srv && AIS && AIS.configured,
     off = srv && AIS && !AIS.err && !AIS.configured;
+  // Shown on phones and tablets only: opens the back camera straight away.
+  const snap = `<label class="btpick btsnap" tabindex="0" role="button">${ic('camera')}Take a photo<input type="file" id="bt-cam" hidden accept="image/*" capture="environment"></label>`;
   const pick = `<label class="btpick" tabindex="0" role="button">${ic('up')}Add invoices<input type="file" id="bt-file" multiple hidden accept=".pdf,.jpg,.jpeg,.png,.webp,.xlsx,.docx,.csv,.txt,.xml,image/*,application/pdf"></label>`;
   const st = !srv
     ? `<span class="pill n">Reading on the server version</span>`
@@ -638,7 +640,7 @@ function billsCard() {
     x =>
       `<div class="bt ${x.st === 'err' ? 'bad' : 'wait'}"><span class="btf">${ic('file')}</span><div class="btm"><b>${e(x.name)}</b><small>${x.st === 'err' ? e(x.err || 'It could not be added.') : x.st === 'up' ? 'Uploading…' : x.st === 'read' ? (srv ? 'Reading…' : 'Saving…') : 'Waiting…'}</small></div>${x.st === 'err' ? `<div class="btc"><button class="sm btx" data-a="billQx" data-k="${e(x.k)}" aria-label="Remove from the list" title="Remove from the list">${ic('x')}</button></div>` : ''}</div>`
   ).join('');
-  return `<div class="card bts${!L.length && !BQ.length ? ' none' : ''}"><div class="ch"><h2>${ic('receipt')}Bills to sort${L.length ? `<span class="cnt">${L.length}</span>` : ''}</h2><div class="acts">${st}${pick}</div></div>
+  return `<div class="card bts${!L.length && !BQ.length ? ' none' : ''}"><div class="ch"><h2>${ic('receipt')}Bills to sort${L.length ? `<span class="cnt">${L.length}</span>` : ''}</h2><div class="acts">${st}${snap}${pick}</div></div>
  ${setup}<div class="btdrop">${ic('up')}<span><b>Drop invoices here</b> or press Add invoices.</span><small>${on ? 'Bills you received and invoices you sent: PDF, photo, Excel or Word, many at once. Each one is read for you and the platform works out which kind it is. You check it and pick where it goes.' : 'PDF, photo, Excel or Word, many at once. They wait here until you sort them.'}</small></div>
  ${AIS && AIS.lastError && on ? `<p class="warn r" style="margin-top:10px">${e(AIS.lastError)}</p>` : ''}${q}${L.map(billRow).join('')}
  ${on && own ? `<p class="note btfoot">Key: ${e(AIS.hint || '')} · ${pl(+AIS.read || 0, 'file read', 'files read')} so far <button class="link" data-a="aiSetup">Change the key</button></p>` : ''}</div>`;
@@ -1094,7 +1096,7 @@ Object.assign(A, {
 document.addEventListener('change', ev => {
   const t = ev.target;
   if (!t) return;
-  if (t.id === 'bt-file') {
+  if (t.id === 'bt-file' || t.id === 'bt-cam') {
     const f = [...t.files];
     t.value = '';
     billFiles(f);

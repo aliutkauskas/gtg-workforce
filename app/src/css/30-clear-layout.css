@@ -300,3 +300,23 @@ input[type='file']::file-selector-button {
     display: none;
   }
 }
+
+/* Bills to sort: the camera button is for phones and tablets. There it leads, and picking a file comes second. */
+.btsnap {
+  display: none;
+}
+@media (hover: none) and (pointer: coarse) {
+  .btsnap {
+    display: inline-flex;
+  }
+  .btpick {
+    flex: 1 1 140px;
+    min-height: 44px;
+  }
+  .btsnap + .btpick {
+    background: var(--card);
+    color: var(--ink);
+    border-color: var(--line);
+    box-shadow: none;
+  }
+}
