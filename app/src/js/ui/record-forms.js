@@ -336,6 +336,9 @@ const FORMS = {
     { k: 'ref', l: 'Invoice no. / description', full: 1 },
     { k: 'date', t: 'date', l: 'Invoice date', d: today },
     { k: 'due', t: 'date', l: 'Due date' },
+    { k: 'fxCur', t: 'select', l: 'Currency', o: CURO, d: 'EUR' },
+    { k: 'fxNet', t: 'number', l: 'Amount on the bill, excl. VAT' },
+    { k: 'fxRate', t: 'number', l: 'Exchange rate: units for 1 euro' },
     { k: 'amount', t: 'number', l: 'Amount € excl. VAT', req: 1 },
     { k: 'vatRate', t: 'select', l: 'VAT', o: VATR },
     {

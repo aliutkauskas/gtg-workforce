@@ -103,7 +103,7 @@ function holCsv() {
 }
 
 // ---------- currencies ----------
-const FXC = ['USD', 'GBP', 'NOK', 'SEK', 'DKK', 'PLN', 'CHF', 'CZK'];
+const FXC = ['USD', 'GBP', 'NOK', 'SEK', 'DKK', 'PLN', 'CHF', 'CZK']; // always offered for month-end rates
 const fxSet = () => by('settings', 'ye-fx') || { id: 'ye-fx', rates: {} };
 // Units of the currency for 1 euro at the end of the month (as the ECB and the Bank of Lithuania give them).
 const fxRate = (m, cur) => +(((fxSet().rates || {})[m] || {})[cur] || 0);
@@ -285,12 +285,21 @@ function glFx() {
   );
 }
 const n4 = x => (Math.round(x * 10000) / 10000).toLocaleString('en-GB', { maximumFractionDigits: 4 });
-function fxRateForm(m) {
+async function fxRateForm(m) {
   const cur = fxSet();
   const mm = m || prevMo(thisMonth);
   const used = [...new Set([...fxDocs().map(d => d.cur), ...Object.values(cur.rates || {}).flatMap(o => Object.keys(o || {}))])];
   const list = [...new Set([...used, ...FXC])];
   const v = { m: mm, ...((cur.rates || {})[mm] || {}) };
+  // The official rate of the last day is filled in for the currencies in use that have none yet.
+  await Promise.all(
+    used
+      .filter(c => !v[c])
+      .map(async c => {
+        const r = mEnd(mm) <= today && (await fxGet(c, mEnd(mm)));
+        if (r) v[c] = r.rate;
+      })
+  );
   form(
     'Month-end rates',
     [
@@ -320,7 +329,7 @@ function fxDocForm(col, id) {
   const x = id ? by(col, id) : null;
   const ds = [
     ...D.invoices
-      .filter(i => i.status && i.status !== 'draft')
+      .filter(i => i.status && i.status !== 'draft' && !isFx(i.cur))
       .slice(-150)
       .map(i => ['invoices:' + i.id, `Invoice ${i.number} · ${cname(i.clientId)} · ${eur(invCalc(i).total)}`]),
     ...D.costs
@@ -332,7 +341,7 @@ function fxDocForm(col, id) {
     'Invoice or bill in another currency',
     [
       { k: 'doc', t: 'select', l: 'Which document', o: ds, req: 1, full: 1 },
-      { k: 'fxCur', t: 'select', l: 'Currency', o: FXC.map(c => [c, c]), req: 1 },
+      { k: 'fxCur', t: 'select', l: 'Currency', o: CURO.slice(1), req: 1 },
       { k: 'fxAmt', t: 'number', l: 'Total in that currency (with VAT)', req: 1 },
       {
         k: 'fxEur',
@@ -508,7 +517,8 @@ function glMoreE(E) {
 Object.assign(A, {
   holCsv: () => saveText('holiday_reserve.csv', csv(holCsv())),
   fxRate: d => fxRateForm(d.m),
-  fxDoc: d => fxDocForm(d.col, d.id),
+  // An invoice made in another currency carries it itself: change it in the invoice.
+  fxDoc: d => (d.col === 'invoices' && isFx((by('invoices', d.id) || {}).cur) ? A.invEdit(d) : fxDocForm(d.col, d.id)),
   ownNew: () => ownForm(null),
   ownEdit: d => ownForm((D.journal || []).find(j => j.id === d.id))
 });

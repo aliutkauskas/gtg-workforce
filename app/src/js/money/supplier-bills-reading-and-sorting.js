@@ -92,7 +92,13 @@ const RDFILL = {
     const who = rdWho(fm, x.passenger, 'The ticket', isNew);
     n += who[0];
     W.push(who[1]);
-    if (!eu && x.price !== '') W.push(`The price is not in euros: ${x.price} ${x.currency}. Enter the cost in euros.`);
+    if (!eu && x.price !== '') {
+      const r = fxNow(x.currency, today);
+      if (r) {
+        n += rdSet(fm, 'cost', r2(x.price / r.rate), isNew);
+        W.push(`${cMoney(x.price, x.currency)} on the ticket. ${fxTxt(x.currency, r.rate, r.date)}.`);
+      } else W.push(`The price is not in euros: ${x.price} ${x.currency}. Enter the cost in euros.`);
+    }
     W.push(x.note);
     const r = x.journeys[1];
     RD.ret = isNew && r && r.date ? r : null;
@@ -108,6 +114,12 @@ const RDFILL = {
   bill: (x, fm, isNew) => {
     if (x.isInvoice === false)
       return { cls: 'warn', t: 'This does not look like an invoice.', w: [x.note, 'Fill the form in by hand.'] };
+    if (x.cert)
+      return {
+        cls: 'warn',
+        t: 'This is a payment certificate, not a bill.',
+        w: ['Use Client invoices → Invoice from certificate.']
+      };
     if (x.dir === 'sale')
       return {
         cls: 'warn',
@@ -120,9 +132,21 @@ const RDFILL = {
     const b = { status: 'new', x },
       dr = billDraft(b);
     let n = 0;
-    ['supplier', 'supplierCode', 'supplierVat', 'ref', 'date', 'due', 'amount', 'vatRate', 'category'].forEach(
-      k => (n += rdSet(fm, k, dr[k], isNew))
-    );
+    [
+      'supplier',
+      'supplierCode',
+      'supplierVat',
+      'ref',
+      'date',
+      'due',
+      'fxCur',
+      'fxNet',
+      'fxRate',
+      'amount',
+      'vatRate',
+      'category'
+    ].forEach(k => (n += rdSet(fm, k, dr[k], isNew)));
+    fxFormSync();
     return {
       n,
       t: 'Filled in from the bill.',
@@ -185,6 +209,9 @@ document.addEventListener('change', async ev => {
       say('warn', e('It was not read automatically. ' + ((r && r.err) || '') + ' Fill the form in by hand.'));
       return;
     }
+    // In another currency: have the official rate ready before the form is filled in.
+    if (r.x && isFx(r.x.currency)) await fxGet(r.x.currency, (kind === 'bill' && r.x.date) || today);
+    if (my !== RD.seq || !document.contains(t)) return;
     const isNew = !(lastForm && lastForm[2] && lastForm[2].id),
       m = RDFILL[kind](r.x || {}, t.form, isNew),
       W = (m.w || []).filter(Boolean);
@@ -276,7 +303,10 @@ function billDraft(b) {
   const fx = !!x.currency && x.currency !== 'EUR',
     foreign = x.vatRate === 'other',
     gross = foreign || !!x.onlyTotal;
-  const amt = fx ? '' : gross ? x.total : x.net,
+  // In another currency: turned into euros at the official rate of the invoice date.
+  const own = gross ? x.total : x.net,
+    fr = fx && own !== '' && own != null ? fxNow(x.currency, x.date || today) : null;
+  const amt = fx ? (fr ? r2(own / fr.rate) : '') : own,
     has = amt !== '' && amt != null;
   const vatRate = gross ? '0' : x.vatRate || (m && m.vatRate != null ? String(m.vatRate) : '21');
   const category =
@@ -295,6 +325,9 @@ function billDraft(b) {
     amount: has ? amt : '',
     vatRate,
     status: 'unpaid',
+    ...(fx && CURN[x.currency] && own !== '' && own != null
+      ? { fxCur: x.currency, fxNet: own, fxRate: fr ? fr.rate : '', fxOn: fr ? fr.date : '' }
+      : {}),
     mem: !!m && !sel.category && BCATS.includes(m.category),
     fx,
     foreign,
@@ -305,7 +338,7 @@ function billDraft(b) {
 function billFl(b, dr) {
   if (dr.category !== 'Flights') return null;
   const x = bx(b),
-    t = +x.total || +x.net || 0;
+    t = (+x.total || +x.net || 0) / (dr.fx ? +dr.fxRate || Infinity : 1);
   if (!t) return null;
   const who = nrm(x.person)
     .split(' ')
@@ -320,6 +353,13 @@ function billFl(b, dr) {
   };
   return L.sort((a, c) => sc(c) - sc(a))[0];
 }
+// How an amount in another currency became euros, or why it could not.
+function fxNotes(x, dr, own) {
+  if (!dr.fx) return [];
+  if (dr.fxRate) return [['g', `Converted from ${cMoney(own, x.currency)}. ${fxTxt(x.currency, dr.fxRate, dr.fxOn)}`]];
+  if (fxWait(x.currency, x.date || today)) return [['n', 'Getting the exchange rate…']];
+  return [['a', `Amounts are not in euros: ${x.currency}. Enter the euro amount`]];
+}
 function billNotes(b, dr) {
   const x = bx(b),
     N = [],
@@ -327,10 +367,10 @@ function billNotes(b, dr) {
   if (x.isInvoice === false) N.push(['a', 'This does not look like an invoice']);
   if (dup) N.push(['r', `Already in bills: ${dup.ref || dup.supplier || ''} · ${fd(dup.date)}`]);
   else if (b.dupOf) N.push(['a', 'The same file was added before']);
-  if (dr.fx) N.push(['a', `Amounts are not in euros: ${x.currency}. Enter the euro amount`]);
+  N.push(...fxNotes(x, dr, dr.fxNet));
   if (x.sumOff) N.push(['a', 'The amounts do not add up. Check them']);
-  if (dr.foreign && !dr.fx) N.push(['n', 'Foreign VAT is counted as part of the cost']);
-  if (x.onlyTotal && !dr.foreign && !dr.fx) N.push(['n', 'Only the total is on the document. Check the VAT']);
+  if (dr.foreign) N.push(['n', 'Foreign VAT is counted as part of the cost']);
+  if (x.onlyTotal && !dr.foreign) N.push(['n', 'Only the total is on the document. Check the VAT']);
   if (x.docType === 'credit_note') N.push(['n', 'Credit note']);
   if (x.note) N.push(['n', x.note]);
   if (dr.mem) N.push(['g', 'Category remembered from last time']);
@@ -459,6 +499,7 @@ function invDraft(b) {
           ? P.find(p => p.status !== 'finished').id
           : '';
   const fx = !!x.currency && x.currency !== 'EUR',
+    fr = fx ? fxNow(x.currency, x.date || today) : null,
     net = x.onlyTotal ? '' : x.net;
   const vatRate = x.vatRate === 'rc' ? 'rc' : ['21', '9', '5', '0'].includes(x.vatRate) ? x.vatRate : '';
   return {
@@ -467,12 +508,31 @@ function invDraft(b) {
     number: x.ref || '',
     issued: x.date || '',
     due: x.due || '',
-    net: fx ? '' : net,
+    net,
     vatRate,
     desc: x.desc || '',
     status: 'sent',
     fx,
-    ready: !!(clientId && x.ref && x.date && net !== '' && net != null && !fx && vatRate && !x.sumOff && x.isInvoice !== false)
+    ...(fx && CURN[x.currency]
+      ? {
+          cur: x.currency,
+          rate: fr ? fr.rate : '',
+          rateOn: fr ? fr.date : '',
+          fxRate: fr ? fr.rate : '',
+          fxOn: fr ? fr.date : ''
+        }
+      : {}),
+    ready: !!(
+      clientId &&
+      x.ref &&
+      x.date &&
+      net !== '' &&
+      net != null &&
+      (!fx || fr) &&
+      vatRate &&
+      !x.sumOff &&
+      x.isInvoice !== false
+    )
   };
 }
 function invNotes(b, dr) {
@@ -484,7 +544,11 @@ function invNotes(b, dr) {
   else if (b.dupOf) N.push(['a', 'The same file was added before']);
   if (dr.clientId === 'new') N.push(['n', `New client: ${x.client}. It is added with the details on the invoice`]);
   if (!dr.clientId) N.push(['a', 'Pick the client']);
-  if (dr.fx) N.push(['a', `Amounts are not in euros: ${x.currency}. Enter the euro amount`]);
+  N.push(
+    ...(dr.fx && !dr.fxRate && !fxWait(x.currency, x.date || today)
+      ? [['a', `The exchange rate for ${x.currency} could not be fetched. Press Check and type it in`]]
+      : fxNotes(x, dr, x.total))
+  );
   if (x.sumOff) N.push(['a', 'The amounts do not add up. Check them']);
   if (x.onlyTotal) N.push(['a', 'Only the total is on the document. Enter the amount without VAT']);
   if (x.v !== 2) N.push(['a', 'Read before every line was taken from the file. Read it again']);
@@ -499,7 +563,7 @@ function invNotes(b, dr) {
     if (bd.diff)
       N.push([
         'a',
-        `The lines add up to ${eur(bd.sum)}, the invoice says ${eur(+dr.net)}. ${bd.kind === 'items' ? 'A difference line keeps the invoice total' : 'Check the claim'}`
+        `The lines add up to ${cMoney(bd.sum, dr.cur)}, the invoice says ${cMoney(+dr.net, dr.cur)}. ${bd.kind === 'items' ? 'A difference line keeps the invoice total' : 'Check the claim'}`
       ]);
   }
   if (x.vatRate === 'other') N.push(['a', 'Foreign or mixed VAT. Check the VAT']);
@@ -508,7 +572,12 @@ function invNotes(b, dr) {
   return N;
 }
 async function invSave(b, o) {
-  const x = bx(b);
+  const x = bx(b),
+    d0 = invDraft(b);
+  if (d0.cur && !(+o.rate > 0)) {
+    toast('Type the exchange rate');
+    return false;
+  }
   let clientId = o.clientId;
   if (clientId === 'new') {
     const c = {
@@ -531,6 +600,10 @@ async function invSave(b, o) {
   delete body.diff;
   delete body.sum;
   if (o.desc && body.lines.length === 1 && !(x.v === 2 && (x.lines || []).length)) body.lines[0].desc = o.desc;
+  if (d0.cur) {
+    const own = +o.rate !== +d0.rate; // typed over by the person
+    Object.assign(body, { cur: d0.cur, rate: +o.rate, rateOn: own ? '' : d0.rateOn, rateBy: own ? 'hand' : 'ecb' });
+  }
   const i = {
     id: uid('inv'),
     ...body,
@@ -550,6 +623,7 @@ async function invSave(b, o) {
     billId: b.id,
     history: [{ at: new Date().toISOString(), by: whoName(), what: 'Added from an uploaded invoice file' }]
   };
+  Object.assign(i, invFxTags(i));
   if (!(await putOk('invoices', i))) return false;
   await putOk('bills', { ...b, status: 'done', invoiceId: i.id, doneBy: whoName(), doneAt: today });
   if (F.bsel) delete F.bsel[b.id];
@@ -569,9 +643,9 @@ function invRow(b, fbtn, rm) {
   const meta = [x.ref ? e(x.ref) : '', x.date ? fd(x.date) : '', x.due ? 'due ' + fd(x.due) : '', x.desc ? e(x.desc) : '']
     .filter(Boolean)
     .join(' · ');
-  const vat = dr.vatRate === 'rc' ? 'reverse charge' : x.vat !== '' && x.vat != null ? 'VAT ' + eur(x.vat) : '';
+  const vat = dr.vatRate === 'rc' ? 'reverse charge' : x.vat !== '' && x.vat != null ? 'VAT ' + cMoney(x.vat, dr.cur) : '';
   return `<div class="bt sale">${fbtn}<div class="btm"><span class="pill b">Invoice we sent</span><b>${e(x.client || (dr.clientId && dr.clientId !== 'new' ? cname(dr.clientId) : '') || b.fileName || 'Unknown client')}</b><small>${meta || e(b.fileName || '')}</small></div>
-  <div class="bta">${dr.net !== '' && dr.net != null ? `<b>${eur(dr.net)}</b><small>${vat || 'without VAT'}</small>` : `<b>${x.total !== '' && x.total != null ? e(x.currency || '') + ' ' + num(x.total) : '—'}</b><small>amount to check</small>`}</div>
+  <div class="bta">${dr.net !== '' && dr.net != null ? `<b>${cMoney(dr.net, dr.cur)}</b><small>${vat || 'without VAT'}</small>` : `<b>${x.total !== '' && x.total != null ? e(x.currency || '') + ' ' + num(x.total) : '—'}</b><small>amount to check</small>`}</div>
   ${N.length ? `<div class="btw">${N.map(([c, t]) => `<span class="${c}">${e(t)}</span>`).join('')}</div>` : ''}
   <div class="btc"><select data-bs="clientId" data-id="${e(b.id)}" aria-label="Client">${opt(invCOpts(b), dr.clientId, 'Pick the client')}</select><select data-bs="projectId" data-id="${e(b.id)}" aria-label="Project">${opt(invPOpts(dr.clientId), dr.projectId, 'No project')}</select>
   <button class="sm pri" data-a="invFromBill" data-id="${e(b.id)}">${ic('check')}${dr.ready && !dup ? 'Add to client invoices' : 'Check and add'}</button>${x.v !== 2 && aiSrv() && AIS && AIS.configured ? `<button class="sm" data-a="billRetry" data-id="${e(b.id)}">Read again</button>` : ''}<button class="sm" data-a="invBillCheck" data-id="${e(b.id)}">Check</button><button class="sm" data-a="billDir" data-id="${e(b.id)}" data-d="buy" title="The reader took it for an invoice we sent">It's a bill we received</button>${rm}</div></div>`;
@@ -593,10 +667,11 @@ function billRow(b) {
         : b.err === 'noserver'
           ? 'Automatic reading works on the server version. Here you fill it in by hand.'
           : b.err || 'It could not be read.';
-    return `<div class="bt bad">${fbtn}<div class="btm"><b>${e(b.fileName || 'File')}</b><small>${e(why)}</small></div><div class="btc">${aiSrv() && b.err !== 'noserver' && !(b.err === 'nokey' && !(AIS && AIS.configured)) ? `<button class="sm" data-a="billRetry" data-id="${e(b.id)}">Read again</button>` : ''}<button class="sm pri" data-a="billCheck" data-id="${e(b.id)}">Fill in by hand</button>${rm}</div></div>`;
+    return `<div class="bt bad">${fbtn}<div class="btm"><b>${e(b.fileName || 'File')}</b><small>${e(why)}</small></div><div class="btc">${aiSrv() && b.err !== 'noserver' && !(b.err === 'nokey' && !(AIS && AIS.configured)) ? `<button class="sm" data-a="billRetry" data-id="${e(b.id)}">Read again</button>` : ''}<button class="sm pri" data-a="${b.as === 'cert' ? 'certHand' : 'billCheck'}" data-id="${e(b.id)}">${b.as === 'cert' ? 'Make the invoice by hand' : 'Fill in by hand'}</button>${rm}</div></div>`;
   }
   if (billOld(b))
     return `<div class="bt">${fbtn}<div class="btm"><b>${e(b.fileName || 'File')}</b><small>Read before the platform could tell invoices you sent from bills you received: your own company came out as the supplier.</small></div><div class="btc">${aiSrv() && AIS && AIS.configured ? `<button class="sm pri" data-a="billRetry" data-id="${e(b.id)}">Read again</button>` : ''}<button class="sm" data-a="billDir" data-id="${e(b.id)}" data-d="buy">Keep as a bill</button>${rm}</div></div>`;
+  if (b.x.cert) return certRow(b, fbtn, rm);
   if (billSale(b)) return invRow(b, fbtn, rm);
   const dr = billDraft(b),
     N = billNotes(b, dr),
@@ -680,13 +755,14 @@ async function billSave(b, o) {
     due: o.due || '',
     amount: +o.amount || 0,
     vatRate: o.vatRate || '21',
+    ...(isFx(o.fxCur) && +o.fxNet ? fxCost(o) : {}),
     status: o.status || 'unpaid',
     projectId: o.projectId || '',
     sectionId: o.projectId ? o.sectionId || '' : '',
     ...((b.x || {}).sumOff && b.status === 'new'
       ? {
           check: {
-            note: `Net ${eur((b.x || {}).net)} + VAT ${eur((b.x || {}).vat)} is not the total ${eur((b.x || {}).total)} on the bill`,
+            note: `Net ${cMoney(b.x.net, b.x.currency)} + VAT ${cMoney(b.x.vat, b.x.currency)} is not the total ${cMoney(b.x.total, b.x.currency)} on the bill`,
             at: today
           }
         }
@@ -865,7 +941,7 @@ Object.assign(A, {
     try {
       const r = await GTG_SERVER.api('/api/gtg/bills/read', {
         method: 'POST',
-        json: { id: b.id, fileUrl: b.fileUrl, fileName: b.fileName, fileType: b.fileType || '' }
+        json: { id: b.id, fileUrl: b.fileUrl, fileName: b.fileName, fileType: b.fileType || '', as: b.as || '' }
       });
       if (r.id !== b.id) D.bills = D.bills.filter(x => x.id !== b.id);
       billUp(r);
@@ -1006,6 +1082,16 @@ Object.assign(A, {
       if (btn) btn.disabled = false;
       return;
     }
+    let fx = {};
+    if (isFx(x.currency) && CURN[x.currency]) {
+      const f = invFx(i) && i.cur === x.currency ? { rate: i.rate, date: i.rateOn } : await fxGet(x.currency, i.issued || today);
+      if (!f) {
+        toast('The exchange rate could not be fetched. Try again in a minute.');
+        if (btn) btn.disabled = false;
+        return;
+      }
+      fx = { cur: x.currency, rate: f.rate, rateOn: f.date || '' };
+    }
     const body = invBody(x, i.rc ? 'rc' : String(i.vatRate ?? ''), x.onlyTotal ? '' : x.net);
     const diff = body.diff,
       chk = diff ? { sum: body.sum, printed: r2(body.sum + diff), at: today } : null;
@@ -1017,6 +1103,8 @@ Object.assign(A, {
         ...body,
         vatRate: i.vatRate,
         rc: i.rc,
+        ...fx,
+        ...invFxTags({ ...i, ...body, ...fx }),
         ...(chk ? { check: chk } : {}),
         history: [...(i.history || []), { at: new Date().toISOString(), by: whoName(), what: 'Lines read again from the file' }]
       }))
@@ -1046,7 +1134,8 @@ Object.assign(A, {
         { k: 'number', l: 'Invoice number', req: 1 },
         { k: 'issued', t: 'date', l: 'Invoice date', req: 1 },
         { k: 'due', t: 'date', l: 'Due date' },
-        { k: 'net', t: 'number', l: 'Amount € excl. VAT', req: 1 },
+        { k: 'net', t: 'number', l: `Amount ${dr.cur || '€'} excl. VAT`, req: 1 },
+        ...(dr.cur ? [{ k: 'rate', t: 'number', l: `Exchange rate: ${dr.cur} for 1 euro`, req: 1 }] : []),
         { k: 'vatRate', t: 'select', l: 'VAT', o: VATR.map(v => (v[0] === 'rc' ? ['rc', 'Reverse charge (0%)'] : v)) },
         { k: 'desc', l: 'What it was for', full: 1 },
         {

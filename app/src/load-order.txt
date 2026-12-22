@@ -74,6 +74,7 @@ core/saving.js
 ui/modal-and-forms.js
 ui/file-viewer.js
 ui/record-forms.js
+money/currencies.js
 money/invoices-calculation-and-document.js
 money/invoices-email.js
 money/invoices-editor.js
@@ -82,6 +83,7 @@ core/action-clicks.js
 ui/top-tools.js
 ui/christmas.js
 money/supplier-bills-reading-and-sorting.js
+money/payment-certificates.js
 people/worker-profile.js
 payroll/payslip-self-test.js
 payroll/austria.js

@@ -4,6 +4,7 @@
  */
 // editor
 let IE = null;
+let IEC = { cur: '', rate: 0 }; // the currency and rate the prices on the screen are in
 let NC = {}; // a new client typed in the invoice editor, saved to the client list with the invoice
 const VATO = [
   ['21', '21%'],
@@ -14,26 +15,31 @@ const VATO = [
 ];
 function ieRows() {
   const k = invKind(IE);
-  const x = invCalc(IE);
+  const x = invCalcN(IE);
+  const eur = v => cMoney(v, IE.cur);
+  const cu = isFx(IE.cur) ? IE.cur : '€';
   const inp = (j, f, t, v, ph, ex = '') =>
     `<input name="l.${j}.${f}" ${t === 'n' ? 'type="number" step="any" inputmode="decimal"' : ''} value="${e(v ?? '')}" placeholder="${ph}" aria-label="${ph}"${ex}>`;
   return k === 'claim'
-    ? `<div class="ie-row hd claim"><span>Description</span><span>Contract value €</span><span>Complete %</span><span class="am">Claimed to date</span><span></span></div>${IE.lines.map((l, j) => `<div class="ie-row claim">${inp(j, 'desc', 't', l.desc, 'Description', ' class="d"')}${inp(j, 'value', 'n', l.value, 'Contract value €')}${inp(j, 'pct', 'n', l.pct, 'Complete %', ' min="0" max="100"')}<output id="ie-a${j}">${eur(x.rows[j].amt)}</output><button type="button" class="ic" data-a="ieDel" data-j="${j}" aria-label="Remove line">×</button></div>`).join('')}`
-    : `<div class="ie-row hd"><span>Description</span><span>Qty</span><span>Unit</span><span>Unit price €</span><span class="am">Amount</span><span></span></div>${IE.lines.map((l, j) => `<div class="ie-row">${inp(j, 'desc', 't', l.desc, 'Description', ' class="d"')}${inp(j, 'qty', 'n', l.qty, 'Qty')}${inp(j, 'unit', 't', l.unit, 'Unit', ' list="ie-units"')}${inp(j, 'price', 'n', l.price, 'Unit price €')}<output id="ie-a${j}">${eur(x.rows[j].amt)}</output><button type="button" class="ic" data-a="ieDel" data-j="${j}" aria-label="Remove line">×</button></div>`).join('')}`;
+    ? `<div class="ie-row hd claim"><span>Description</span><span>Contract value ${cu}</span><span>Complete %</span><span class="am">Claimed to date</span><span></span></div>${IE.lines.map((l, j) => `<div class="ie-row claim">${inp(j, 'desc', 't', l.desc, 'Description', ' class="d"')}${inp(j, 'value', 'n', l.value, 'Contract value ' + cu)}${inp(j, 'pct', 'n', l.pct, 'Complete %', ' min="0" max="100"')}<output id="ie-a${j}">${eur(x.rows[j].amt)}</output><button type="button" class="ic" data-a="ieDel" data-j="${j}" aria-label="Remove line">×</button></div>`).join('')}`
+    : `<div class="ie-row hd"><span>Description</span><span>Qty</span><span>Unit</span><span>Unit price ${cu}</span><span class="am">Amount</span><span></span></div>${IE.lines.map((l, j) => `<div class="ie-row">${inp(j, 'desc', 't', l.desc, 'Description', ' class="d"')}${inp(j, 'qty', 'n', l.qty, 'Qty')}${inp(j, 'unit', 't', l.unit, 'Unit', ' list="ie-units"')}${inp(j, 'price', 'n', l.price, 'Unit price ' + cu)}<output id="ie-a${j}">${eur(x.rows[j].amt)}</output><button type="button" class="ic" data-a="ieDel" data-j="${j}" aria-label="Remove line">×</button></div>`).join('')}`;
 }
 function ieSum() {
-  const x = invCalc(IE);
+  const x = invCalcN(IE);
+  const eur = v => cMoney(v, IE.cur);
+  const own = invFx(IE) ? `<span>In euros <b>${cMoney(invCalc(IE).total)}</b></span>` : '';
   return invKind(IE) === 'claim'
-    ? `<span>Claimed to date <b>${eur(x.toDate)}</b></span><span>This claim <b>${eur(x.sub)}</b></span>${x.ret ? `<span>Retention <b>− ${eur(x.ret)}</b></span>` : ''}<span>${e(vatLbl(IE))} <b>${eur(x.vat)}</b></span><span class="big">Total due <b>${eur(x.total)}</b></span>`
-    : `<span>Net <b>${eur(x.net)}</b></span><span>${e(vatLbl(IE))} <b>${eur(x.vat)}</b></span><span class="big">Total due <b>${eur(x.total)}</b></span>`;
+    ? `<span>Claimed to date <b>${eur(x.toDate)}</b></span><span>This claim <b>${eur(x.sub)}</b></span>${x.ret ? `<span>Retention <b>− ${eur(x.ret)}</b></span>` : ''}<span>${e(vatLbl(IE))} <b>${eur(x.vat)}</b></span>${own}<span class="big">Total due <b>${eur(x.total)}</b></span>`
+    : `<span>Net <b>${eur(x.net)}</b></span><span>${e(vatLbl(IE))} <b>${eur(x.vat)}</b></span>${own}<span class="big">Total due <b>${eur(x.total)}</b></span>`;
 }
 function ieRender() {
   const i = IE;
+  IEC = { cur: isFx(i.cur) ? i.cur : '', rate: +i.rate || 0 };
   const k = invKind(i);
   const pr = D.projects.filter(p => !i.clientId || p.clientId === i.clientId);
   const isNew = !D.invoices.some(x => x.id === i.id);
   const vsel = i.rc ? 'rc' : String(+i.vatRate || 0);
-  const pa = i.projectId && k === 'claim' ? prevClaimed(i.projectId, i.id, i.issued) : null;
+  const pa = i.projectId && k === 'claim' ? prevClaimed(i.projectId, i.id, i.issued, i.cur, i.rate) : null;
   const lab = (l, h) => `<label>${l}${h}</label>`;
   modal(
     `<div class="ie-top"><div><h2>${i.creditOf ? (isNew ? 'New credit note for invoice ' + e((crOf(i) || {}).number) : 'Edit credit note ' + e(i.number)) : isNew ? 'New invoice' : 'Edit invoice ' + e(i.number)}</h2><p class="note">${e(INVK[k][0])} · ${e(INVK[k][1])}</p></div>${!isNew && i.status !== 'draft' ? `<span class="pill a">Already ${e(invSt(i))}: changes are kept in the history</span>` : ''}</div>
@@ -62,8 +68,10 @@ function ieRender() {
  ${lab('Period as printed', `<input name="periodTxt" value="${e(i.periodTxt || '')}" placeholder="Optional, e.g. 01.12–14.12.2026">`)}
  ${lab('Client reference or PO', `<input name="ref" value="${e(i.ref || '')}" placeholder="Optional">`)}
  ${lab('Reporting to', `<input name="attn" value="${e(i.attn || '')}" placeholder="Person who checks it">`)}
+ ${lab('Currency', `<select name="cur">${opt(CURO, i.cur || 'EUR')}</select>`)}
+ ${isFx(i.cur) ? lab(`Exchange rate: ${e(i.cur)} for 1 euro`, `<input name="rate" type="number" step="any" min="0" inputmode="decimal" value="${e(+i.rate || '')}" required><small id="ie-rn">${ieRateNote()}</small>`) : ''}
  ${lab('VAT', `<select name="vat">${opt(VATO, vsel)}</select>`)}
- ${k === 'claim' ? lab('Claim no.', `<input name="claimNo" type="number" min="1" value="${e(i.claimNo || 1)}">`) + lab('Retention %', `<input name="retention" type="number" step="any" value="${e(i.retention ?? 5)}">`) + lab(`Less previous claims €`, `<input name="prev" type="number" step="any" value="${e(i.prev ?? 0)}">${pa != null && Math.abs(pa - (+i.prev || 0)) > 0.005 ? `<button type="button" class="link sm2" data-a="iePrev">Use ${eur(pa)} from earlier claims</button>` : ''}`) : ''}
+ ${k === 'claim' ? lab('Claim no.', `<input name="claimNo" type="number" min="1" value="${e(i.claimNo || 1)}">`) + lab('Retention %', `<input name="retention" type="number" step="any" value="${e(i.retention ?? 5)}">`) + lab(`Less previous claims ${isFx(i.cur) ? e(i.cur) : '€'}`, `<input name="prev" type="number" step="any" value="${e(i.prev ?? 0)}">${pa != null && Math.abs(pa - (+i.prev || 0)) > 0.005 ? `<button type="button" class="link sm2" data-a="iePrev">Use ${cMoney(pa, i.cur)} from earlier claims</button>` : ''}`) : ''}
  </div>
  <div class="ie-l">${ieRows()}</div>
  <div class="ie-add"><button type="button" data-a="ieAdd">${ic('plus')}Add line</button>${k === 'claim' && i.projectId ? `<button type="button" data-a="ieProg">${ic('chart')}Fill from progress</button>` : ''}${k !== 'claim' ? `<button type="button" data-a="ieHours">${ic('clock')}Add approved hours</button>` : ''}</div>
@@ -73,7 +81,64 @@ function ieRender() {
  <div class="ie-foot">${isNew ? '' : `<input name="why" placeholder="What changed and why (kept in the history)" aria-label="Reason for the change">`}<span class="sp"></span><button type="button" data-a="close">Cancel</button><button class="pri" type="submit">${isNew ? 'Create draft' : 'Save changes'}</button></div></form>`,
     'ie'
   );
+  if (isFx(i.cur) && !+i.rate && i.rateBy !== 'hand') ieRate();
 }
+// ---------- the invoice currency ----------
+const ieRateNote = () =>
+  !+IE.rate
+    ? ''
+    : IE.rateOn && IE.rateBy !== 'hand'
+      ? `Official rate (ECB) of ${fd(IE.rateOn)}`
+      : IE.rateBy === 'hand'
+        ? 'Typed by you'
+        : '';
+// Prices already on the invoice follow when its currency changes.
+function ieConvert(f) {
+  const c = v => (v === '' || v == null ? v : r2(+v * f));
+  IE.lines.forEach(l => {
+    if (l.price !== undefined) l.price = c(l.price);
+    if (l.value !== undefined) l.value = c(l.value);
+  });
+  if (+IE.prev) IE.prev = c(IE.prev);
+}
+// The official rate for the invoice date. conv = the rate the prices on the invoice are in now (1 = euros).
+async function ieRate(conv) {
+  const i = IE,
+    cur = i.cur;
+  const r = await fxGet(cur, i.issued || today);
+  if (IE !== i || i.cur !== cur) return;
+  if (!r) {
+    toast('The exchange rate could not be fetched. Type it in.');
+    return;
+  }
+  ieSync();
+  i.rate = r.rate;
+  i.rateOn = r.date;
+  i.rateBy = 'ecb';
+  if (conv) {
+    const had = i.lines.some(l => +l.price || +l.value);
+    ieConvert(r.rate / conv);
+    ieRender();
+    if (had) toast('Prices converted. ' + fxTxt(cur, r.rate, r.date));
+    return;
+  }
+  IEC.rate = r.rate;
+  const f = $('#ief [name=rate]'),
+    n = $('#ie-rn'),
+    s = $('#ie-sum');
+  if (f) f.value = r.rate;
+  if (n) n.textContent = ieRateNote();
+  if (s) s.innerHTML = ieSum();
+}
+// Lines worked out in euros (hours, contract values), put into the currency of the invoice.
+const ieOwn = L =>
+  invFx(IE)
+    ? L.map(l => ({
+        ...l,
+        ...(l.price !== undefined ? { price: r2(+l.price * IE.rate) } : {}),
+        ...(l.value !== undefined ? { value: r2(+l.value * IE.rate) } : {})
+      }))
+    : L;
 function ieSync() {
   const f = $('#ief');
   if (!f) return;
@@ -97,16 +162,23 @@ function ieSync() {
       return;
     }
     if (n === 'why') return;
-    IE[n] = ['retention', 'prev', 'claimNo'].includes(n) ? (v === '' ? 0 : +v) : v;
+    IE[n] = ['retention', 'prev', 'claimNo', 'rate'].includes(n) ? (v === '' ? 0 : +v) : v;
   });
 }
 document.addEventListener('input', ev => {
   if (!ev.target.closest('#ief')) return;
   ieSync();
-  const x = invCalc(IE);
+  if (ev.target.name === 'rate') {
+    IE.rateBy = 'hand';
+    IE.rateOn = '';
+    IEC.rate = +IE.rate || 0;
+    const n = $('#ie-rn');
+    if (n) n.textContent = ieRateNote();
+  }
+  const x = invCalcN(IE);
   x.rows.forEach((r, j) => {
     const o = $('#ie-a' + j);
-    if (o) o.textContent = eur(r.amt);
+    if (o) o.textContent = cMoney(r.amt, IE.cur);
   });
   const s = $('#ie-sum');
   if (s) s.innerHTML = ieSum();
@@ -123,6 +195,27 @@ document.addEventListener('change', ev => {
     if (v) v.value = IE.rc ? 'rc' : '21';
     const su = $('#ie-sum');
     if (su) su.innerHTML = ieSum();
+    return;
+  }
+  if (n === 'cur') {
+    const was = IEC.cur ? IEC.rate : 1;
+    ieSync();
+    IE.rate = 0;
+    IE.rateOn = '';
+    IE.rateBy = '';
+    if (isFx(IE.cur)) {
+      IE.rateBy = 'hand'; // the redraw must not ask for the rate a second time
+      ieRender();
+      IE.rateBy = '';
+      ieRate(was || 1);
+    } else {
+      if (was) ieConvert(1 / was);
+      ieRender();
+    }
+    return;
+  }
+  if (n === 'issued' && isFx(IE.cur) && IE.rateBy !== 'hand') {
+    ieRate();
     return;
   }
   if (n === 'clientId' || n === 'projectId' || n === 'vat') {
@@ -150,6 +243,8 @@ const IEF = [
   'due',
   'period',
   'periodTxt',
+  'cur',
+  'rate',
   'ref',
   'attn',
   'vatRate',
@@ -168,6 +263,8 @@ const IEL = {
   due: 'due date',
   period: 'period',
   periodTxt: 'period',
+  cur: 'currency',
+  rate: 'exchange rate',
   ref: 'reference',
   attn: 'attention',
   vatRate: 'VAT',
@@ -182,6 +279,14 @@ document.addEventListener('submit', async ev => {
   if (ev.target.id !== 'ief') return;
   ev.preventDefault();
   ieSync();
+  if (isFx(IE.cur) && !(+IE.rate > 0)) {
+    toast('Type the exchange rate', 'bad');
+    return;
+  }
+  if (!isFx(IE.cur)) {
+    if (IE.cur && IE.fxCur && (by('invoices', IE.id) || {}).cur) ['fxCur', 'fxAmt'].forEach(k => delete IE[k]);
+    ['cur', 'rate', 'rateOn', 'rateBy'].forEach(k => delete IE[k]);
+  }
   if (IE.clientId === '__new') {
     const nc = Object.fromEntries(
       Object.entries(NC)
@@ -219,14 +324,19 @@ document.addEventListener('submit', async ev => {
       toast('Nothing changed');
       return;
     }
-    const a = invCalc(old).total,
-      b = invCalc(IE).total;
+    const a = invCalcN(old).total,
+      b = invCalcN(IE).total;
     IE.history = [
       ...(old.history || [{ at: old.issued + 'T00:00:00Z', by: '', what: 'Created' }]),
       {
         at: now,
         by: by_,
-        what: 'Changed ' + ch.join(', ') + (Math.abs(a - b) > 0.004 ? ` (total ${eur(a)} → ${eur(b)})` : ''),
+        what:
+          'Changed ' +
+          ch.join(', ') +
+          (Math.abs(a - b) > 0.004 || (old.cur || '') !== (IE.cur || '')
+            ? ` (total ${cMoney(a, old.cur)} → ${cMoney(b, IE.cur)})`
+            : ''),
         note: why
       }
     ];
@@ -235,13 +345,17 @@ document.addEventListener('submit', async ev => {
   if (
     IE.check &&
     !IE.lines.some(l => l.desc === 'Difference to the invoice total') &&
-    Math.abs(invCalc(IE).net - +IE.check.printed) <= 0.02
+    Math.abs(invCalcN(IE).net - +IE.check.printed) <= 0.02
   )
     delete IE.check;
+  Object.assign(IE, invFxTags(IE));
   const inv = IE;
   IE = null;
   close();
   put('invoices', inv);
+  // Made from a payment certificate: it leaves the list of files to sort.
+  const cb = !old && inv.certNo !== undefined && by('bills', inv.billId);
+  if (cb && cb.status !== 'done') put('bills', { ...cb, status: 'done', invoiceId: inv.id, doneBy: whoName(), doneAt: today });
   toast(old ? 'Saved. The change is in the history.' : 'Draft ' + inv.number + ' created');
   setTimeout(() => viewInvoice(by('invoices', inv.id)), 60);
 });
@@ -269,9 +383,10 @@ function invNewDraft(o) {
   if (k === 'claim') {
     i.claimNo = claimsOf(o.projectId).length + 1;
     i.retention = +(p && p.retention) || +COMP().retention || 5;
-    i.prev = prevClaimed(o.projectId, i.id, today);
     const last = claimsOf(o.projectId).pop();
     const pg = claimFromProgress(o.projectId);
+    if (last && invFx(last)) i.cur = last.cur;
+    i.prev = prevClaimed(o.projectId, i.id, today, i.cur);
     i.lines = last
       ? last.lines.map(l => {
           const g = pg.find(x => x.desc === l.desc);
@@ -296,7 +411,7 @@ Object.assign(A, {
   invCredit: d => {
     const o = by('invoices', d.id);
     if (!o) return;
-    const c = invCalc(o);
+    const c = invCalcN(o);
     const base = String(o.number || '') + '-K';
     let no = base;
     for (let n = 2; D.invoices.some(x => x.number === no); n++) no = base + n;
@@ -325,6 +440,7 @@ Object.assign(A, {
       rc: !!o.rc,
       ref: o.ref || '',
       attn: o.attn || '',
+      ...(invFx(o) ? { cur: o.cur, rate: o.rate, rateOn: o.rateOn || '', rateBy: 'hand' } : {}), // the rate of the invoice it corrects
       lines
     };
     close();
@@ -352,7 +468,7 @@ Object.assign(A, {
   },
   ieProg: () => {
     ieSync();
-    const L = claimFromProgress(IE.projectId);
+    const L = ieOwn(claimFromProgress(IE.projectId));
     if (!L.length) {
       toast('No progress on this project yet');
       return;
@@ -367,7 +483,7 @@ Object.assign(A, {
   },
   ieHours: () => {
     ieSync();
-    const L = hoursLines(IE.clientId, IE.period || thisMonth, IE.projectId);
+    const L = ieOwn(hoursLines(IE.clientId, IE.period || thisMonth, IE.projectId));
     if (!L.length) {
       toast('No approved hours for ' + fm(IE.period || thisMonth));
       return;
@@ -378,7 +494,7 @@ Object.assign(A, {
   },
   iePrev: () => {
     ieSync();
-    IE.prev = prevClaimed(IE.projectId, IE.id, IE.issued);
+    IE.prev = prevClaimed(IE.projectId, IE.id, IE.issued, IE.cur, IE.rate);
     ieRender();
   }
 });

@@ -94,6 +94,7 @@ function form(title, fields, vals, save, extra = '', wide, btn = 'Save') {
   secFold();
   profToggle();
   siteToggle();
+  fxFormSync();
   const fm_ = $('#mf');
   fm_.dataset.types = JSON.stringify(Object.fromEntries(fields.filter(f => f.t !== 'h').map(f => [f.k, f.t || 'text'])));
 }

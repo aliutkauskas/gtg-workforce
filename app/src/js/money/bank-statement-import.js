@@ -185,6 +185,9 @@ function parseBankCsv(txt) {
   return { lines, bal: [] };
 }
 const bkRules = () => (by('settings', 'bankRules') || {}).rules || [];
+// An invoice in another currency never brings in exactly the euros booked: within 5% it is paid in full, and the
+// difference is an exchange gain or loss.
+const bkFxFull = (i, got) => !!i.fxCur && Math.abs(got - invCalc(i).total) <= invCalc(i).total * 0.05;
 // find what a statement line pays; returns {mt,mid,lbl} for a record, or {cat}
 function bkMatch(l, used) {
   const amt = l.amount,
@@ -203,7 +206,7 @@ function bkMatch(l, used) {
         mt: 'invoices',
         mid: i.id,
         lbl: 'Invoice ' + i.number + ' · ' + cname(i.clientId),
-        part: !near(invCalc(i).total - (+i.paidAmt || 0), amt)
+        part: !near(invCalc(i).total - (+i.paidAmt || 0), amt) && !bkFxFull(i, (+i.paidAmt || 0) + amt)
       };
   } else {
     const a = -amt;
@@ -251,7 +254,7 @@ function bkApply(l, m) {
     const i = by('invoices', m.mid);
     if (!i) return;
     const pd = r2((+i.paidAmt || 0) + l.amount);
-    const full = pd >= invCalc(i).total - 0.015;
+    const full = pd >= invCalc(i).total - 0.015 || bkFxFull(i, pd);
     put('invoices', { ...i, paidAmt: pd, ...(full ? { status: 'paid', paidOn: l.date } : {}), history: hist(i) });
   }
   if (m.mt === 'payslips') {
