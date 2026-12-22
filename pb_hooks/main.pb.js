@@ -76,6 +76,14 @@ routerAdd("PUT", "/api/gtg/doc/{col}/{key}", (e) => {
     });
   }
   const vErr = L.validate(u, col, nw); if (vErr) throw new BadRequestError(vErr);
+  if (col === "advances") {
+    if (u.role !== "worker") { const why = L.advRefusal(u, old, nw); if (why) throw new ForbiddenError(why) }
+    if (old && old.mailed && nw.status === "paid") nw.mailed = old.mailed; else delete nw.mailed; // written by the server only
+    if (nw.status !== (old && old.status)) { // who approved and who paid comes from the login, not from the page
+      if (nw.status === "approved" && !(old && old.status === "paid") || nw.status === "declined") nw.decidedBy = u.name;
+      if (nw.status === "paid") nw.paidBy = u.name;
+    }
+  }
   if (col === "payslips") { const fz = L.payslipFrozen(old, nw); if (fz) throw new ForbiddenError(fz) } // a closed month keeps its payslips
   if (col === "requests") {
     // E-signature fields are written by the server only.
@@ -113,6 +121,7 @@ routerAdd("PUT", "/api/gtg/doc/{col}/{key}", (e) => {
   $app.save(rec);
   L.broadcast(col, key, false);
   require(`${__hooks}/gtg_push.js`).afterSave(u, col, old, nw); // phone reminders (new task, flight, hours sent back ...); never blocks the save
+  if (col === "advances") require(`${__hooks}/gtg_advance.js`).afterSave(u, key, old, nw); // messages to the office and the worker
   if (col === "settings" && key.indexOf("close-") === 0) { // closing and reopening a month is kept in the log
     const was = !!(old && old.closedAt), is = !!nw.closedAt;
     if (was !== is) L.audit(u, "change", "", (is ? "Closed " : "Reopened ") + key.slice(6));
@@ -142,6 +151,7 @@ routerAdd("DELETE", "/api/gtg/doc/{col}/{key}", (e) => {
   if (L.COLS.indexOf(col) < 0) throw new BadRequestError("Unknown collection");
   const ex = L.getDoc(col, key); if (!ex) return e.json(200, { ok: true });
   if (!L.canWrite(L.me(e.auth), col, Object.assign(ex.data, { id: key }), null)) throw new ForbiddenError("You can't delete this.");
+  if (col === "invoices" && ex.data.status && ex.data.status !== "draft") throw new ForbiddenError("Only a draft invoice can be deleted. Make a credit note instead.");
   if (col === "variations" && ex.data.clientSign) throw new ForbiddenError("The client has signed or answered this variation, so it is kept as a record.");
   if (col === "payslips") { // a wrong payslip can be deleted (Alan, 15 Dec), but not in a month that is closed
     // ... and once it is marked paid, not by our own manager: only the owner, an admin or the accountant (Alan, 15 Dec)

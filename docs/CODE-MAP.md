@@ -214,6 +214,7 @@ Client invoices, payslips, supplier bills, rates, bank.
 | `invoices-page.js` | The Client invoices page. |
 | `payslips-editor-and-document.js` | The payslip editor, self-billing invoice numbers, and the printed payslip and self-employed invoice. |
 | `payslips-page.js` | The Payslips page. |
+| `advances.js` | Money advances: a worker asks (My advances), someone approves, it is marked paid, and it comes off the next payslip (`deds` with `advId`). Rules: `advRefusal` in `pb_hooks/gtg_lib.js`; messages: `pb_hooks/gtg_advance.js`. |
 | `rates-page.js` | The Rates page. |
 | `currencies.js` | Invoices and bills in another currency: the list, the official rate of a day, the bill form's currency fields. Books stay in euros (`invCalc` = euros, `invCalcN` = as printed). |
 | `payment-certificates.js` | A client's payment certificate becomes a draft invoice (Client invoices → Invoice from certificate). |

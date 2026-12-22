@@ -326,6 +326,13 @@ Object.assign(A, {
             ...D.payslips
               .filter(p => p.status !== 'paid')
               .map(p => ['payslips:' + p.id, `${payWord(p)} ${fm(p.period)} · ${wname(p.workerId)} · ${eur(pay(p).net)}`]),
+            ...D.advances
+              .filter(
+                v =>
+                  v.status === 'approved' ||
+                  (v.status === 'paid' && v.how === 'bank' && !D.bank.some(z => z.mt === 'advances' && z.mid === v.id))
+              )
+              .map(v => ['advances:' + v.id, `Advance · ${wname(v.workerId)} · ${eur(v.amount)}`]),
             ...D.costs
               .filter(c => c.status !== 'paid')
               .map(c => ['costs:' + c.id, `Bill · ${c.supplier} · ${eur(c.amount + cVat(c).vat)}`]),
@@ -348,7 +355,14 @@ Object.assign(A, {
           mid,
           lbl: m.lbl,
           auto: 0,
-          cat: mt === 'payslips' ? 'salary' : mt === 'flights' ? 'flights' : mt === 'invoices' ? 'income' : x.cat
+          cat:
+            mt === 'payslips' || mt === 'advances'
+              ? 'salary'
+              : mt === 'flights'
+                ? 'flights'
+                : mt === 'invoices'
+                  ? 'income'
+                  : x.cat
         });
       }
     );

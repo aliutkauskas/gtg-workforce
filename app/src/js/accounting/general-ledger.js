@@ -13,6 +13,7 @@ const COA = [
   [1, '1259', 'Depreciation of other equipment (−)'],
   [2, '2410', 'Trade receivables'],
   [2, '2412', 'Retention held by clients'],
+  [2, '2435', 'Advances paid to workers'],
   [2, '2441', 'VAT receivable'],
   [2, '2710', 'Bank'],
   [2, '2720', 'Cash'],
@@ -98,6 +99,7 @@ const GSRC = {
   ipay: 'Invoice paid',
   pay: 'Payslip',
   ppay: 'Pay paid',
+  adv: 'Advance paid',
   bill: 'Supplier bill',
   bpay: 'Bill paid',
   fl: 'Flight',
@@ -176,7 +178,8 @@ function glBuild() {
           ['2441', vat + self, 0],
           ['4492', 0, self],
           ['4482', 0, c.gpm || 0],
-          ['5800', 0, c.ded || 0],
+          [ADV_ACC, 0, advInPay(p)],
+          ['5800', 0, r2((c.ded || 0) - advInPay(p))],
           ['4431', 0, r2(c.gross + vat - (c.gpm || 0) - (c.ded || 0))]
         ])
       );
@@ -200,7 +203,8 @@ function glBuild() {
         ['4482', 0, gpm],
         ['4483', 0, sod],
         ['4485', 0, oth],
-        ['5800', 0, c.ded || 0],
+        [ADV_ACC, 0, advInPay(p)],
+        ['5800', 0, r2((c.ded || 0) - advInPay(p))],
         ['4481', 0, c.net],
         ['6002', c.emp || 0, 0],
         [fin ? '4485' : '4483', 0, c.emp || 0]
@@ -214,6 +218,17 @@ function glBuild() {
         ])
       );
   });
+  // Advances paid by bank. A cash one is booked by its cash slip.
+  D.advances
+    .filter(a => a.status === 'paid' && a.how !== 'cash')
+    .forEach(a =>
+      E.push(
+        glEntry(a.paidOn, 'adv', a.id, `${a.no || ''} · ${wname(a.workerId)}`, [
+          [ADV_ACC, +a.amount, 0],
+          ['2710', 0, +a.amount]
+        ])
+      )
+    );
   D.costs.forEach(x => {
     if (!x.date) return;
     const v = cVat(x);

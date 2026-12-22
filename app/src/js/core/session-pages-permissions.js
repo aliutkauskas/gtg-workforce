@@ -66,6 +66,7 @@ const PAGES = [
   ['invoices', 'Client invoices', [...CO, 'client'], [...CO, 'client']],
   ['cvar', 'Variations', ['client'], ['client']],
   ['payslips', 'Payslips', [...CO, 'worker'], [...CO, 'worker']],
+  ['advances', 'Advances', [...CO, 'worker'], [...CO, 'worker']],
   ['costs', 'Supplier bills', CO, CO],
   ['bank', 'Bank', CO, ['admin', 'accountant']],
   ['ledger', 'Accounts', CO, ['admin', 'accountant']],
@@ -97,6 +98,8 @@ const ACTS = [
   ['docs.request', 'Request documents and manage templates', CO, ['admin', 'manager']],
   ['invoices.manage', 'Create invoices and mark them paid', CO, CO],
   ['payslips.manage', 'Generate, delete and mark payslips paid', CO, ['admin', 'accountant']],
+  ['advances.approve', 'Approve money advances', CO, ['admin']],
+  ['advances.pay', 'Pay money advances', CO, ['admin', 'accountant']],
   ['costs.manage', 'Add supplier invoices and mark them paid', CO, ['admin', 'accountant']],
   ['budget.edit', 'Set project budgets and contract values', CO, ['admin', 'accountant']],
   ['quotes.edit', 'Write quotes and mark them won or lost', CO, ['admin', 'manager']],
@@ -156,7 +159,8 @@ const LBLR = {
   invoices: { client: 'Invoices' },
   flights: { worker: 'My flights' },
   leave: { worker: 'My time off' },
-  workwear: { worker: 'My workwear' }
+  workwear: { worker: 'My workwear' },
+  advances: { worker: 'My advances' }
 };
 const navFor0 = () =>
   PAGES.filter(([k, , ap]) =>
@@ -172,7 +176,7 @@ const navFor0 = () =>
     .map(([k, l]) => [k, LBLR[k]?.[S.role] || l]);
 const NGRP = {
   ops: ['Logistics', ['plan', 'cars', 'housing', 'flights', 'leave', 'tools', 'workwear']],
-  money: ['Money', ['quotes', 'budget', 'invoices', 'payslips', 'costs', 'bank', 'ledger', 'close']]
+  money: ['Money', ['quotes', 'budget', 'invoices', 'payslips', 'advances', 'costs', 'bank', 'ledger', 'close']]
 };
 const gOf = k => Object.keys(NGRP).find(g => NGRP[g][1].includes(k));
 const navFor = () => {

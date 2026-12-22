@@ -2,7 +2,7 @@
 // Every document lives in the "docs" collection as {col, key, data}.
 const STAFF = ["superadmin", "admin", "manager", "accountant"];
 const BUDGET = ["contractValue", "targetMargin", "bWages", "bCars", "bHousing", "bFlights", "bOther", "sections", "retDue1", "retDue2", "retPaid"];
-const COLS = ["settings","clients","projects","workers","hours","cars","houses","stays","flights","docs","invoices","costs","payslips","rates","templates","requests","cusers","tools","diary","clocks","tasks","pdocs","leave","variations","pos","terms","sdn","bank","audit","dsr","pack","journal","assets","quotes","snags","issues","jobs","bills","wsizes","workwear","plans"];
+const COLS = ["settings","clients","projects","workers","hours","cars","houses","stays","flights","docs","invoices","costs","payslips","rates","templates","requests","cusers","tools","diary","clocks","tasks","pdocs","leave","variations","pos","terms","sdn","bank","audit","dsr","pack","journal","assets","quotes","snags","issues","jobs","bills","wsizes","workwear","plans","advances"];
 
 function parse(rec) { try { return JSON.parse(rec.getString("data") || "{}") } catch (_) { return {} } }
 function getDoc(col, key) {
@@ -77,7 +77,7 @@ function view(u, col, d) {
       case "projects": return u.PJ.indexOf(d.id) >= 0 ? omit(d, BUDGET.concat(["rate", "otRate", "mainContractor"])) : null;
       case "clients": return u.CL.indexOf(d.id) >= 0 ? pick(d, ["id", "name", "type"]) : null;
       case "workers": return d.id === u.workerId ? d : null;
-      case "hours": case "flights": case "docs": case "payslips": case "requests": case "clocks": case "stays": case "cars": case "tools": case "leave": case "terms": case "dsr": case "pack": case "wsizes": case "workwear": return own ? d : null;
+      case "hours": case "flights": case "docs": case "payslips": case "requests": case "clocks": case "stays": case "cars": case "tools": case "leave": case "terms": case "dsr": case "pack": case "wsizes": case "workwear": case "advances": return own ? d : null;
       case "houses": return u.houses.indexOf(d.id) >= 0 ? omit(d, ["rent", "landlord"]) : null;
       case "rates": return own ? omit(d, ["bill", "billOt", "payOt"]) : null; // old overtime rates are never sent out (no overtime, 14 Dec)
       case "templates": return d;
@@ -120,6 +120,36 @@ function clockOk(u, old, nw) {
   const FX = ["out", "outLoc"];
   return canon(omit(old, FX)) === canon(omit(nw, FX)) && clkNear(nw.out) && String(nw.out) >= String(old.in);
 }
+// What the Permissions page allows for the actions the server checks itself. The owner may always; the defaults are the
+// same as in ACTS on the page (core/session-pages-permissions.js).
+const ACT_DEF = { "advances.approve": ["admin"], "advances.pay": ["admin", "accountant"] };
+function canDo(u, act) {
+  if (u.role === "superadmin") return true;
+  if (STAFF.indexOf(u.role) < 0) return false;
+  const p = getDoc("settings", "permissions"), m = p && p.data.matrix;
+  const r = m && Array.isArray(m[act]) ? m[act] : ACT_DEF[act] || [];
+  return r.indexOf(u.role) >= 0;
+}
+// Why the office may not save this advance ("" = it may). Asked for, approved or declined, paid: each step only by who
+// may do it, the amount is fixed once approved, and a paid one stays unless the payment is undone.
+function advRefusal(u, old, nw) {
+  const NO = "You can't change this advance.", was = old ? old.status : "", is = nw.status;
+  const ap = canDo(u, "advances.approve"), pm = canDo(u, "advances.pay");
+  const FX = ["workerId", "amount", "asked", "reason", "created", "needBy"];
+  if (old && canon(pick(old, FX)) !== canon(pick(nw, FX)) && !(was === "requested" && is === "approved" && canon(omit(pick(old, FX), ["amount"])) === canon(omit(pick(nw, FX), ["amount"])))) return NO;
+  if (is === "paid" ? !(okDate(nw.paidOn) && (nw.how === "bank" || nw.how === "cash")) : nw.paidOn || nw.how) return "Say how and when the advance was paid.";
+  const dm = d => String(d || "").slice(0, 7);
+  if ((was === "paid" || is === "paid") && (monthClosed(dm(nw.paidOn)) || (old && monthClosed(dm(old.paidOn))))) return "This month is closed, so its advances stay as they are.";
+  if (!old) return is === "approved" && ap ? "" : NO;
+  if (was === "requested") return (is === "approved" || is === "declined") && ap ? "" : NO;
+  if (was === "approved" && is === "declined") return ap ? "" : NO;
+  if (was === "approved" && is === "paid") return pm ? "" : NO;
+  if (was === "paid" && is === "approved") {
+    if (!pm) return NO;
+    return listCol("payslips").some(p => (p.deds || []).some(l => l && l.advId === old.id)) ? "This advance already came off a payslip." : "";
+  }
+  return NO;
+}
 // May this person write (or delete, when nw is null) this document?
 function canWrite(u, col, old, nw) {
   if (u.ro) return false; // a read-only login (outside accountant) changes nothing
@@ -132,6 +162,7 @@ function canWrite(u, col, old, nw) {
       if (sid === "privacy") return u.role === "superadmin" || u.role === "admin";
       if (sid === "company") return u.role !== "manager"; // the bank account printed on invoices
     }
+    if (col === "advances" && !nw) return !!old && old.status !== "paid" && canDo(u, "advances.approve"); // changes: advRefusal
     if (col === "bank" || (col === "settings" && /^(bank|ye-)/.test((old || nw || {}).id || ""))) return u.role !== "manager";
     if (col === "assets") return u.role !== "manager";
     if (u.role === "manager") {
@@ -155,6 +186,12 @@ function canWrite(u, col, old, nw) {
     // Workwear: a worker keeps their own sizes card, asks for workwear and may cancel a request the office has not answered.
     if (col === "wsizes") return own && !!nw && nw.id === "sz-" + u.workerId;
     if (col === "workwear") return own && !!nw && nw.workerId === u.workerId && (old ? old.status === "requested" && nw.status === "cancelled" && canon(omit(old, ["status"])) === canon(omit(nw, ["status"])) : nw.status === "requested" && (nw.qty === undefined || (Number.isInteger(+nw.qty) && +nw.qty >= 1 && +nw.qty <= 20)));
+    // Money advances: ask for one at a time, and cancel it while nobody has answered.
+    if (col === "advances") {
+      if (!own || !nw) return false;
+      if (old) return old.status === "requested" && nw.status === "cancelled" && canon(omit(old, ["status"])) === canon(omit(nw, ["status"]));
+      return nw.status === "requested" && +nw.asked === +nw.amount && !listCol("advances").some(a => a.workerId === u.workerId && a.status === "requested");
+    }
     if (col === "pack") return own && !old && !!nw;
     if (col === "dsr") return own && (!old || old.status === "open") && (!nw || ["open", "cancelled"].indexOf(nw.status) >= 0);
     if (col === "leave") return own && (!old || old.status === "requested") && (!nw || ["requested", "cancelled"].indexOf(nw.status) >= 0);
@@ -195,7 +232,7 @@ function canWrite(u, col, old, nw) {
 
 // Field checks for every write, whoever sends it: dates must be dates, numbers must be numbers in range,
 // no HTML or script in text, and no oversized fields.
-const DATES = {"plans":["from","to"],"wsizes":["updated"],"workwear":["created","givenOn","returnedOn"],"bills":["at","read"],"jobs":["end","created"],"issues":["raisedOn"],"quotes":["date","validUntil","start","end","wonOn","sentOn","lostOn"],"snags":["raisedOn","due","fixedOn","closedOn"],"assets":["inUse"],"terms":["lastDay","created"],"variations":["date","approvedOn","sentOn"],"pos":["date","due"],"leave":["from","to","created","decidedAt"],"tasks":["start","end"],"pdocs":["date"],"tools":["serviceDue","issuedOn"],"diary":["date"],"requests":["due","created","submitted","expires","signedAt","cStart","cEnd"],"rates":["updated"],"clients":["contractStart","contractEnd"],"projects":["start","end","retDue1","retDue2"],"workers":["start","a1Expiry","dob","passportExpiry","valttiExpiry","permitExpiry","sodra1At"],"cars":["insurance","inspection"],"stays":["checkIn","checkOut"],"flights":["date","ticketAt"],"docs":["expires","uploaded"],"hours":["date"],"invoices":["issued","due","certOn"],"payslips":["paidOn","issued"],"costs":["date","due"]};
+const DATES = {"advances":["created","needBy","decidedOn","paidOn","mailed"],"plans":["from","to"],"wsizes":["updated"],"workwear":["created","givenOn","returnedOn"],"bills":["at","read"],"jobs":["end","created"],"issues":["raisedOn"],"quotes":["date","validUntil","start","end","wonOn","sentOn","lostOn"],"snags":["raisedOn","due","fixedOn","closedOn"],"assets":["inUse"],"terms":["lastDay","created"],"variations":["date","approvedOn","sentOn"],"pos":["date","due"],"leave":["from","to","created","decidedAt"],"tasks":["start","end"],"pdocs":["date"],"tools":["serviceDue","issuedOn"],"diary":["date"],"requests":["due","created","submitted","expires","signedAt","cStart","cEnd"],"rates":["updated"],"clients":["contractStart","contractEnd"],"projects":["start","end","retDue1","retDue2"],"workers":["start","a1Expiry","dob","passportExpiry","valttiExpiry","permitExpiry","sodra1At"],"cars":["insurance","inspection"],"stays":["checkIn","checkOut"],"flights":["date","ticketAt"],"docs":["expires","uploaded"],"hours":["date"],"invoices":["issued","due","certOn"],"payslips":["paidOn","issued"],"costs":["date","due"]};
 const MONTHS = {"invoices":["period"],"payslips":["period"]};
 const NUMS = {"hours":{"hours":[0,24],"ot":[0,24],"dayFrac":[0,1]},"leave":{"days":[0,366]}};
 const HTML_OK = ["templates", "settings"]; // these hold formatted text written by staff
@@ -246,6 +283,7 @@ const ENUMS = {
   flights: { billTo: ["company", "client", "worker"] },
   bank: { status: ["review", "matched", "done"] },
   sdn: { status: ["prepared", "submitted"] },
+  advances: { status: ["requested", "approved", "paid", "declined", "cancelled"], how: ["bank", "cash"] },
   workwear: { status: ["requested", "given", "returned", "cancelled"], item: ["jacket", "tshirt", "trousers", "boots", "hoodie", "hivis", "gloves", "helmet", "glasses", "other"] }
 };
 // Money and count fields (at any depth) must be numbers, or empty.
@@ -256,7 +294,7 @@ const NUMK = {
   payslips: ["days", "deduction", "hours", "ltSalary", "ot", "otPay", "regPay", "wDays", "wage", "wdTotal", "net", "gross", "bonus"],
   projects: ["bCars", "bFlights", "bHousing", "bOther", "bWages", "budget", "contractValue", "defectsMonths", "otRate", "rate", "targetMargin", "value", "lat", "lng", "radius"],
   quotes: ["hours", "labourRate", "materials", "oCars", "oFlights", "oHousing", "oOther", "payDays", "retention", "value"],
-  workwear: ["qty", "cost"],
+  workwear: ["qty", "cost"], advances: ["amount", "asked"],
   variations: ["cost", "hours", "rate", "value"], workers: ["dayRate", "finTaxRate", "salary", "wage"], leave: ["days"], clocks: ["lat", "lng", "acc"]
 };
 const RNUM = /^-?\d+(\.\d+)?$/;
@@ -265,7 +303,7 @@ const REQ = {
   workers: ["first|last"], clients: ["name"], projects: ["name"], invoices: ["clientId"], costs: ["supplier"], cars: ["plate"], houses: ["name|address"],
   tools: ["name"], assets: ["name"], jobs: ["projectId", "stage"], issues: ["projectId", "title"], snags: ["projectId", "title"], variations: ["projectId", "title"],
   pdocs: ["projectId", "title"], cusers: ["name", "clientId"], hours: ["workerId", "projectId", "date"], leave: ["workerId", "from", "to"],
-  payslips: ["workerId", "period"], plans: ["workerId", "projectId", "from", "to"], wsizes: ["workerId"], workwear: ["workerId", "item"], rates: ["workerId", "projectId"], stays: ["workerId", "houseId"], flights: ["workerId"]
+  payslips: ["workerId", "period"], plans: ["workerId", "projectId", "from", "to"], wsizes: ["workerId"], workwear: ["workerId", "item"], advances: ["workerId", "amount", "status"], rates: ["workerId", "projectId"], stays: ["workerId", "houseId"], flights: ["workerId"]
 };
 // What a worker may set on their own records. Every other field must stay as it was (or be absent on a new record).
 const WORKER_FIELDS = {
@@ -278,6 +316,7 @@ const WORKER_FIELDS = {
   requests: ["status", "fileUrl", "fileId", "fileName", "fileType", "fileSize", "expires", "submitted", "rejectNote", "signedName", "signedAt", "signature"],
   wsizes: ["workerId", "jacket", "tshirt", "trousers", "boots", "updated", "by"],
   workwear: ["workerId", "item", "itemName", "size", "qty", "note", "status", "created"],
+  advances: ["workerId", "amount", "asked", "reason", "needBy", "status", "created"],
   issues: ["projectId", "workerId", "taskId", "title", "note", "photos", "status", "raisedBy", "raisedRole", "raisedOn", "at"]
 };
 const isBlank = v => v === undefined || v === null || String(v).trim() === "";
@@ -300,6 +339,7 @@ function validate(u, col, d) {
   for (const k of (REQ[col] || [])) { if (k.split("|").every(x => isBlank(d[x]))) return "“" + k.split("|").join(" or ") + "” is required." }
   if (col === "leave" && okDate(d.from) && okDate(d.to)) { const span = (Date.parse(d.to.slice(0, 10)) - Date.parse(d.from.slice(0, 10))) / 864e5; if (span < 0) return "The return date is before the leaving date."; if (span > 366) return "Time off can be at most a year long." }
   if (col === "leave" && d.days !== undefined && d.days !== "" && (!isFinite(Number(d.days)) || Number(d.days) < 0 || Number(d.days) > 366)) return "“days” must be a number from 0 to 366.";
+  if (col === "advances" && !(+d.amount > 0 && +d.amount <= 100000)) return "Type an amount above zero.";
   if (u.role === "worker" && col === "hours" && okDate(d.date) && Date.parse(d.date.slice(0, 10)) > Date.now() + 31 * 864e5) return "Hours can't be logged more than a month ahead.";
   const staff = STAFF.indexOf(u.role) >= 0, maxStr = staff ? 200000 : 20000;
   let bad = "";
@@ -405,4 +445,4 @@ function payslipFrozen(old, nw) {
   return "";
 }
 
-module.exports = { monthClosed, payslipFrozen, validate, hrMerge, STAFF, COLS, PERSONAL, parse, getDoc, listCol, me, view, canWrite, broadcast, omit, audit, changedPersonal, reqMiss, assignMiss };
+module.exports = { canDo, advRefusal, monthClosed, payslipFrozen, validate, hrMerge, STAFF, COLS, PERSONAL, parse, getDoc, listCol, me, view, canWrite, broadcast, omit, audit, changedPersonal, reqMiss, assignMiss };

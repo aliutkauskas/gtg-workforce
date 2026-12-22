@@ -52,6 +52,7 @@ documents/files-and-signing.js
 documents/page.js
 money/invoices-page.js
 money/payslips-page.js
+money/advances.js
 money/supplier-bills-page.js
 money/bank-statement-import.js
 money/bank-open-banking-and-page.js
