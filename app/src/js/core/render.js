@@ -56,7 +56,8 @@ function render() {
   cnt.ops = cnt.leave;
   cnt.costs = billsOn() ? billsOpen().length : 0;
   rdLoad();
-  cnt.money = cnt.costs;
+  cnt.advances = advTodo().length;
+  cnt.money = cnt.costs + cnt.advances;
   cnt.sodra =
     S.role !== 'worker' && S.role !== 'client'
       ? D.terms.filter(t => t.status === 'requested').length + sdList().filter(x => x.state !== 'submitted').length

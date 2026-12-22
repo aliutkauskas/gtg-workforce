@@ -35,7 +35,9 @@ P.payslips = () => {
             per.map(p => [p, fm(p)]),
             F.period
           )}</select>${pm && L.length ? `<button data-a="payMailAll">${ic('mail')}Email them all</button>` : ''}${pm ? '<button class="pri" data-a="genPay">Generate from approved timesheets</button>' : ''}`
-        : ''
+        : perm('advances')
+          ? `<button data-a="go" data-p="advances">${ic('euro')}Ask for an advance</button>`
+          : ''
     ) +
     tbl(
       [
@@ -168,7 +170,7 @@ Object.assign(A, {
           if (di >= 0) dates.splice(di, 1);
           return;
         }
-        out.push(x);
+        out.push(advOnPayslip(x));
       });
       F.period = o.period;
       await putMany('payslips', out);

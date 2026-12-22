@@ -23,6 +23,7 @@ const SHORT = {
   money: 'Money',
   invoices: 'Invoices',
   payslips: 'Pay',
+  advances: 'Advances',
   flights: 'Flights',
   tools: 'Tools',
   workwear: 'Workwear',
