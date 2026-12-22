@@ -21,7 +21,7 @@ routerUse((e) => {
   const a = e.auth, m = String(e.request.method || "GET").toUpperCase();
   if (!a || m === "GET" || m === "HEAD" || m === "OPTIONS" || !a.getBool || !a.getBool("readOnly")) return e.next();
   let path = ""; try { path = decodeURIComponent(String(e.request.url.path || "")) } catch (_) { path = String(e.request.url.path || "") }
-  if (/^\/api\/(collections\/users\/(auth-|request-password-reset|confirm-password-reset)|gtg\/(2fa|session$|password$|me\/lang$|audit$)|realtime$)/.test(path)) return e.next();
+  if (/^\/api\/(collections\/users\/(auth-|request-password-reset|confirm-password-reset)|gtg\/(2fa|session$|password$|me\/lang$|audit$|pdf$)|realtime$)/.test(path)) return e.next();
   throw new ForbiddenError("This login can only look. Ask the owner if something needs changing.");
 });
 
@@ -431,7 +431,14 @@ routerAdd("POST", "/api/gtg/reminders/run", (e) => {
   if (!$app.settings().smtp.enabled) throw new BadRequestError("Set up email first");
   return e.json(200, M.runReminders("manual"));
 }, $apis.requireAuth("users"));
-// Email an invoice or a payslip, with the document attached as an HTML file.
+// A document of the app as a PDF, for the Download buttons. It stores nothing and sends nothing.
+routerAdd("POST", "/api/gtg/pdf", (e) => {
+  const M = require(`${__hooks}/gtg_mail.js`), F = require(`${__hooks}/gtg_pdf.js`);
+  const file = String((e.requestInfo().body || {}).html || ""); if (!file || file.length > 3000000 || M.activeHtml(file)) throw new BadRequestError("This document can't be made into a PDF.");
+  F.quota(e.auth.id);
+  return F.make(M.sealDoc(file), p => e.blob(200, "application/pdf", $os.readFile(p)));
+}, $apis.requireAuth("users"));
+// Email an invoice or a payslip, with the document attached as a PDF.
 routerAdd("POST", "/api/gtg/mail/doc", (e) => {
   const role = e.auth.getString("role");
   if (["superadmin", "admin", "manager", "accountant"].indexOf(role) < 0) throw new ForbiddenError("Staff only");
@@ -449,9 +456,9 @@ routerAdd("POST", "/api/gtg/mail/doc", (e) => {
   const sealed = M.sealDoc(file);
   const extra = M.extraFiles(e.auth, b.files);
   M.mailQuota(e.auth.id, to.length + cc.length);
-  const name = String(b.fileName || "document.html").replace(/[^\w.\-]+/g, "_").slice(0, 80);
+  const name = String(b.fileName || "document").replace(/\.html?$/i, "").replace(/[^\w.\-]+/g, "_").slice(0, 80) + ".pdf";
   const paras = String(b.text || "").split(/\n{2,}/).map(p => p.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])).replace(/\n/g, "<br>"));
-  try { M.sendWith(to, cc, String(b.subject || "Document").replace(/[\u0000-\u001f\u007f]+/g, " ").slice(0, 200), M.shell(String(b.title || b.subject || "Document"), paras.concat([extra.length ? "Attached: " + [name].concat(extra.map(x => x.name)).map(x => x.replace(/&/g, "&amp;")).join(", ") + ". The invoice opens in your browser, where you can print it." : "The document is attached. Open it in your browser to view or print it."])), name, sealed, extra) }
+  try { require(`${__hooks}/gtg_pdf.js`).make(sealed, pdf => M.sendWith(to, cc, String(b.subject || "Document").replace(/[\u0000-\u001f\u007f]+/g, " ").slice(0, 200), M.shell(String(b.title || b.subject || "Document"), paras.concat([extra.length ? "Attached: " + [name].concat(extra.map(x => x.name)).map(x => x.replace(/&/g, "&amp;")).join(", ") + "." : "The document is attached as a PDF."])), name, pdf, extra)) }
   catch (x) { throw new BadRequestError("Sending failed: " + (x && x.message || x)) }
   return e.json(200, { ok: true, to: to, cc: cc, by: e.auth.getString("name") || e.auth.email() });
 }, $apis.requireAuth("users"));

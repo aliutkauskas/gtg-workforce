@@ -132,19 +132,18 @@ function extraFiles(auth, list) {
   } finally { fs.close() }
   return out;
 }
-// Send with one attached file (an invoice or payslip as a standalone HTML page), and any files from extraFiles().
-function sendWith(to, cc, subject, html, fileName, fileHtml, extra) {
+// Send with one attached file (filePath: the PDF of an invoice or payslip), and any files from extraFiles().
+function sendWith(to, cc, subject, html, fileName, filePath, extra) {
   if (isTest()) throw new Error("This is the test copy, so email is switched off.");
   const s = $app.settings();
   if (!s.smtp.enabled) throw new Error("Email is not set up yet. Open the Email page and save the mail settings.");
   const msg = new MailerMessage({ from: { address: s.meta.senderAddress, name: s.meta.senderName }, to: to.map(a => ({ address: a })), cc: cc.map(a => ({ address: a })), subject: subject, html: html });
-  if (fileHtml) { const f = $filesystem.fileFromBytes(toBytes(fileHtml), fileName); msg.attachments = {}; msg.attachments[fileName] = f.reader.open(); }
+  if (filePath) { const f = $filesystem.fileFromPath(filePath); msg.attachments = {}; msg.attachments[fileName] = f.reader.open(); }
   if (!extra || !extra.length) { $app.newMailClient().send(msg); return }
   const fs = $app.newFilesystem(), open = [];
   try { extra.forEach(x => { const rd = fs.getReader(x.key); open.push(rd); msg.attachments[x.name] = rd }); $app.newMailClient().send(msg) }
   finally { open.forEach(r => { try { r.close() } catch (_) { } }); fs.close() }
 }
-function toBytes(str) { const b = []; const u = unescape(encodeURIComponent(str)); for (let i = 0; i < u.length; i++) b.push(u.charCodeAt(i)); return b }
 function welcome(rec) {
   const name = rec.getString("name") || "there", url = appUrl();
   // Welcome links last 3 days; forgotten-password links (PocketBase's own) last 1 hour. Either stops working once used.
