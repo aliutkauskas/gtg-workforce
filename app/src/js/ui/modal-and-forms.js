@@ -57,6 +57,8 @@ function form(title, fields, vals, save, extra = '', wide, btn = 'Save') {
       const id = 'fld-' + f.k;
       let inp;
       if (f.t === 'h') return `<h3 class="fh">${e(f.l)}</h3>`;
+      // A block the section draws itself (it keeps its own state, so it comes back as it was when a save fails).
+      if (f.t === 'box') return f.html();
       // Big choice buttons (one of a few), for a choice that changes the rest of the form.
       if (f.t === 'seg')
         return `<fieldset class="full seg" id="${id}"><legend>${e(f.l)}</legend>${f.o
@@ -96,7 +98,9 @@ function form(title, fields, vals, save, extra = '', wide, btn = 'Save') {
   siteToggle();
   fxFormSync();
   const fm_ = $('#mf');
-  fm_.dataset.types = JSON.stringify(Object.fromEntries(fields.filter(f => f.t !== 'h').map(f => [f.k, f.t || 'text'])));
+  fm_.dataset.types = JSON.stringify(
+    Object.fromEntries(fields.filter(f => f.t !== 'h' && f.t !== 'box').map(f => [f.k, f.t || 'text']))
+  );
 }
 document.addEventListener('submit', ev => {
   if (ev.target.id !== 'mf') return;

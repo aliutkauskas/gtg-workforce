@@ -447,10 +447,11 @@ routerAdd("POST", "/api/gtg/mail/doc", (e) => {
   // most, so a stolen login can't be used to mail out traps.
   if (M.activeHtml(file)) throw new BadRequestError("This document can't be emailed.");
   const sealed = M.sealDoc(file);
+  const extra = M.extraFiles(e.auth, b.files);
   M.mailQuota(e.auth.id, to.length + cc.length);
   const name = String(b.fileName || "document.html").replace(/[^\w.\-]+/g, "_").slice(0, 80);
   const paras = String(b.text || "").split(/\n{2,}/).map(p => p.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])).replace(/\n/g, "<br>"));
-  try { M.sendWith(to, cc, String(b.subject || "Document").replace(/[\u0000-\u001f\u007f]+/g, " ").slice(0, 200), M.shell(String(b.title || b.subject || "Document"), paras.concat(["The document is attached. Open it in your browser to view or print it."])), name, sealed) }
+  try { M.sendWith(to, cc, String(b.subject || "Document").replace(/[\u0000-\u001f\u007f]+/g, " ").slice(0, 200), M.shell(String(b.title || b.subject || "Document"), paras.concat([extra.length ? "Attached: " + [name].concat(extra.map(x => x.name)).map(x => x.replace(/&/g, "&amp;")).join(", ") + ". The invoice opens in your browser, where you can print it." : "The document is attached. Open it in your browser to view or print it."])), name, sealed, extra) }
   catch (x) { throw new BadRequestError("Sending failed: " + (x && x.message || x)) }
   return e.json(200, { ok: true, to: to, cc: cc, by: e.auth.getString("name") || e.auth.email() });
 }, $apis.requireAuth("users"));
