@@ -16,12 +16,33 @@ const csv = rows =>
         .join(';')
     )
     .join('\r\n');
+// A document page as a PDF, made by the server. A page the server can't turn into one (very large, or with parts it does
+// not allow) is saved as a web page, as in the beta.
+async function docPdf(name, html) {
+  if (!window.GTG_SERVER) return null;
+  try {
+    toast('Making the PDF…', 'busy');
+    return {
+      name: name.replace(/\.html$/, '.pdf'),
+      data: await GTG_SERVER.api('/api/gtg/pdf', { method: 'POST', json: { html }, blob: 1 })
+    };
+  } catch (x) {
+    if (/can't be made into a PDF/.test(x.message)) return null;
+    toast(x.message, 'bad');
+    return { failed: 1 };
+  } finally {
+    busyOff();
+  }
+}
 async function saveText(name, text, type = 'text/csv') {
+  const pdf = type === 'text/html' ? await docPdf(name, text) : null;
+  if (pdf && pdf.failed) return;
+  if (pdf) name = pdf.name;
   if (S && S.role !== 'worker' && S.role !== 'client' && !/^(my_data_|personal_data_)/.test(name)) audit('export', '', name);
   const dl = await getDl();
   if (dl) {
     try {
-      await dl.save({ filename: name, data: new Blob([text], { type: type + ';charset=utf-8' }) });
+      await dl.save({ filename: name, data: pdf ? pdf.data : new Blob([text], { type: type + ';charset=utf-8' }) });
       toast('Saved ' + name);
       S && perm('close') && markClose('export');
       return;

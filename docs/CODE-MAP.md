@@ -299,6 +299,7 @@ own data API (it is closed); it uses the routes below.
 | `pb_hooks/main.pb.js` | All routes (`/api/gtg/...`): read everything a login may see, save and delete a document, sign-in session, logins, first set-up, email settings, sending documents by email, reminders, audit log, erasing personal data, and the routes of the files below. Also the hourly timers. |
 | `pb_hooks/gtg_lib.js` | The rules: who may read which collection and which fields (`view`), who may write (`canWrite`), and what a saved document must look like (`validate`: allowed values, number fields, dates, required fields). The audit log. |
 | `pb_hooks/gtg_mail.js` | Emails: welcome links, test email, timesheet reminders, expiry and tax reminders, emailing an invoice or payslip (with the strict check of the attached document). |
+| `gtg_pdf.js` | Document pages (invoice, payslip, quote...) as PDF with the headless browser in the image; fonts in `pdf/fonts`. Used by the emails and every document download. |
 | `pb_hooks/gtg_bills.js` | Reading supplier bills and uploaded documents with the Claude API. The key stays on the server. |
 | `pb_hooks/gtg_esign.js` | Qualified e-signatures through Dokobit. |
 | `pb_hooks/gtg_ob.js` | Automatic bank feed through Enable Banking. |

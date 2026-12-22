@@ -38,7 +38,7 @@ function mailFRows() {
   const row = (n, sub, acts) =>
     `<li>${ic('file')}<span><b>${e(n)}</b>${sub ? `<small>${e(sub)}</small>` : ''}</span><span class="mfa">${acts}</span></li>`;
   const i = MF.inv;
-  return `<ul>${row('Invoice_' + i.number + '.html', 'The invoice, always attached', `<button type="button" class="sm" data-a="invDl" data-id="${e(i.id)}">${ic('down')}Download</button>`)}${MF.files
+  return `<ul>${row('Invoice_' + i.number + (window.GTG_SERVER ? '.pdf' : '.html'), 'The invoice, always attached', `<button type="button" class="sm" data-a="invDl" data-id="${e(i.id)}">${ic('down')}Download</button>`)}${MF.files
     .map((f, n) =>
       row(
         f.fileName,
