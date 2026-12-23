@@ -92,6 +92,7 @@ const ACTS = [
   ['cars.edit', 'Manage cars', CO, ['admin', 'manager']],
   ['housing.edit', 'Manage housing, check-in and check-out', CO, ['admin', 'manager']],
   ['flights.edit', 'Book and edit flights', CO, CO],
+  ['flights.buy', 'Buy flight tickets inside the platform', CO, ['admin']],
   ['leave.request', 'Request own rotations and holidays', ['worker'], ['worker']],
   ['leave.manage', 'Approve rotations and holidays', CO, ['admin', 'manager']],
   ['plan.edit', 'Plan crews in the crew planner', CO, ['admin', 'manager']],

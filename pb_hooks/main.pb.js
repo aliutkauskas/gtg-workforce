@@ -769,6 +769,13 @@ routerAdd("GET", "/api/gtg/read", (e) => {
   return e.json(200, { on: !!require(`${__hooks}/gtg_bills.js`).status().configured });
 }, $apis.requireAuth("users"));
 
+// ----- Buying flights (gtg_fly.js): who may do what is checked there -----
+routerAdd("GET", "/api/gtg/fly", (e) => e.json(200, require(`${__hooks}/gtg_fly.js`).status(e.auth)), $apis.requireAuth("users"));
+routerAdd("POST", "/api/gtg/fly/config", (e) => e.json(200, require(`${__hooks}/gtg_fly.js`).config(e.auth, e.requestInfo().body || {})), $apis.requireAuth("users"));
+routerAdd("POST", "/api/gtg/fly/search", (e) => e.json(200, require(`${__hooks}/gtg_fly.js`).search(e.auth, e.requestInfo().body || {})), $apis.requireAuth("users"));
+routerAdd("POST", "/api/gtg/fly/offer", (e) => e.json(200, require(`${__hooks}/gtg_fly.js`).offer(e.auth, (e.requestInfo().body || {}).id)), $apis.requireAuth("users"));
+routerAdd("POST", "/api/gtg/fly/buy", (e) => e.json(200, require(`${__hooks}/gtg_fly.js`).buy(e.auth, e.requestInfo().body || {})), $apis.requireAuth("users"));
+
 // The official exchange rate of a day, for invoices and bills in another currency (office only).
 routerAdd("GET", "/api/gtg/fx", (e) => {
   const L = require(`${__hooks}/gtg_lib.js`), u = L.me(e.auth), q = e.request.url.query();

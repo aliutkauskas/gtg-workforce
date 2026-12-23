@@ -125,7 +125,7 @@ function clockOk(u, old, nw) {
 }
 // What the Permissions page allows for the actions the server checks itself. The owner may always; the defaults are the
 // same as in ACTS on the page (core/session-pages-permissions.js).
-const ACT_DEF = { "advances.approve": ["admin"], "advances.pay": ["admin", "accountant"], "invoices.manage": ["admin", "accountant"], "recruit.manage": ["admin", "manager"], "workers.edit": ["admin", "manager"] };
+const ACT_DEF = { "advances.approve": ["admin"], "advances.pay": ["admin", "accountant"], "invoices.manage": ["admin", "accountant"], "recruit.manage": ["admin", "manager"], "workers.edit": ["admin", "manager"], "flights.edit": ["admin", "manager", "accountant"], "flights.buy": ["admin"] };
 function canDo(u, act) {
   if (u.role === "superadmin") return true;
   if (STAFF.indexOf(u.role) < 0) return false;

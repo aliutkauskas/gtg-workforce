@@ -334,6 +334,9 @@ Object.assign(A, {
       .sort((a, b) => (a.from < b.from ? 1 : -1))[0];
     const home = lv?.toCity || '',
       site = lv?.fromCity || '';
+    const day = there ? addDays(p.from, -1) : addDays(p.to, 1);
+    if (flReady() && day >= today)
+      return flFind({ w: p.workerId, date: day, from: there ? home : site, to: there ? site : home, p: p.projectId });
     form(
       'Book flight ' + (there ? 'out' : 'back') + ' · ' + wname(p.workerId),
       FORMS.flight(),
