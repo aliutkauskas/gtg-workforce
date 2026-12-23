@@ -45,7 +45,7 @@
 .pah > .i {
   width: 19px;
   height: 19px;
-  color: var(--acc);
+  color: var(--accT);
 }
 .pasteps {
   display: grid;

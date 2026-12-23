@@ -323,7 +323,7 @@ Object.assign(A, {
     const S_ = stgOf(by('projects', t.projectId));
     const last = S_.filter(s => isDone(t, s)).pop() === d.s;
     modal(
-      `<h2>${e(d.s)} · ${cName(t)}</h2><dl class="dl" style="margin-top:12px"><dt>Done</dt><dd>${fd(x.d)}</dd><dt>By</dt><dd>${e(x.by || '')}</dd><dt>Comment</dt><dd>${e(x.note || (x.auto ? 'Filled in with: ' + x.auto : '—'))}</dd></dl>${/^(\/_blob\/|data:image)/.test(x.photo || '') ? `<img class="prev" src="${e(x.photo)}" alt="Photo of ${e(d.s)}">` : ''}<div class="foot">${perm('progress.edit') && last ? `<button class="no" data-a="stgUndo" data-id="${e(t.id)}" data-s="${e(d.s)}" style="margin-right:auto">Mark not done</button>` : ''}<button data-a="close">Close</button></div>`
+      `<h2>${e(d.s)} · ${cName(t)}</h2><dl class="dl" style="margin-top:12px"><dt>Done</dt><dd>${fd(x.d)}</dd><dt>By</dt><dd>${e(x.by || '')}</dd><dt>Comment</dt><dd>${e(x.note || (x.auto ? 'Filled in with: ' + x.auto : '—'))}</dd></dl>${/^(\/_blob\/|data:image)/.test(x.photo || '') ? filePrev(x.photo, 'photo.jpg', 'image/jpeg', 'Photo of ' + d.s) : ''}<div class="foot">${perm('progress.edit') && last ? `<button class="no" data-a="stgUndo" data-id="${e(t.id)}" data-s="${e(d.s)}" style="margin-right:auto">Mark not done</button>` : ''}<button data-a="close">Close</button></div>`
     );
   },
   stgUndo: async d => {

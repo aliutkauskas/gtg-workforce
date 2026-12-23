@@ -53,7 +53,7 @@ function weekForm(wid, ws, o) {
      'Not sure / several'
    )}</select></label>`;
  })()}</div>
- ${DO ? `<p class="note" style="margin:0 0 8px">Tap each day you worked. Tap it again to take it off.</p>` : sub ? `<div class="dayhead"><span>Day</span><span>Start</span><span>End</span><span>Break, min</span><span>Hours</span><span></span></div>` : `<p class="note" style="margin:0 0 8px">${e(wn(w) || 'Employee')} is an employee: choose how much of each day was worked.</p>`}${rows}
+ ${DO ? `<p class="note" style="margin:0 0 8px">Tap each day you worked. Tap it again to take it off.</p>` : sub ? `<div class="dayhead"><span>Day</span><span>Start</span><span>End</span><span>Break, min</span><span>Hours</span><span></span></div>` : `<p class="note" style="margin:0 0 8px">${w ? `${e(wn(w))} is an employee: choose how much of each day was worked.` : 'Choose how much of each day was worked.'}</p>`}${rows}
  <div class="wsum"><span>${DO || !sub ? 'Days worked' : 'Week total'}</span><b id="wf-tot"></b></div>
  <label class="wnote">Comment for whoever approves this week (optional)<textarea name="wnote" rows="2" placeholder="${DO ? 'For example: worked Saturday to finish the cable pull' : 'For example: worked Saturday to finish the cable pull, or 2 hours travel on Monday'}">${e(es.find(h => h.wnote)?.wnote || '')}</textarea></label>
  <div class="foot"><button type="button" data-a="close">Cancel</button>${apprBtn()}<button class="pri" type="submit">${ic('check')}Submit week for approval</button></div></form>`,

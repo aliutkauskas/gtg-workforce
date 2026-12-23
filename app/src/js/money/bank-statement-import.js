@@ -185,6 +185,9 @@ function parseBankCsv(txt) {
   return { lines, bal: [] };
 }
 const bkRules = () => (by('settings', 'bankRules') || {}).rules || [];
+// An invoice in another currency never brings in exactly the euros booked: within 5% it is paid in full, and the
+// difference is an exchange gain or loss.
+const bkFxFull = (i, got) => !!i.fxCur && Math.abs(got - invCalc(i).total) <= invCalc(i).total * 0.05;
 // find what a statement line pays; returns {mt,mid,lbl} for a record, or {cat}
 function bkMatch(l, used) {
   const amt = l.amount,
@@ -203,7 +206,7 @@ function bkMatch(l, used) {
         mt: 'invoices',
         mid: i.id,
         lbl: 'Invoice ' + i.number + ' · ' + cname(i.clientId),
-        part: !near(invCalc(i).total - (+i.paidAmt || 0), amt)
+        part: !near(invCalc(i).total - (+i.paidAmt || 0), amt) && !bkFxFull(i, (+i.paidAmt || 0) + amt)
       };
   } else {
     const a = -amt;
@@ -218,6 +221,18 @@ function bkMatch(l, used) {
         })()
     );
     if (ps) return { mt: 'payslips', mid: ps.id, lbl: payWord(ps) + ' ' + fm(ps.period) + ' · ' + wname(ps.workerId) };
+    // An advance to a worker: approved and now paid, or already marked paid by hand a few days around this payment.
+    const av = D.advances.find(
+      x =>
+        (x.status === 'approved' || (x.status === 'paid' && x.how === 'bank' && Math.abs(days(x.paidOn, l.date)) <= 10)) &&
+        free('advances', x.id) &&
+        near(+x.amount, a) &&
+        (() => {
+          const w = by('workers', x.workerId) || {};
+          return (ib && String(w.iban || '').replace(/\s/g, '') === ib) || nameHit(who, wn(w));
+        })()
+    );
+    if (av) return { mt: 'advances', mid: av.id, lbl: 'Advance · ' + wname(av.workerId) };
     const co = D.costs.find(
       c =>
         c.status !== 'paid' &&
@@ -251,12 +266,17 @@ function bkApply(l, m) {
     const i = by('invoices', m.mid);
     if (!i) return;
     const pd = r2((+i.paidAmt || 0) + l.amount);
-    const full = pd >= invCalc(i).total - 0.015;
+    const full = pd >= invCalc(i).total - 0.015 || bkFxFull(i, pd);
     put('invoices', { ...i, paidAmt: pd, ...(full ? { status: 'paid', paidOn: l.date } : {}), history: hist(i) });
   }
   if (m.mt === 'payslips') {
     const p = by('payslips', m.mid);
     if (p) put('payslips', { ...p, status: 'paid', paidOn: l.date, history: hist(p) });
+  }
+  if (m.mt === 'advances') {
+    const a = by('advances', m.mid);
+    if (a && a.status === 'approved')
+      put('advances', { ...a, status: 'paid', how: 'bank', paidOn: l.date, no: a.no || advNo(l.date), byBank: 1 });
   }
   if (m.mt === 'costs') {
     const c = by('costs', m.mid);
@@ -278,6 +298,10 @@ function bkUnapply(l) {
   if (l.mt === 'payslips') {
     const p = by('payslips', l.mid);
     if (p) put('payslips', { ...p, status: 'unpaid', paidOn: '' });
+  }
+  if (l.mt === 'advances') {
+    const a = by('advances', l.mid);
+    if (a && a.byBank && !advBack(a)) put('advances', { ...a, status: 'approved', how: '', paidOn: '', paidBy: '', byBank: '' });
   }
   if (l.mt === 'costs') {
     const c = by('costs', l.mid);
@@ -324,7 +348,7 @@ async function bkLines(r, src, fname) {
       lbl: m.lbl || '',
       cat:
         m.cat ||
-        (m.mt === 'payslips'
+        (m.mt === 'payslips' || m.mt === 'advances'
           ? 'salary'
           : m.mt === 'flights'
             ? 'flights'

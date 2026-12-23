@@ -18,6 +18,7 @@ const CASH_OUT = [
   ['4430', 'Paid a supplier bill'],
   ['4486', "Paid back a worker's expense report"],
   ['4481', 'Paid salary'],
+  ['2435', 'Paid an advance to a worker', 1], // only from the Advances page
   ['6005', 'Bought materials'],
   ['6008', 'Fuel, parking, car costs'],
   ['6110', 'Office, phone and software'],
@@ -55,7 +56,7 @@ function cashLines(dir, acc, amt) {
 }
 function cashForm(dir, j, pre) {
   const x = j || { dir, date: today, ...(pre || {}) };
-  const o = (x.dir || dir) === 'in' ? CASH_IN : CASH_OUT;
+  const o = ((x.dir || dir) === 'in' ? CASH_IN : CASH_OUT).filter(z => !z[2]);
   form(
     j ? `Edit ${j.no}` : (x.dir || dir) === 'in' ? 'Cash in (KPO)' : 'Cash out (KIO)',
     [
@@ -330,7 +331,8 @@ Object.assign(A, {
   cashNew: d => cashForm(d.d, null),
   cashEdit: d => {
     const j = (D.journal || []).find(x => x.id === d.id);
-    if (j) cashForm(j.dir, j);
+    if (j && j.advId) toast('This slip belongs to an advance. Change it on the Advances page.');
+    else if (j) cashForm(j.dir, j);
   },
   cashSlip: d => {
     const j = (D.journal || []).find(x => x.id === d.id);

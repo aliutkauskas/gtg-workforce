@@ -22,6 +22,7 @@ timesheets/page.js
 timesheets/week-form.js
 timesheets/month-form.js
 people/workers-page.js
+people/recruitment.js
 people/days-183.js
 projects/projects-page.js
 site/tools.js
@@ -43,6 +44,7 @@ budgets/variations-orders-claims.js
 budgets/section-editor.js
 core/test-hooks.js
 logistics/flights-page.js
+logistics/buy-flights.js
 logistics/workwear.js
 people/pay-types-and-worker-form.js
 people/leave.js
@@ -51,7 +53,9 @@ documents/templates-and-requests.js
 documents/files-and-signing.js
 documents/page.js
 money/invoices-page.js
+money/payment-reminders.js
 money/payslips-page.js
+money/advances.js
 money/supplier-bills-page.js
 money/bank-statement-import.js
 money/bank-open-banking-and-page.js
@@ -72,7 +76,9 @@ ui/phone-navigation.js
 ui/phone-app.js
 core/saving.js
 ui/modal-and-forms.js
+ui/file-viewer.js
 ui/record-forms.js
+money/currencies.js
 money/invoices-calculation-and-document.js
 money/invoices-email.js
 money/invoices-editor.js
@@ -81,6 +87,7 @@ core/action-clicks.js
 ui/top-tools.js
 ui/christmas.js
 money/supplier-bills-reading-and-sorting.js
+money/payment-certificates.js
 people/worker-profile.js
 payroll/payslip-self-test.js
 payroll/austria.js

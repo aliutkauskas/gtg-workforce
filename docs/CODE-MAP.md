@@ -130,6 +130,7 @@ Workers, their profile, pay types, leave, contracts and Sodra notices.
 | `leave.js` | Rotations and holidays: requests, approval, the timeline and the flights that go with them. |
 | `pay-types-and-worker-form.js` | Pay types (hour, day, month), and the worker form: fields per worker type and parts that start folded. |
 | `worker-profile.js` | The profile of one worker: everything about them in one view. |
+| `recruitment.js` | Recruitment: people who applied through the public form (`web/apply.html`, served at /apply/; server `pb_hooks/gtg_recruit.js`) or were added by hand; accept opens the worker form filled in and moves their files to the worker's documents. Registrations (`web/register.html`, /register/#code) wait here until the office picks the worker type and approves. Both public pages share `web/public-form.css` and `web/public-form.js`. |
 | `workers-page.js` | The Workers page and the client users block. |
 
 ### `projects/`
@@ -187,6 +188,7 @@ Cars, housing, flights, workwear.
 |---|---|
 | `cars-and-housing.js` | The Logistics page: cars and housing. |
 | `flights-page.js` | The Flights page. |
+| `buy-flights.js` | Find and buy flights: search many airlines, cheapest first, and buy for a worker (server `pb_hooks/gtg_fly.js`, booking service Duffel; the test copy shows made-up flights until a test key is set). |
 | `crew-planner.js` | Crew planner (Logistics): workers down the side, 12 weeks across, planned stints on site (`plans`: workerId, projectId, from, to, note) as bars per project, time off and flights beside them. `plNeeds` lists what a stint still needs (flight out and back, a bed every night, a car) and what is wrong (double booking, overlapping time off, documents that run out, project ending first). Office only: the server sends plans to no worker or client. |
 | `workwear.js` | Workwear: sizes per worker (`wsizes`, id `sz-<workerId>`), hand-outs and worker requests (`workwear`), sizes to order. Workers see it as My workwear: they set their own sizes, ask for items and cancel an unanswered request; the server rules are in `canWrite` in `pb_hooks/gtg_lib.js`. |
 
@@ -212,9 +214,13 @@ Client invoices, payslips, supplier bills, rates, bank.
 | `invoices-editor.js` | The invoice editor. |
 | `invoices-email.js` | Emailing an invoice or a payslip. |
 | `invoices-page.js` | The Client invoices page. |
+| `payment-reminders.js` | Automatic payment reminders to clients: on/off, who is next, what was sent. The server plans and emails them (`pb_hooks/gtg_chase.js`: days 3, 10, 20, weekdays 08:00 Vilnius, one email per client) with the invoice PDFs the page hands over (`_paper`). Off until turned on; `noChase` on a client stops it. |
 | `payslips-editor-and-document.js` | The payslip editor, self-billing invoice numbers, and the printed payslip and self-employed invoice. |
 | `payslips-page.js` | The Payslips page. |
+| `advances.js` | Money advances: a worker asks (My advances), someone approves, it is marked paid, and it comes off the next payslip (`deds` with `advId`). Rules: `advRefusal` in `pb_hooks/gtg_lib.js`; messages: `pb_hooks/gtg_advance.js`. |
 | `rates-page.js` | The Rates page. |
+| `currencies.js` | Invoices and bills in another currency: the list, the official rate of a day, the bill form's currency fields. Books stay in euros (`invCalc` = euros, `invCalcN` = as printed). |
+| `payment-certificates.js` | A client's payment certificate becomes a draft invoice (Client invoices → Invoice from certificate). |
 | `supplier-bills-page.js` | The Supplier bills page. |
 | `supplier-bills-reading-and-sorting.js` | Files read automatically (Claude API on the server): forms that fill themselves in, and the Bills to sort list. |
 
@@ -296,12 +302,14 @@ own data API (it is closed); it uses the routes below.
 | `pb_hooks/main.pb.js` | All routes (`/api/gtg/...`): read everything a login may see, save and delete a document, sign-in session, logins, first set-up, email settings, sending documents by email, reminders, audit log, erasing personal data, and the routes of the files below. Also the hourly timers. |
 | `pb_hooks/gtg_lib.js` | The rules: who may read which collection and which fields (`view`), who may write (`canWrite`), and what a saved document must look like (`validate`: allowed values, number fields, dates, required fields). The audit log. |
 | `pb_hooks/gtg_mail.js` | Emails: welcome links, test email, timesheet reminders, expiry and tax reminders, emailing an invoice or payslip (with the strict check of the attached document). |
+| `gtg_pdf.js` | Document pages (invoice, payslip, quote...) as PDF with the headless browser in the image; fonts in `pdf/fonts`. Used by the emails and every document download. |
 | `pb_hooks/gtg_bills.js` | Reading supplier bills and uploaded documents with the Claude API. The key stays on the server. |
 | `pb_hooks/gtg_esign.js` | Qualified e-signatures through Dokobit. |
 | `pb_hooks/gtg_ob.js` | Automatic bank feed through Enable Banking. |
 | `pb_hooks/gtg_2fa.js` | Two-step sign-in with an authenticator app (TOTP, RFC 6238: SHA-1, 6 digits, 30 s): who needs it (office roles, or anyone who turned it on), the code check with replay guard, backup codes (stored as SHA-256), wrong-code lock (5 in 10 min), the set-up QR code. Used by the sign-in hook and the `/api/gtg/2fa` routes in main.pb.js. Rule: PocketBase's own OTP, MFA and OAuth2 stay off (migration 1700000700), so the password route with its code check is the only way in. A login that needs two-step but has not set it up gets 401 on every API call (routerUse in main.pb.js). |
 | `pb_hooks/vendor_qrcode.js` | qrcode-generator 2.0.4 (MIT, Kazuhiko Arase), unchanged; draws the set-up QR code on the server. |
 | `pb_hooks/gtg_var.js` | Client sign-off of variations. |
+| `pb_hooks/gtg_fx.js` | Official exchange rate of a day (ECB, then Frankfurter), GET /api/gtg/fx, office only. Sends only a currency code and a date. |
 | `pb_hooks/gtg_clock.js` | Clock in and out on the server: refuses a worker's clock-in away from the project's site pin (projects.lat, lng, radius), sends unsent clocked weeks as pending timesheet days on Monday 06:00 Vilnius (cron gtg_clock_weeks), and finds a site address for the map (GET /api/gtg/geocode, office only, OpenStreetMap Nominatim). Map tiles come from tile.openstreetmap.org (allowed in the page's img-src). |
 | `pb_hooks/gtg_push.js` | Phone reminders (Web Push). Devices in the server-only collection `_push`; the wake-up carries no text, the service worker (`web/sw.js`) fetches it with the device's pull key. Signs with its own VAPID key (P-256 in plain JavaScript, kept in `_sys/push`). Sends on saves (`afterSave`: new task or snag, flight, hours sent back, site problem, pay sent) and every 15 minutes (`tick`: still clocked in, timesheet due, own documents expiring, office morning note). Only known push services are accepted as addresses. |
 | `pb_hooks/gtg_ho.js` | Handover acceptance and retention release dates. |

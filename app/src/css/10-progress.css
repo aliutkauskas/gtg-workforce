@@ -33,7 +33,7 @@
 }
 .ring b {
   font:
-    800 30px Manrope,
+    800 30px var(--fh),
     sans-serif;
 }
 .ring small {
@@ -146,7 +146,7 @@
 .stg b {
   display: block;
   font:
-    800 24px/1.2 Manrope,
+    800 24px/1.2 var(--fh),
     Inter,
     sans-serif;
   margin: 4px 0 6px;
@@ -209,7 +209,7 @@
   display: block;
 }
 .to {
-  color: var(--acc);
+  color: var(--accT);
   font-weight: 700;
 }
 .seq {
@@ -222,7 +222,7 @@
   border-radius: 8px;
   background: var(--soft);
   font:
-    700 12px Inter,
+    700 12px var(--fb),
     sans-serif;
   color: var(--mute);
 }
@@ -236,7 +236,7 @@
   align-items: center;
   gap: 4px;
   font:
-    600 12px/1 Inter,
+    600 12px/1 var(--fb),
     sans-serif;
   padding: 7px 10px;
   border-radius: 999px;
@@ -261,7 +261,7 @@
 .chip.next {
   border-color: var(--acc);
   background: var(--acc2);
-  color: var(--acc);
+  color: var(--accT);
 }
 button.chip {
   cursor: pointer;
@@ -307,7 +307,7 @@ button.chip:hover {
 }
 .nextup h2 {
   font:
-    800 24px/1.25 Manrope,
+    800 24px/1.25 var(--fh),
     Inter,
     sans-serif;
   margin: 6px 0 16px;
@@ -352,7 +352,7 @@ button.chip:hover {
 }
 .steps li.now {
   background: var(--acc2);
-  color: var(--acc);
+  color: var(--accT);
   outline: 2px solid var(--acc);
 }
 button.big {
@@ -364,7 +364,7 @@ button.big {
 details.fin summary {
   cursor: pointer;
   font:
-    700 16px Manrope,
+    700 16px var(--fh),
     Inter,
     sans-serif;
   margin: 6px 0 10px;

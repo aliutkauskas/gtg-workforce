@@ -21,7 +21,7 @@ routerUse((e) => {
   const a = e.auth, m = String(e.request.method || "GET").toUpperCase();
   if (!a || m === "GET" || m === "HEAD" || m === "OPTIONS" || !a.getBool || !a.getBool("readOnly")) return e.next();
   let path = ""; try { path = decodeURIComponent(String(e.request.url.path || "")) } catch (_) { path = String(e.request.url.path || "") }
-  if (/^\/api\/(collections\/users\/(auth-|request-password-reset|confirm-password-reset)|gtg\/(2fa|session$|password$|me\/lang$|audit$)|realtime$)/.test(path)) return e.next();
+  if (/^\/api\/(collections\/users\/(auth-|request-password-reset|confirm-password-reset)|gtg\/(2fa|session$|password$|me\/lang$|audit$|pdf$)|realtime$)/.test(path)) return e.next();
   throw new ForbiddenError("This login can only look. Ask the owner if something needs changing.");
 });
 
@@ -76,6 +76,14 @@ routerAdd("PUT", "/api/gtg/doc/{col}/{key}", (e) => {
     });
   }
   const vErr = L.validate(u, col, nw); if (vErr) throw new BadRequestError(vErr);
+  if (col === "advances") {
+    if (u.role !== "worker") { const why = L.advRefusal(u, old, nw); if (why) throw new ForbiddenError(why) }
+    if (old && old.mailed && nw.status === "paid") nw.mailed = old.mailed; else delete nw.mailed; // written by the server only
+    if (nw.status !== (old && old.status)) { // who approved and who paid comes from the login, not from the page
+      if (nw.status === "approved" && !(old && old.status === "paid") || nw.status === "declined") nw.decidedBy = u.name;
+      if (nw.status === "paid") nw.paidBy = u.name;
+    }
+  }
   if (col === "payslips") { const fz = L.payslipFrozen(old, nw); if (fz) throw new ForbiddenError(fz) } // a closed month keeps its payslips
   if (col === "requests") {
     // E-signature fields are written by the server only.
@@ -113,6 +121,7 @@ routerAdd("PUT", "/api/gtg/doc/{col}/{key}", (e) => {
   $app.save(rec);
   L.broadcast(col, key, false);
   require(`${__hooks}/gtg_push.js`).afterSave(u, col, old, nw); // phone reminders (new task, flight, hours sent back ...); never blocks the save
+  if (col === "advances") require(`${__hooks}/gtg_advance.js`).afterSave(u, key, old, nw); // messages to the office and the worker
   if (col === "settings" && key.indexOf("close-") === 0) { // closing and reopening a month is kept in the log
     const was = !!(old && old.closedAt), is = !!nw.closedAt;
     if (was !== is) L.audit(u, "change", "", (is ? "Closed " : "Reopened ") + key.slice(6));
@@ -142,6 +151,7 @@ routerAdd("DELETE", "/api/gtg/doc/{col}/{key}", (e) => {
   if (L.COLS.indexOf(col) < 0) throw new BadRequestError("Unknown collection");
   const ex = L.getDoc(col, key); if (!ex) return e.json(200, { ok: true });
   if (!L.canWrite(L.me(e.auth), col, Object.assign(ex.data, { id: key }), null)) throw new ForbiddenError("You can't delete this.");
+  if (col === "invoices" && ex.data.status && ex.data.status !== "draft") throw new ForbiddenError("Only a draft invoice can be deleted. Make a credit note instead.");
   if (col === "variations" && ex.data.clientSign) throw new ForbiddenError("The client has signed or answered this variation, so it is kept as a record.");
   if (col === "payslips") { // a wrong payslip can be deleted (Alan, 15 Dec), but not in a month that is closed
     // ... and once it is marked paid, not by our own manager: only the owner, an admin or the accountant (Alan, 15 Dec)
@@ -149,6 +159,7 @@ routerAdd("DELETE", "/api/gtg/doc/{col}/{key}", (e) => {
     if (L.monthClosed(ex.data.period)) throw new ForbiddenError("This month is closed, so its payslips stay as they are.");
   }
   $app.delete(ex.rec);
+  if (col === "cands" || col === "regs") require(`${__hooks}/gtg_recruit.js`).dropFiles(ex.data, key);
   L.broadcast(col, key, true);
   if (col === "workers") L.audit(L.me(e.auth), "delete", key, "Deleted worker record");
   if (col === "settings" && key.indexOf("close-") === 0 && ex.data.closedAt) L.audit(L.me(e.auth), "change", "", "Reopened " + key.slice(6)); // removing the close record reopens the month, so it is logged like Reopen
@@ -213,12 +224,19 @@ routerAdd("GET", "/_blob/{id}", (e) => {
     ok = R.some(r => { const v = L.view(u, r.getString("col"), Object.assign(L.parse(r), { id: r.getString("key") })); return !!v && JSON.stringify(v).indexOf("/_blob/" + id) >= 0 }); // the link must be in what this person may see, not only in the record
   }
   if (!ok) throw new NotFoundError("File not found");
-  const name = f.getString("file"), h = e.response.header();
-  h.set("Content-Security-Policy", "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox");
-  h.set("X-Content-Type-Options", "nosniff"); h.set("Cache-Control", "private, max-age=3600");
-  if (!/\.(jpe?g|png|webp|gif|pdf)$/i.test(name)) h.set("Content-Disposition", "attachment; filename=\"" + name.replace(/["\\]/g, "") + "\"");
+  const name = f.getString("file"), h = e.response.header(), key = f.baseFilesPath() + "/" + name;
   const fs = $app.newFilesystem();
-  try { fs.serve(e.response, e.request, f.baseFilesPath() + "/" + name, name) } finally { fs.close() }
+  try {
+    // A real PDF (its content was recognised as PDF when it was stored) opens in the browser's own PDF viewer, which a
+    // sandboxed page blocks in Safari; nothing else gets that exception, so an HTML file named .pdf stays sandboxed.
+    let pdf = false;
+    if (/\.pdf$/i.test(name)) { try { pdf = String(fs.attributes(key).contentType || "").toLowerCase().indexOf("application/pdf") === 0 } catch (_) {} }
+    h.set("Content-Security-Policy", "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'" + (pdf ? "" : "; sandbox"));
+    h.set("X-Content-Type-Options", "nosniff"); h.set("Cache-Control", "private, max-age=3600");
+    h.set("Cross-Origin-Resource-Policy", "same-origin");
+    if (!pdf && !/\.(jpe?g|png|webp|gif)$/i.test(name)) h.set("Content-Disposition", "attachment; filename=\"" + name.replace(/["\\]/g, "") + "\"");
+    fs.serve(e.response, e.request, key, name);
+  } finally { fs.close() }
 });
 
 // Uploads are always stamped with who sent them.
@@ -414,7 +432,14 @@ routerAdd("POST", "/api/gtg/reminders/run", (e) => {
   if (!$app.settings().smtp.enabled) throw new BadRequestError("Set up email first");
   return e.json(200, M.runReminders("manual"));
 }, $apis.requireAuth("users"));
-// Email an invoice or a payslip, with the document attached as an HTML file.
+// A document of the app as a PDF, for the Download buttons. It stores nothing and sends nothing.
+routerAdd("POST", "/api/gtg/pdf", (e) => {
+  const M = require(`${__hooks}/gtg_mail.js`), F = require(`${__hooks}/gtg_pdf.js`);
+  const file = String((e.requestInfo().body || {}).html || ""); if (!file || file.length > 3000000 || M.activeHtml(file)) throw new BadRequestError("This document can't be made into a PDF.");
+  F.quota(e.auth.id);
+  return F.make(M.sealDoc(file), p => e.blob(200, "application/pdf", $os.readFile(p)));
+}, $apis.requireAuth("users"));
+// Email an invoice or a payslip, with the document attached as a PDF.
 routerAdd("POST", "/api/gtg/mail/doc", (e) => {
   const role = e.auth.getString("role");
   if (["superadmin", "admin", "manager", "accountant"].indexOf(role) < 0) throw new ForbiddenError("Staff only");
@@ -430,12 +455,36 @@ routerAdd("POST", "/api/gtg/mail/doc", (e) => {
   // most, so a stolen login can't be used to mail out traps.
   if (M.activeHtml(file)) throw new BadRequestError("This document can't be emailed.");
   const sealed = M.sealDoc(file);
+  const extra = M.extraFiles(e.auth, b.files);
   M.mailQuota(e.auth.id, to.length + cc.length);
-  const name = String(b.fileName || "document.html").replace(/[^\w.\-]+/g, "_").slice(0, 80);
+  const name = String(b.fileName || "document").replace(/\.html?$/i, "").replace(/[^\w.\-]+/g, "_").slice(0, 80) + ".pdf";
   const paras = String(b.text || "").split(/\n{2,}/).map(p => p.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])).replace(/\n/g, "<br>"));
-  try { M.sendWith(to, cc, String(b.subject || "Document").replace(/[\u0000-\u001f\u007f]+/g, " ").slice(0, 200), M.shell(String(b.title || b.subject || "Document"), paras.concat(["The document is attached. Open it in your browser to view or print it."])), name, sealed) }
+  try { require(`${__hooks}/gtg_pdf.js`).make(sealed, pdf => M.sendWith(to, cc, String(b.subject || "Document").replace(/[\u0000-\u001f\u007f]+/g, " ").slice(0, 200), M.shell(String(b.title || b.subject || "Document"), paras.concat([extra.length ? "Attached: " + [name].concat(extra.map(x => x.name)).map(x => x.replace(/&/g, "&amp;")).join(", ") + "." : "The document is attached as a PDF."])), name, pdf, extra)) }
   catch (x) { throw new BadRequestError("Sending failed: " + (x && x.message || x)) }
   return e.json(200, { ok: true, to: to, cc: cc, by: e.auth.getString("name") || e.auth.email() });
+}, $apis.requireAuth("users"));
+// ----- recruitment: the public application form (gtg_recruit.js). These need no login. -----
+routerAdd("GET", "/api/gtg/register", (e) => e.json(200, require(`${__hooks}/gtg_recruit.js`).regInfo(e.request.url.query().get("c"))));
+routerAdd("POST", "/api/gtg/register", (e) => e.json(200, require(`${__hooks}/gtg_recruit.js`).register(e)), $apis.bodyLimit(80 * 1024 * 1024));
+routerAdd("GET", "/api/gtg/apply", (e) => e.json(200, require(`${__hooks}/gtg_recruit.js`).info()));
+routerAdd("POST", "/api/gtg/apply", (e) => e.json(200, require(`${__hooks}/gtg_recruit.js`).apply(e)), $apis.bodyLimit(52 * 1024 * 1024));
+cronAdd("gtg_recruit_tidy", "20 2 * * *", () => { try { require(`${__hooks}/gtg_recruit.js`).tidy() } catch (x) { console.log("old applications not deleted", x) } });
+
+// ----- automatic payment reminders to clients (gtg_chase.js) -----
+routerAdd("GET", "/api/gtg/chase", (e) => { const X = require(`${__hooks}/gtg_chase.js`); X.guard(e.auth); return e.json(200, X.state()) }, $apis.requireAuth("users"));
+routerAdd("POST", "/api/gtg/chase", (e) => {
+  const X = require(`${__hooks}/gtg_chase.js`); X.guard(e.auth);
+  X.turn(!!(e.requestInfo().body || {}).on, e.auth.getString("name")); return e.json(200, X.state());
+}, $apis.requireAuth("users"));
+routerAdd("POST", "/api/gtg/chase/paper", (e) => { // the page hands over the printed invoice
+  const X = require(`${__hooks}/gtg_chase.js`), b = e.requestInfo().body || {}; X.guard(e.auth);
+  X.paper(String(b.id || ""), b.html); return e.json(200, { ok: true });
+}, $apis.requireAuth("users"));
+routerAdd("POST", "/api/gtg/chase/run", (e) => {
+  const X = require(`${__hooks}/gtg_chase.js`); X.guard(e.auth);
+  if (!X.state().mail) throw new BadRequestError("Email is not switched on here.");
+  if (!X.state().on) throw new BadRequestError("Turn automatic reminders on first.");
+  return e.json(200, X.run("manual"));
 }, $apis.requireAuth("users"));
 routerAdd("POST", "/api/gtg/expiry/run", (e) => {
   if (e.auth.getString("role") !== "superadmin") throw new ForbiddenError("Super admin only");
@@ -718,6 +767,20 @@ routerAdd("POST", "/api/gtg/read", (e) => {
 routerAdd("GET", "/api/gtg/read", (e) => {
   const L = require(`${__hooks}/gtg_lib.js`); if (L.STAFF.indexOf(e.auth.getString("role")) < 0) throw new ForbiddenError("Staff only");
   return e.json(200, { on: !!require(`${__hooks}/gtg_bills.js`).status().configured });
+}, $apis.requireAuth("users"));
+
+// ----- Buying flights (gtg_fly.js): who may do what is checked there -----
+routerAdd("GET", "/api/gtg/fly", (e) => e.json(200, require(`${__hooks}/gtg_fly.js`).status(e.auth)), $apis.requireAuth("users"));
+routerAdd("POST", "/api/gtg/fly/config", (e) => e.json(200, require(`${__hooks}/gtg_fly.js`).config(e.auth, e.requestInfo().body || {})), $apis.requireAuth("users"));
+routerAdd("POST", "/api/gtg/fly/search", (e) => e.json(200, require(`${__hooks}/gtg_fly.js`).search(e.auth, e.requestInfo().body || {})), $apis.requireAuth("users"));
+routerAdd("POST", "/api/gtg/fly/offer", (e) => e.json(200, require(`${__hooks}/gtg_fly.js`).offer(e.auth, (e.requestInfo().body || {}).id)), $apis.requireAuth("users"));
+routerAdd("POST", "/api/gtg/fly/buy", (e) => e.json(200, require(`${__hooks}/gtg_fly.js`).buy(e.auth, e.requestInfo().body || {})), $apis.requireAuth("users"));
+
+// The official exchange rate of a day, for invoices and bills in another currency (office only).
+routerAdd("GET", "/api/gtg/fx", (e) => {
+  const L = require(`${__hooks}/gtg_lib.js`), u = L.me(e.auth), q = e.request.url.query();
+  if (!u || L.STAFF.indexOf(u.role) < 0) throw new ForbiddenError("Only the office can do that");
+  return e.json(200, require(`${__hooks}/gtg_fx.js`).rate(q.get("cur"), q.get("date")));
 }, $apis.requireAuth("users"));
 
 // ---------- sign-in: stop password guessing without locking people out ----------

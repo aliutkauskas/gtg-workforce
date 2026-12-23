@@ -189,6 +189,14 @@ function attList() {
           'a'
         ])
       );
+  advTodo().forEach(a =>
+    att.push([
+      a.needBy || a.created || today,
+      `${e(wname(a.workerId))} · ${eur(a.amount)}`,
+      a.status === 'requested' ? 'Asks for an advance' : 'Advance approved, to be paid',
+      'a'
+    ])
+  );
   if (perm('costs.manage'))
     D.costs
       .filter(c => c.check)

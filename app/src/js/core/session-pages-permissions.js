@@ -48,6 +48,7 @@ const PAGES = [
   ['hours', 'Timesheets', ALLR, ALLR],
   ['clock', 'Clock in / out', CO, ['admin', 'manager']],
   ['workers', 'Workers', [...CO, 'client'], [...CO, 'client']],
+  ['recruit', 'Recruitment', CO, ['admin', 'manager']],
   ['projects', 'Projects & clients', CO, ['admin', 'manager']],
   ['days183', '183-day clock', CO, CO],
   ['rates', 'Rates', CO, CO],
@@ -66,6 +67,7 @@ const PAGES = [
   ['invoices', 'Client invoices', [...CO, 'client'], [...CO, 'client']],
   ['cvar', 'Variations', ['client'], ['client']],
   ['payslips', 'Payslips', [...CO, 'worker'], [...CO, 'worker']],
+  ['advances', 'Advances', [...CO, 'worker'], [...CO, 'worker']],
   ['costs', 'Supplier bills', CO, CO],
   ['bank', 'Bank', CO, ['admin', 'accountant']],
   ['ledger', 'Accounts', CO, ['admin', 'accountant']],
@@ -82,6 +84,7 @@ const ACTS = [
   ['hours.edit', "Add and edit anyone's timesheets", CO, ['admin', 'manager']],
   ['hours.log', 'Submit own weekly timesheets', ['worker'], ['worker']],
   ['workers.edit', 'Add and edit workers', CO, ['admin', 'manager']],
+  ['recruit.manage', 'See and answer job applications', CO, ['admin', 'manager']],
   ['see.wages', 'See wages and pay', CO, CO],
   ['see.billrates', 'See client rates (what we charge)', [...CO, 'client'], [...CO, 'client']],
   ['rates.edit', 'Set client and worker rates', CO, ['admin', 'manager', 'accountant']],
@@ -89,6 +92,7 @@ const ACTS = [
   ['cars.edit', 'Manage cars', CO, ['admin', 'manager']],
   ['housing.edit', 'Manage housing, check-in and check-out', CO, ['admin', 'manager']],
   ['flights.edit', 'Book and edit flights', CO, CO],
+  ['flights.buy', 'Buy flight tickets inside the platform', CO, ['admin']],
   ['leave.request', 'Request own rotations and holidays', ['worker'], ['worker']],
   ['leave.manage', 'Approve rotations and holidays', CO, ['admin', 'manager']],
   ['plan.edit', 'Plan crews in the crew planner', CO, ['admin', 'manager']],
@@ -97,6 +101,8 @@ const ACTS = [
   ['docs.request', 'Request documents and manage templates', CO, ['admin', 'manager']],
   ['invoices.manage', 'Create invoices and mark them paid', CO, CO],
   ['payslips.manage', 'Generate, delete and mark payslips paid', CO, ['admin', 'accountant']],
+  ['advances.approve', 'Approve money advances', CO, ['admin']],
+  ['advances.pay', 'Pay money advances', CO, ['admin', 'accountant']],
   ['costs.manage', 'Add supplier invoices and mark them paid', CO, ['admin', 'accountant']],
   ['budget.edit', 'Set project budgets and contract values', CO, ['admin', 'accountant']],
   ['quotes.edit', 'Write quotes and mark them won or lost', CO, ['admin', 'manager']],
@@ -156,7 +162,8 @@ const LBLR = {
   invoices: { client: 'Invoices' },
   flights: { worker: 'My flights' },
   leave: { worker: 'My time off' },
-  workwear: { worker: 'My workwear' }
+  workwear: { worker: 'My workwear' },
+  advances: { worker: 'My advances' }
 };
 const navFor0 = () =>
   PAGES.filter(([k, , ap]) =>
@@ -172,7 +179,7 @@ const navFor0 = () =>
     .map(([k, l]) => [k, LBLR[k]?.[S.role] || l]);
 const NGRP = {
   ops: ['Logistics', ['plan', 'cars', 'housing', 'flights', 'leave', 'tools', 'workwear']],
-  money: ['Money', ['quotes', 'budget', 'invoices', 'payslips', 'costs', 'bank', 'ledger', 'close']]
+  money: ['Money', ['quotes', 'budget', 'invoices', 'payslips', 'advances', 'costs', 'bank', 'ledger', 'close']]
 };
 const gOf = k => Object.keys(NGRP).find(g => NGRP[g][1].includes(k));
 const navFor = () => {
@@ -197,13 +204,22 @@ const page = () => {
   const g = gOf(h);
   return g && n.includes(g) ? g : n[0] || 'none';
 };
+// the tab shown inside a group page, so its head can show the tab's own icon
+let PGI = '';
 function grpPage(g) {
   const L = navFor0();
   const ms = NGRP[g][1].filter(k => L.some(x => x[0] === k));
   const h = location.hash.slice(1);
   const sub = ms.includes(h) ? h : ms[0];
+  PGI = sub;
+  let body;
+  try {
+    body = P[sub]();
+  } finally {
+    PGI = '';
+  }
   return (
     `<div class="tabs gtabs" role="tablist">${ms.map(k => `<button role="tab" aria-selected="${k === sub}" class="${k === sub ? 'on' : ''}" data-a="go" data-p="${k}">${ic(PIC[k])}${e(L.find(x => x[0] === k)[1])}${k === 'costs' && billsOn() && billsOpen().length ? `<span class="cnt">${billsOpen().length}</span>` : ''}</button>`).join('')}</div>` +
-    P[sub]()
+    body
   );
 }

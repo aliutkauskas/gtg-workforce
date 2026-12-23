@@ -7,6 +7,7 @@ let raf = 0;
 let lastPg = '';
 const schedule = () => {
   WSH = null;
+  RM = {};
   if (!raf)
     raf = requestAnimationFrame(() => {
       raf = 0;
@@ -15,6 +16,7 @@ const schedule = () => {
 };
 function render() {
   WSH = null;
+  RM = {};
   const app = $('#app');
   const ae = document.activeElement;
   const fid = ae && ae.id,
@@ -54,7 +56,12 @@ function render() {
   cnt.ops = cnt.leave;
   cnt.costs = billsOn() ? billsOpen().length : 0;
   rdLoad();
-  cnt.money = cnt.costs;
+  chaseSync();
+  cnt.recruit = perm('recruit.manage')
+    ? D.cands.filter(c => c.status === 'new').length + (perm('workers.edit') ? D.regs.length : 0)
+    : 0;
+  cnt.advances = advTodo().length;
+  cnt.money = cnt.costs + cnt.advances;
   cnt.sodra =
     S.role !== 'worker' && S.role !== 'client'
       ? D.terms.filter(t => t.status === 'requested').length + sdList().filter(x => x.state !== 'submitted').length
@@ -100,6 +107,11 @@ function render() {
         if (sel != null) el.setSelectionRange(sel, sel);
       } catch {}
     }
+  }
+  // phones: the tab row scrolls sideways, so bring the open tab into view
+  for (const t of app.querySelectorAll('.tabs')) {
+    const on = t.querySelector('.on');
+    if (on && t.scrollWidth > t.clientWidth) t.scrollLeft = on.offsetLeft - t.offsetLeft - 40;
   }
   privCheck();
   lastPg = pg;

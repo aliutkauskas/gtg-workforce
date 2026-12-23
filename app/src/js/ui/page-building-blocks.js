@@ -16,7 +16,7 @@ const opt = (arr, sel, blank) =>
 const wOpts = () => D.workers.map(w => [w.id, wn(w)]);
 const pOpts = () => D.projects.map(p => [p.id, p.name + ' · ' + cname(p.clientId)]);
 const head = (t, sub, right = '') =>
-  `<div class="head"><div><h1>${t}</h1>${sub ? `<p>${sub}</p>` : ''}</div><div class="bar">${right}</div></div>`;
+  `<div class="head"><div class="hl"><span class="hic">${ic(PIC[PGI] || PIC[page()] || 'grid')}</span><div><h1>${t}</h1>${sub ? `<p>${sub}</p>` : ''}</div></div><div class="bar">${right}</div></div>`;
 const kpi = (l, v, s, hot, i) =>
   `<div class="card kpi${hot ? ' hot' : ''}">${i ? `<span class="ic">${ic(i)}</span>` : ''}<small>${l}</small><b>${v}</b><span>${s || ''}</span></div>`;
 const tbl = (cols, rows, cls = 'stack', emptyMsg = 'Nothing here yet') =>

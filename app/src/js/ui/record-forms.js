@@ -5,6 +5,35 @@
  */
 const FORMS = {
   worker: () => [
+    { t: 'h', l: 'Worker type and country' },
+    {
+      k: 'wType',
+      t: 'seg',
+      l: 'Worker type',
+      o: [
+        ['emp', 'Employee', 'On our own payroll'],
+        ['posted', 'Posted worker (A1)', 'Posted abroad with an A1 certificate, plus a daily allowance'],
+        ['sub', 'Self-employed or subcontractor', 'Sends us an invoice: no payroll taxes']
+      ],
+      req: 1
+    },
+    {
+      k: 'workC',
+      t: 'select',
+      l: 'Country they are posted to',
+      o: SITE_CTRY.map(c => [c, ctryName(c)]),
+      blank: 'Choose the country',
+      req: 1,
+      full: 1
+    },
+    {
+      k: 'taxProfile',
+      t: 'select',
+      l: 'How they are taxed',
+      o: Object.entries(TAXL),
+      req: 1,
+      full: 1
+    },
     { t: 'h', l: 'Personal details' },
     { k: 'first', l: 'First name', req: 1 },
     { k: 'last', l: 'Last name', req: 1 },
@@ -13,53 +42,12 @@ const FORMS = {
     { k: 'personalCode', l: 'Personal code / ID number' },
     { k: 'phone', l: 'Phone' },
     { k: 'email', t: 'email', l: 'Email (worker login)' },
-    { t: 'h', l: 'Passport and right to work' },
-    { k: 'passportNo', l: 'Passport number' },
-    { k: 'passportExpiry', t: 'date', l: 'Passport valid until' },
-    {
-      k: 'permitType',
-      t: 'select',
-      l: 'Right to work',
-      o: ['EU / EEA citizen', 'Temporary residence permit (TRP)', 'National D visa', 'Work permit', 'Other'].map(x => [x, x]),
-      blank: 'Choose'
-    },
-    { k: 'permitNo', l: 'Permit / visa number' },
-    { k: 'permitExpiry', t: 'date', l: 'Permit / visa valid until' },
-    { t: 'h', l: 'Work in Austria' },
-    { k: 'kvGroup', t: 'select', l: 'Austrian wage group (KV)', o: KV().groups.map(g => [g[0], g[1]]), blank: 'Not set' },
-    { k: 'atSv', l: 'Austrian social insurance number, if any' },
-    { t: 'h', l: 'Work in Finland' },
-    { k: 'fiTaxNo', l: 'Finnish tax number (veronumero, 12 digits)' },
-    { k: 'fiHetu', l: 'Finnish personal ID (henkilötunnus), if any' },
-    { k: 'valttiNo', l: 'Valtti card number' },
-    { k: 'valttiExpiry', t: 'date', l: 'Valtti card valid until' },
-    { k: 'sodraNo', l: 'Sodra insurance number (if no Lithuanian personal code)' },
-    { k: 'a1No', l: 'A1 certificate number' },
-    { k: 'a1Expiry', t: 'date', l: 'A1 certificate valid until' },
-    { t: 'h', l: 'Addresses and emergency contact' },
-    { k: 'homeAddress', l: 'Home address (home country)', full: 1 },
-    { k: 'ltAddress', l: 'Address in Lithuania', full: 1 },
-    { k: 'emergencyName', l: 'Emergency contact name' },
-    { k: 'emergencyPhone', l: 'Emergency contact phone' },
     { t: 'h', l: 'Work and pay' },
     { k: 'position', l: 'Position', req: 1 },
     { k: 'projectId', t: 'select', l: 'Project', o: pOpts(), blank: 'Not assigned' },
-    {
-      k: 'taxProfile',
-      t: 'select',
-      l: 'Worker type and tax',
-      o: [
-        ['a1', 'Employee A1: base salary taxed in Lithuania + tax-free allowance'],
-        ['lt', 'Employee LT: works in Lithuania, monthly gross salary paid by days'],
-        ['fin', 'Employee FIN: all Finnish taxes'],
-        ['sub', 'Self-employed or subcontractor: invoices GTG']
-      ],
-      req: 1,
-      full: 1
-    },
     { k: 'resCountry', t: 'select', l: 'Country of tax residence', o: CTRY, blank: 'From the home address', full: 1 },
     { k: 'finTaxRate', t: 'number', l: 'Finnish tax card rate % (Employee FIN only)' },
-    { k: 'a1Gross', t: 'number', l: 'A1: base salary taxed in Lithuania, full month € (empty = company default)' },
+    { k: 'a1Gross', t: 'number', l: 'A1: base salary for tax, full month € (empty = company default)' },
     { k: 'dnRate', t: 'number', l: 'A1: secondment allowance €/day (empty = company default)' },
     {
       k: 'npd',
@@ -113,9 +101,22 @@ const FORMS = {
         ['inactive', 'Inactive']
       ]
     },
+    { t: 'h', l: 'Bank' },
     { k: 'iban', l: 'Bank account (IBAN)' },
     { k: 'bank', l: 'Bank name' },
     { k: 'bic', l: 'Bank SWIFT / BIC' },
+    { t: 'h', l: 'Work in Austria' },
+    { k: 'kvGroup', t: 'select', l: 'Austrian wage group (KV)', o: KV().groups.map(g => [g[0], g[1]]), blank: 'Not set' },
+    { k: 'atSv', l: 'Austrian social insurance number, if any' },
+    { t: 'h', l: 'Work in Finland' },
+    { k: 'fiTaxNo', l: 'Finnish tax number (veronumero, 12 digits)' },
+    { k: 'fiHetu', l: 'Finnish personal ID (henkilötunnus), if any' },
+    { k: 'valttiNo', l: 'Valtti card number' },
+    { k: 'valttiExpiry', t: 'date', l: 'Valtti card valid until' },
+    { t: 'h', l: 'Sodra and A1' },
+    { k: 'sodraNo', l: 'Sodra insurance number (if no Lithuanian personal code)' },
+    { k: 'a1No', l: 'A1 certificate number' },
+    { k: 'a1Expiry', t: 'date', l: 'A1 certificate valid until' },
     { t: 'h', l: 'Self-employed or subcontractor (printed on their monthly invoice)' },
     { k: 'ivNo', l: 'Business certificate or registration no.' },
     { k: 'vatNo', l: 'VAT number (if VAT registered)' },
@@ -139,6 +140,23 @@ const FORMS = {
       full: 1
     },
     { k: 'foreignTaxNo', l: 'Tax number in their country of residence' },
+    { t: 'h', l: 'Passport and right to work' },
+    { k: 'passportNo', l: 'Passport number' },
+    { k: 'passportExpiry', t: 'date', l: 'Passport valid until' },
+    {
+      k: 'permitType',
+      t: 'select',
+      l: 'Right to work',
+      o: ['EU / EEA citizen', 'Temporary residence permit (TRP)', 'National D visa', 'Work permit', 'Other'].map(x => [x, x]),
+      blank: 'Choose'
+    },
+    { k: 'permitNo', l: 'Permit / visa number' },
+    { k: 'permitExpiry', t: 'date', l: 'Permit / visa valid until' },
+    { t: 'h', l: 'Addresses and emergency contact' },
+    { k: 'homeAddress', l: 'Home address (home country)', full: 1 },
+    { k: 'ltAddress', l: 'Address while working', full: 1 },
+    { k: 'emergencyName', l: 'Emergency contact name' },
+    { k: 'emergencyPhone', l: 'Emergency contact phone' },
     { t: 'h', l: 'Skills and kit' },
     { k: 'licence', l: 'Driving licence categories' },
     { k: 'skills', l: 'Certificates / skills' },
@@ -184,11 +202,11 @@ const FORMS = {
       o: [...SITE_CTRY.map(c => [c, ctryName(c)]), ['other', 'Other']],
       blank: 'Lithuania'
     },
-    { k: 'mainContractor', l: 'Main contractor (Finland: receives the worker list; Austria: client named on the ZKO3 notice)' },
-    { k: 'mcCode', l: 'Main contractor business ID (Y-tunnus)' },
+    { k: 'mainContractor', l: 'Main contractor' },
+    { k: 'mcCode', l: 'Main contractor business ID' },
     { k: 'siteNo', l: 'Site number or worksite ID' },
-    { k: 'atUid', l: 'Austria: client UID number (ATU…)' },
-    { k: 'buak', t: 'select', l: 'Austria: BUAK holiday surcharge (construction work)', o: [['on', 'On']], blank: 'Off' }
+    { k: 'atUid', l: 'Client UID number (ATU…)' },
+    { k: 'buak', t: 'select', l: 'BUAK holiday surcharge (construction work)', o: [['on', 'On']], blank: 'Off' }
   ],
   client: () => [
     { t: 'h', l: 'Type of work' },
@@ -219,6 +237,15 @@ const FORMS = {
     { t: 'h', l: 'Billing and contract' },
     { k: 'billingEmail', t: 'email', l: 'Invoices go to (email)' },
     { k: 'terms', t: 'number', l: 'Payment terms, days', d: 30 },
+    {
+      k: 'noChase',
+      t: 'select',
+      l: 'Automatic payment reminders',
+      o: [
+        ['', 'Send them when an invoice is late'],
+        ['1', 'Never send them to this client']
+      ]
+    },
     { k: 'contractNo', l: 'Framework contract no.' },
     { k: 'contractStart', t: 'date', l: 'Contract start' },
     { k: 'contractEnd', t: 'date', l: 'Contract end' },
@@ -318,6 +345,9 @@ const FORMS = {
     { k: 'ref', l: 'Invoice no. / description', full: 1 },
     { k: 'date', t: 'date', l: 'Invoice date', d: today },
     { k: 'due', t: 'date', l: 'Due date' },
+    { k: 'fxCur', t: 'select', l: 'Currency', o: CURO, d: 'EUR' },
+    { k: 'fxNet', t: 'number', l: 'Amount on the bill, excl. VAT' },
+    { k: 'fxRate', t: 'number', l: 'Exchange rate: units for 1 euro' },
     { k: 'amount', t: 'number', l: 'Amount € excl. VAT', req: 1 },
     { k: 'vatRate', t: 'select', l: 'VAT', o: VATR },
     {
@@ -346,14 +376,18 @@ const delBtn = (col, id) =>
     : '';
 const editor =
   (col, key, title, wide) =>
-  ({ id }) => {
+  ({ id, cand, reg }) => {
     const cur = id ? by(col, id) : null;
+    const rg = reg ? by('regs', reg) : null; // what the person filled in on the registration page
+    const from = !cur && cand ? by('cands', cand) : null; // a new worker who comes from Recruitment
     form(
       (cur ? 'Edit ' : col === 'workers' || col === 'clients' ? 'Register ' : 'Add ') + title,
       FORMS[key](),
-      col === 'workers' ? { taxProfile: 'a1', ...(cur || {}), ...(cur ? { taxProfile: profOf(cur) } : {}) } : cur,
+      col === 'workers' ? { ...wkVals(cur), ...(from ? candVals(from) : {}), ...(rg ? regVals(rg, cur) : {}) } : cur,
       o => {
         const rec = { ...(cur || {}), ...o, id: cur ? cur.id : uid(key[0]) };
+        // The type buttons only steer the form; the tax profile already says the same.
+        delete rec.wType;
         if (col === 'workers' && rec.taxProfile) rec.kind = rec.taxProfile === 'sub' ? 'subcontractor' : 'employee';
         if (col === 'workers' && rec.taxProfile === 'lt') rec.payType = 'monthly';
         if (col === 'workers') {
@@ -365,21 +399,26 @@ const editor =
               miss,
               () => form(lf[0], lf[1], { ...lf[2], ...o }, lf[3], lf[4], lf[5], lf[6]),
               () => {
-                put(col, { ...rec, _override: 1 });
+                const p = put(col, { ...rec, _override: 1 });
+                if (from) candHired(from, rec.id, p);
+                if (rg) regDone(rg, rec.id, p);
                 toast(`${wn(rec)} assigned without: ${rL(miss)}`);
               }
             );
             return;
           }
         }
-        put(col, rec);
+        const p = put(col, rec);
+        if (from) candHired(from, rec.id, p);
+        if (rg) regDone(rg, rec.id, p);
         if (!cur && col === 'workers') {
           const sent = autoSend('onboard', rec.id);
           if (sent.length) toast(`${wn(rec)} registered · ${sent.length} onboarding documents requested`);
         }
       },
-      delBtn(col, id),
-      col === 'workers' || col === 'clients'
+      rg ? '' : delBtn(col, id),
+      col === 'workers' || col === 'clients',
+      rg ? 'Approve' : undefined
     );
   };
 

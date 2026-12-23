@@ -9,6 +9,7 @@
     opt = opt || {}; const h = Object.assign({}, opt.headers || {}); if (tok()) h.Authorization = tok();
     if (opt.json !== undefined) { h['Content-Type'] = 'application/json'; opt.body = JSON.stringify(opt.json) }
     const r = await fetch(path, { method: opt.method || 'GET', headers: h, body: opt.body });
+    if (opt.blob && r.ok) return r.blob();
     const j = await r.json().catch(() => ({}));
     if (r.status === 401 && tok()) { signOut(); throw Object.assign(new Error('Signed out'), { code: 'unauthenticated' }) }
     if (!r.ok) throw Object.assign(new Error(j.message || ('Error ' + r.status)), { code: r.status === 403 ? 'permission-denied' : String(r.status), data: j });

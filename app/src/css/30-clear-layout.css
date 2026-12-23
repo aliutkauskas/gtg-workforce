@@ -1,0 +1,559 @@
+/*
+ * css/30-clear-layout.css
+ * Layout pass of 22 Dec: one line per row where it fits, shorter phone pages, amber only for what needs you.
+ * Loaded last.
+ */
+
+/* Page head: the title takes the free width, the buttons stay beside it */
+.head {
+  align-items: center;
+}
+.head .hl {
+  flex: 1 1 360px;
+}
+.head > .bar {
+  flex: 0 1 auto;
+}
+
+/* Tables on a computer: the row buttons sit on one line, so rows stay low */
+@media (min-width: 1200px) {
+  .tbl td,
+  .tbl th {
+    padding: 9px 10px;
+  }
+  .tbl td:first-child,
+  .tbl th:first-child {
+    padding-left: 16px;
+  }
+  .tbl td:last-child,
+  .tbl th:last-child {
+    padding-right: 14px;
+  }
+  .tbl .acts {
+    flex-wrap: nowrap;
+    gap: 2px;
+  }
+  .tbl .acts button.sm,
+  .tbl .acts a.btn.sm {
+    padding-inline: 9px;
+  }
+}
+
+/* Number cards: label, figure and note line up across the row */
+@supports (grid-template-rows: subgrid) {
+  .k4 > .kpi {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    row-gap: 2px;
+    align-content: start;
+  }
+}
+/* A figure that needs you: amber edge and icon, not a loud block of colour */
+.kpi.hot {
+  background: var(--card);
+  border-color: var(--hv);
+  box-shadow: inset 0 3px 0 var(--hv);
+  color: var(--ink);
+}
+.kpi.hot small,
+.kpi.hot span {
+  color: var(--mute);
+}
+.kpi.hot .ic {
+  background: var(--hv);
+  color: var(--hvInk);
+}
+
+/* Tab counts are plain; amber stays for the menu, where it means something is waiting */
+.tabs .cnt {
+  background: var(--line);
+  color: var(--ink);
+}
+/* The books have many tabs: on a computer they wrap, so each one is its own small box */
+@media (min-width: 601px) {
+  .tabs.gltabs {
+    gap: 4px;
+    margin-top: 16px;
+    border-bottom: 0;
+  }
+  .tabs.gltabs button {
+    min-height: 34px;
+    padding: 0 11px;
+    margin: 0;
+    border: 1px solid transparent;
+    border-radius: 8px;
+  }
+  .tabs.gltabs button.on {
+    background: var(--card);
+    border-color: var(--line);
+    box-shadow: inset 0 -2px 0 var(--accT);
+  }
+}
+
+/* Bars are one flat colour */
+.track i {
+  background: var(--acc);
+}
+.pill:not(.g, .a, .r, .b, .n, .v) {
+  background: var(--nb);
+}
+
+/* Two cards side by side start at the same height */
+.grid > .sec {
+  margin-top: 0;
+}
+
+/* Dashboard card: greeting and button on one line */
+.hero .bar,
+.hero .hx > div {
+  align-items: center;
+}
+.hero {
+  border-radius: 16px;
+}
+.hero .figs div {
+  border-radius: 10px;
+}
+html.xmas .hero .xm-greet {
+  margin-top: 0;
+}
+html.xmas .hero .hx:has(.xm-greet) > .bar {
+  flex-basis: 100%;
+}
+.head p .warn {
+  display: inline;
+}
+.tlb.rot {
+  background: #1d4ed8;
+}
+html.xmas .hero:not(:has(.xm-greet)) .xm-baubles {
+  display: none;
+}
+
+/* Crew planner: bar names start at the left and stay readable */
+.plb,
+.plv {
+  justify-content: flex-start;
+}
+.plb {
+  background: color-mix(in srgb, var(--pc) 77%, #0d1726);
+}
+.wk .on {
+  color: light-dark(#1b4fc4, #b9ceff);
+}
+.grp {
+  color: #8492a8;
+}
+
+@media (min-width: 1200px) and (max-width: 1340px) {
+  .tbl td,
+  .tbl th {
+    padding-inline: 8px;
+  }
+}
+/* The string of lights sits above the phone's top strip, not over the logo and photo */
+@media (max-width: 900px) {
+  html.xmas .mtop {
+    padding-top: max(24px, env(safe-area-inset-top));
+  }
+}
+
+@media (max-width: 600px) {
+  .kpi small {
+    padding-right: 0;
+  }
+  .list button.sm {
+    white-space: nowrap;
+  }
+
+  /* The top strip already names the page, so the icon tile is not needed here */
+  .head .hic {
+    display: none;
+  }
+  .head .hl {
+    flex-basis: 100%;
+  }
+  .head h1 {
+    font-size: 26px;
+  }
+
+  /* Tabs: one row you swipe, the open tab is always in view */
+  .tabs,
+  .tabs.gltabs {
+    flex-wrap: nowrap;
+    overflow: auto hidden;
+    width: 100%;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 36px), #0003);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 36px), #0003);
+    padding-right: 28px;
+    margin-bottom: 14px;
+  }
+  .tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .tabs button {
+    margin-bottom: 0;
+  }
+
+  /* A table row becomes a small card: name on top, details two by two, buttons below */
+  .stack tr:not(.wkh) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px 14px;
+    padding: 14px;
+  }
+  .stack tr:not(.wkh) > td {
+    display: block;
+    padding: 0;
+    min-width: 0;
+    text-align: start;
+    overflow-wrap: anywhere;
+  }
+  .stack tr:not(.wkh) > td::before {
+    float: none;
+    display: block;
+    width: auto;
+    margin: 0 0 1px;
+    font-size: 12px;
+    font-weight: 400;
+  }
+  .stack tr:not(.wkh) > td:empty {
+    display: none;
+  }
+  .stack tr:not(.wkh) > td:first-child,
+  .stack tr:not(.wkh) > td[colspan],
+  .stack tr:not(.wkh) > td:has(> .acts, .wkb, .mst) {
+    grid-column: 1 / -1;
+  }
+  .stack tr:not(.wkh) > td:first-child::before,
+  .stack tr:not(.wkh) > td:has(> .acts)::before {
+    display: none;
+  }
+  .stack .acts {
+    gap: 8px;
+  }
+  .stack .acts button.sm,
+  .stack .acts a.btn.sm {
+    min-height: 40px;
+    padding-inline: 14px;
+    border-color: var(--line);
+  }
+
+  /* Text that was squeezed into a narrow column beside a button */
+  .banner.info {
+    display: block;
+  }
+  .gsl li {
+    flex-wrap: wrap;
+  }
+  .gsl li:not(.ok) > div {
+    flex-basis: calc(100% - 40px);
+  }
+  .gsl li > button {
+    margin-left: 38px;
+  }
+  .ch {
+    flex-wrap: wrap;
+  }
+
+  /* Permissions: wide enough for the names, and the page name stays in view while you swipe */
+  .pt table {
+    min-width: 720px;
+  }
+  .pt th:first-child {
+    width: 150px;
+  }
+  .pt th:first-child,
+  .pt td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--card);
+  }
+}
+
+/* Dialogs */
+label[hidden] {
+  display: none !important;
+}
+#d183f {
+  display: block;
+}
+#d183f select {
+  min-width: 150px;
+}
+.dl dd {
+  overflow-wrap: anywhere;
+}
+input[type='file']::file-selector-button {
+  font: 600 13px var(--fb);
+  color: var(--ink);
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 5px 11px;
+  margin-right: 10px;
+}
+@media (max-width: 900px) {
+  html.xmas:has(.ov) .xm-lights {
+    display: none;
+  }
+}
+
+/* Bills to sort: the camera button is for phones and tablets. There it leads, and picking a file comes second. */
+.btsnap {
+  display: none;
+}
+@media (hover: none) and (pointer: coarse) {
+  .btsnap {
+    display: inline-flex;
+  }
+  .btpick {
+    flex: 1 1 140px;
+    min-height: 44px;
+  }
+  .btsnap + .btpick {
+    background: var(--card);
+    color: var(--ink);
+    border-color: var(--line);
+    box-shadow: none;
+  }
+}
+
+/* The files that go with an invoice email. */
+.mailf {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.mailf legend {
+  padding: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.mailf ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.mailf li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.mailf li > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.mailf li > span:first-of-type {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.mailf li small {
+  display: block;
+}
+.mailf .mfa,
+.mailf .mfadd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mailf .mfa {
+  flex: none;
+}
+.mailf .mfadd {
+  margin-top: 10px;
+}
+.mailf .mfadd label {
+  display: inline-flex;
+  flex-direction: row;
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 14px;
+  gap: 6px;
+  align-items: center;
+}
+.mailf .mfadd label:focus-within {
+  outline: 2px solid var(--accT);
+  outline-offset: 2px;
+}
+.mailf .mfadd input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* The payment reminders window. */
+#layer .chsw {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  margin: 14px 0 10px;
+}
+#chase h3 {
+  margin: 18px 0 4px;
+}
+#chase .list button {
+  flex: none;
+  white-space: nowrap;
+}
+#chase .list > div > div:first-child {
+  min-width: 0;
+}
+
+/* Recruitment: the link to the application page. */
+.candl {
+  margin-bottom: 18px;
+}
+.candu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.candu input {
+  flex: 1 1 260px;
+  min-width: 0;
+  margin: 0;
+}
+.candf {
+  justify-content: flex-start;
+}
+.candl .tg {
+  gap: 10px;
+}
+/* Find and buy flights */
+.flf {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 12px;
+}
+.flf .full {
+  grid-column: 1/-1;
+}
+.flf > label {
+  margin: 0;
+  min-width: 0;
+}
+.flf p {
+  margin: 0;
+}
+.flr {
+  margin-top: 16px;
+}
+.flr:empty {
+  display: none;
+}
+.flwait {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 16px 0;
+  color: var(--mute);
+}
+.flnote {
+  margin: 10px 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--acc2);
+}
+.flo {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.flo.best {
+  padding: 14px;
+  border: 1px solid var(--acc);
+  border-radius: 12px;
+  margin-bottom: 4px;
+}
+.flo.best + .flo {
+  border-top: 0;
+}
+.flw {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.flb {
+  color: var(--acc);
+  font-weight: 600;
+  font-size: 13px;
+}
+.flleg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  align-items: baseline;
+  font-variant-numeric: tabular-nums;
+}
+.flleg small,
+.flp small {
+  color: var(--mute);
+}
+.flp {
+  display: grid;
+  gap: 4px;
+  justify-items: end;
+  text-align: right;
+  flex: none;
+}
+.flp b,
+.fltot {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.fltot {
+  align-self: center;
+}
+.flx {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.flx .acts {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.flsum {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 14px;
+}
+.flwait .spin {
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--line);
+  border-top-color: var(--acc);
+  border-radius: 50%;
+  animation: flspin 0.9s linear infinite;
+}
+@keyframes flspin {
+  to {
+    rotate: 1turn;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flwait .spin {
+    animation-duration: 6s;
+  }
+}

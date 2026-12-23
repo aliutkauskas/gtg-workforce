@@ -23,7 +23,7 @@
 }
 .pgh-n b {
   font:
-    800 52px/1 Manrope,
+    800 52px/1 var(--fh),
     Inter,
     sans-serif;
   letter-spacing: -0.02em;
@@ -55,7 +55,7 @@
 .pgv dd {
   margin: 2px 0 0;
   font:
-    800 22px/1.2 Manrope,
+    800 22px/1.2 var(--fh),
     Inter,
     sans-serif;
   font-variant-numeric: tabular-nums;
@@ -99,14 +99,14 @@
 .pgh-f dd {
   margin: 2px 0 0;
   font:
-    800 22px/1.2 Manrope,
+    800 22px/1.2 var(--fh),
     Inter,
     sans-serif;
   font-variant-numeric: tabular-nums;
 }
 .pgh-f dd small {
   font:
-    600 14px Inter,
+    600 14px var(--fb),
     sans-serif;
   color: var(--mute);
 }
@@ -188,7 +188,7 @@
 }
 .wkh {
   font:
-    600 12px Inter,
+    600 12px var(--fb),
     sans-serif;
   color: var(--mute);
   margin: 12px 0 4px;
@@ -293,7 +293,7 @@
   top: 0;
   z-index: 2;
   font:
-    600 12px Inter,
+    600 12px var(--fb),
     sans-serif;
   color: var(--mute);
   vertical-align: bottom;
@@ -350,7 +350,7 @@
   text-align: left;
   background: var(--soft);
   font:
-    700 12.5px Inter,
+    700 12.5px var(--fb),
     sans-serif;
   color: var(--ink);
   padding: 8px 16px;
@@ -386,7 +386,7 @@ button.cgc {
 }
 .cgc.n {
   background: var(--acc2);
-  color: var(--acc);
+  color: var(--accT);
   outline: 2px dashed var(--acc);
   outline-offset: -2px;
 }

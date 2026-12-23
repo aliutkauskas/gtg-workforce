@@ -2,7 +2,7 @@
  * accounting/month-end-page.js
  * The Month-end page, payment reminders, and saving a supplier bill.
  */
-const REM = [1, 7, 14, 30];
+const REM = [3, 10, 20]; // days after the due date; the automatic reminders use the same (pb_hooks/gtg_chase.js)
 const remDue = i => {
   if (invSt(i) !== 'overdue') return false;
   const od = days(i.due, today);
@@ -150,10 +150,10 @@ P.close = () => {
 function remindBox(i) {
   const c = by('clients', i.clientId) || {};
   const to = c.billingEmail || c.email || '';
-  const n = invNet(i) * (1 + i.vatRate / 100);
+  const n = invCalcN(i).total;
   const od = days(i.due, today);
   const subj = `Payment reminder: invoice ${i.number}`;
-  const body = `Hello,\n\nThis is a friendly reminder that invoice ${i.number} for ${eur(n)} was due on ${fd(i.due)} (${od} days ago).\n\nIf you have already paid, thank you, and please ignore this message. Otherwise, could you let us know when we can expect payment?\n\nKind regards,\nGTGlobal Engineering`;
+  const body = `Hello,\n\nThis is a friendly reminder that invoice ${i.number} for ${cMoney(n, i.cur)} was due on ${fd(i.due)} (${od} days ago).\n\nIf you have already paid, thank you, and please ignore this message. Otherwise, could you let us know when we can expect payment?\n\nKind regards,\nGTGlobal Engineering`;
   modal(
     `<h2>Reminder · ${e(i.number)}</h2><p class="note" style="margin:4px 0 12px">${e(cname(i.clientId))} · ${od} days overdue · ${pl((i.reminders || []).length, 'reminder', 'reminders')} sent so far</p><label>To<input id="rm-to" value="${e(to)}"></label><label>Subject<input id="rm-s" value="${e(subj)}"></label><label>Message<textarea id="rm-b" rows="9">${e(body)}</textarea></label>
  <div class="foot"><button data-a="close">Cancel</button><button data-a="copyTxt" data-t="rm-b">Copy text</button><a class="btn" id="rm-mail" target="_blank" rel="noopener" href="mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}">Open in email</a><button class="pri" data-a="remSent" data-id="${e(i.id)}">Mark as sent</button></div>`,
@@ -164,7 +164,7 @@ function billView(c) {
   const u = String(c.receiptUrl || '');
   if (!/^(\/_blob\/|data:)/.test(u)) return;
   modal(
-    `<h2>${e(c.supplier)} · ${e(c.ref || '')}</h2><p class="note" style="margin:4px 0 12px">${fd(c.date)} · ${eur(c.amount)}${c.projectId ? ' · ' + e(pname(c.projectId)) : ''}</p>${(c.receiptType || '').startsWith('image/') ? `<img class="prev" src="${e(u)}" alt="Bill">` : `<p class="note">${e(c.receiptName || 'bill')} is a PDF.</p>`}<div class="foot"><button data-a="close">Close</button></div>`,
+    `<h2>${e(c.supplier)} · ${e(c.ref || '')}</h2><p class="note" style="margin:4px 0 12px">${fd(c.date)} · ${eur(c.amount)}${c.projectId ? ' · ' + e(pname(c.projectId)) : ''}</p>${filePrev(u, c.receiptName || 'bill', c.receiptType, 'Bill')}<div class="foot"><button data-a="close">Close</button></div>`,
     1
   );
 }
@@ -182,7 +182,7 @@ async function saveCost(cur, o) {
       toast((er && er.message) || 'Upload failed');
     }
   }
-  await put('costs', { ...(cur || {}), ...o, ...x, id: cur ? cur.id : uid('c') });
+  await put('costs', { ...(cur || {}), ...o, ...fxCost(o), ...x, id: cur ? cur.id : uid('c') });
   toast(cur ? 'Saved' : 'Bill added' + (o.projectId ? ' to ' + pname(o.projectId) : ''));
 }
 
