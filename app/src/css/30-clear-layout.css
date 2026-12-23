@@ -435,3 +435,125 @@ input[type='file']::file-selector-button {
 .candl .tg {
   gap: 10px;
 }
+/* Find and buy flights */
+.flf {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 12px;
+}
+.flf .full {
+  grid-column: 1/-1;
+}
+.flf > label {
+  margin: 0;
+  min-width: 0;
+}
+.flf p {
+  margin: 0;
+}
+.flr {
+  margin-top: 16px;
+}
+.flr:empty {
+  display: none;
+}
+.flwait {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 16px 0;
+  color: var(--mute);
+}
+.flnote {
+  margin: 10px 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--acc2);
+}
+.flo {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.flo.best {
+  padding: 14px;
+  border: 1px solid var(--acc);
+  border-radius: 12px;
+  margin-bottom: 4px;
+}
+.flo.best + .flo {
+  border-top: 0;
+}
+.flw {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.flb {
+  color: var(--acc);
+  font-weight: 600;
+  font-size: 13px;
+}
+.flleg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  align-items: baseline;
+  font-variant-numeric: tabular-nums;
+}
+.flleg small,
+.flp small {
+  color: var(--mute);
+}
+.flp {
+  display: grid;
+  gap: 4px;
+  justify-items: end;
+  text-align: right;
+  flex: none;
+}
+.flp b,
+.fltot {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.fltot {
+  align-self: center;
+}
+.flx {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.flx .acts {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.flsum {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 14px;
+}
+.flwait .spin {
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--line);
+  border-top-color: var(--acc);
+  border-radius: 50%;
+  animation: flspin 0.9s linear infinite;
+}
+@keyframes flspin {
+  to {
+    rotate: 1turn;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flwait .spin {
+    animation-duration: 6s;
+  }
+}

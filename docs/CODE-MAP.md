@@ -188,6 +188,7 @@ Cars, housing, flights, workwear.
 |---|---|
 | `cars-and-housing.js` | The Logistics page: cars and housing. |
 | `flights-page.js` | The Flights page. |
+| `buy-flights.js` | Find and buy flights: search many airlines, cheapest first, and buy for a worker (server `pb_hooks/gtg_fly.js`, booking service Duffel; the test copy shows made-up flights until a test key is set). |
 | `crew-planner.js` | Crew planner (Logistics): workers down the side, 12 weeks across, planned stints on site (`plans`: workerId, projectId, from, to, note) as bars per project, time off and flights beside them. `plNeeds` lists what a stint still needs (flight out and back, a bed every night, a car) and what is wrong (double booking, overlapping time off, documents that run out, project ending first). Office only: the server sends plans to no worker or client. |
 | `workwear.js` | Workwear: sizes per worker (`wsizes`, id `sz-<workerId>`), hand-outs and worker requests (`workwear`), sizes to order. Workers see it as My workwear: they set their own sizes, ask for items and cancel an unanswered request; the server rules are in `canWrite` in `pb_hooks/gtg_lib.js`. |
 
