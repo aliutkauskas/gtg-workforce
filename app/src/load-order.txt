@@ -91,6 +91,8 @@ money/payment-certificates.js
 people/worker-profile.js
 payroll/payslip-self-test.js
 payroll/austria.js
+payroll/country-rates.js
+payroll/country-payroll.js
 site/site-rules.js
 site/tasks-and-problems.js
 site/snags-and-handover.js

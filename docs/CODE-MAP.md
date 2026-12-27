@@ -18,7 +18,7 @@ Where everything is, and how to change or add something. Written on 15 December 
 | Folder | What it is |
 |---|---|
 | `app/src/page.html` | The frame of the page: head, fonts, and the places where styles, sample data and code are put. |
-| `app/src/css/` | Styles, 20 files. They are joined in the order of their numbers. |
+| `app/src/css/` | Styles, 32 files. They are joined in the order of their numbers. |
 | `app/src/js/` | The code, 81 files in 16 folders. They are joined in the order of `app/src/load-order.txt`. |
 | `app/src/load-order.txt` | The order of the code files. |
 | `app/seed.js` | Sample data (fictional). The build copies it to `pb_hooks/seed.js` for "Load sample data" on the server. |
@@ -231,6 +231,8 @@ Pay rules: tax profiles and pay(), Finland, Austria, the payroll self-test.
 | File | What is in it |
 |---|---|
 | `austria.js` | Austria: KV minimum wage, ZKO3 data, German pay papers (LSD-BG), BUAK. |
+| `country-rates.js` | Starting payroll figures of 26 countries (`RATES_BY`): tax bands, tax-free amounts, contributions, where they come from and what is not counted (`gap`). Yearly job: check them and change `y`. |
+| `country-payroll.js` | Basic payroll for every other country: the Country payroll page and editor, `cpCalc()` (tax and contributions of a month) and `cpPay()`, which `pay()` calls for tax profile `std`. A company's own figures are in settings `payroll` and win over the starting ones. Each payslip keeps the figures it was made with. |
 | `finland-worker-list.js` | Finland: the monthly worker list for the main contractor. |
 | `payslip-self-test.js` | Payroll self-test: reference cases checked against the accountant's register, and checks on each month's payslips. |
 | `tax-rules-and-pay.js` | Tax profiles (A1, LT, FIN, self-employed), Lithuanian working days and holidays, leave and sick pay, tax residency, and pay(): the one place that works out a payslip. |
@@ -340,6 +342,10 @@ rules there (`view`, `canWrite`, `validate`). Without rules the server refuses i
 A number in the text is written `{n}` and a name `{s}`. The page cuts a long text into sentences at a full stop and at a
 colon, so translate each sentence as its own line. In the browser console, `__gtg.I18N_MISS` lists texts that were shown
 without a translation.
+
+**Add starting figures for a country.** Add its two-letter code to `RATES_BY` in `payroll/country-rates.js` with the source, and
+a worked example to `PAYREFC` in `payroll/payslip-self-test.js`. A country without them still works: the company types the
+figures on the Country payroll page. Lithuania and Finland have their own full payroll (`CP_OWN`).
 
 **Add a file.** Create it in the right folder with a short comment on top saying what is in it, and add it to
 `app/src/load-order.txt`. The build refuses a file that is not listed, or a listed file that does not exist.

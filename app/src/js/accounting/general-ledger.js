@@ -192,7 +192,7 @@ function glBuild() {
         );
       return;
     }
-    const fin = c.prof === 'fin';
+    const fin = c.prof === 'fin' || c.prof === 'std'; // taxes owed abroad, not to VMI and Sodra
     const gpm = fin ? 0 : c.gpm || 0,
       sod = fin ? 0 : r2((c.vsd || 0) + (c.psd || 0)),
       oth = fin ? c.tax : r2(c.tax - gpm - sod);

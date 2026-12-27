@@ -34,12 +34,23 @@ const TAXL = {
   a1: 'Posted with an A1 certificate, plus a daily allowance',
   fin: 'Finnish taxes (Finnish tax card)',
   lt: 'Employee: monthly salary, paid by days worked',
+  std: 'Employee: tax and contributions of the country they are employed in',
   sub: 'Self-employed or subcontractor: invoices GTG'
 };
-// The tax profile each type has: posted workers carry an A1; employees are on the company's own or Finnish payroll.
-const wkTax = (ty, c) => (ty === 'sub' ? ['sub'] : ty === 'posted' ? ['a1'] : c === 'FI' ? ['fin'] : ['lt']);
-// The countries each type can pick: payroll runs in the company's own country (HOME_C) and Finland; posting is abroad.
-const wkCtry = ty => (ty === 'emp' ? [HOME_C, 'FI'] : ty === 'posted' ? SITE_CTRY.filter(c => c !== HOME_C) : SITE_CTRY);
+// The tax profile each type has: posted workers carry an A1; employees are on the payroll of their country.
+const wkTax = (ty, c) => (ty === 'sub' ? ['sub'] : ty === 'posted' ? ['a1'] : !c || CP_OWN[c] ? [CP_OWN[c] || 'lt'] : ['std']);
+// The countries each type can pick: payroll runs in every country; posting is abroad.
+const wkCtry = ty =>
+  ty === 'emp'
+    ? [
+        ...Object.keys(CP_OWN),
+        ...actryOpts()
+          .map(x => x[0])
+          .filter(c => !CP_OWN[c])
+      ]
+    : ty === 'posted'
+      ? SITE_CTRY.filter(c => c !== HOME_C)
+      : SITE_CTRY;
 const WK_CL = { emp: 'Country they are employed in', posted: 'Country they are posted to', sub: 'Country they work in' };
 const wkTy = t => (t === 'sub' ? 'sub' : t === 'a1' ? 'posted' : 'emp');
 // Which country a saved worker works in, when the form never asked before: their profile, then their project.
@@ -61,6 +72,7 @@ const WK_SHOW = {
   workC: x => !!x.ty,
   taxProfile: () => false,
   finTaxRate: x => x.v === 'fin',
+  taxPct: x => x.v === 'std',
   a1Gross: x => x.v === 'a1',
   dnRate: x => x.v === 'a1',
   npd: x => x.v === 'a1' || x.v === 'lt',
@@ -68,7 +80,7 @@ const WK_SHOW = {
   pension3: x => x.v === 'a1' || x.v === 'lt',
   contractType: x => x.ty !== 'sub',
   payType: x => x.v !== 'lt',
-  sodraNo: x => x.ty !== 'sub',
+  sodraNo: x => x.ty !== 'sub' && x.v !== 'std',
   a1No: x => x.v === 'a1',
   a1Expiry: x => x.v === 'a1',
   kvGroup: x => x.ty !== 'sub' && x.c === 'AT',

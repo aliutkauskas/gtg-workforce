@@ -21,7 +21,7 @@ const FORMS = {
       k: 'workC',
       t: 'select',
       l: 'Country they are posted to',
-      o: SITE_CTRY.map(c => [c, ctryName(c)]),
+      o: actryOpts(),
       blank: 'Choose the country',
       req: 1,
       full: 1
@@ -47,6 +47,7 @@ const FORMS = {
     { k: 'projectId', t: 'select', l: 'Project', o: pOpts(), blank: 'Not assigned' },
     { k: 'resCountry', t: 'select', l: 'Country of tax residence', o: CTRY, blank: 'From the home address', full: 1 },
     { k: 'finTaxRate', t: 'number', l: 'Finnish tax card rate % (Employee FIN only)' },
+    { k: 'taxPct', t: 'number', l: 'Income tax rate % from their tax card (empty = from the country’s rates)' },
     { k: 'a1Gross', t: 'number', l: 'A1: base salary for tax, full month € (empty = company default)' },
     { k: 'dnRate', t: 'number', l: 'A1: secondment allowance €/day (empty = company default)' },
     {
