@@ -142,6 +142,7 @@ const PIC = {
   docs: 'file',
   invoices: 'receipt',
   payslips: 'wallet',
+  payset: 'euro',
   advances: 'euro',
   costs: 'coins',
   perms: 'shield'

@@ -123,7 +123,7 @@ function clockOk(u, old, nw) {
 }
 // What the Permissions page allows for the actions the server checks itself. The owner may always; the defaults are the
 // same as in ACTS on the page (core/session-pages-permissions.js).
-const ACT_DEF = { "advances.approve": ["admin"], "advances.pay": ["admin", "accountant"], "invoices.manage": ["admin", "accountant"], "recruit.manage": ["admin", "manager"] };
+const ACT_DEF = { "advances.approve": ["admin"], "advances.pay": ["admin", "accountant"], "invoices.manage": ["admin", "accountant"], "payslips.manage": ["admin", "accountant"], "recruit.manage": ["admin", "manager"] };
 function canDo(u, act) {
   if (u.role === "superadmin") return true;
   if (STAFF.indexOf(u.role) < 0) return false;
@@ -162,6 +162,7 @@ function canWrite(u, col, old, nw) {
       if (/^(permissions|esign|brand|features)$/.test(sid)) return u.role === "superadmin";
       if (sid === "apply") return canDo(u, "recruit.manage"); // the public application form on or off
       if (sid === "privacy") return u.role === "superadmin" || u.role === "admin";
+      if (sid === "payroll") return canDo(u, "payslips.manage"); // tax rates and contributions per country
       if (sid === "company") return u.role !== "manager"; // the bank account printed on invoices
     }
     if (col === "advances" && !nw) return !!old && old.status !== "paid" && canDo(u, "advances.approve"); // changes: advRefusal
@@ -275,10 +276,10 @@ const ENUMS = {
   pos: { status: ["ordered", "delivered", "invoiced", "cancelled"] },
   quotes: { status: ["draft", "sent", "expired", "won", "lost"], type: ["recruitment", "subcontracting"] },
   pdocs: { status: ["draft", "issued", "approved", "superseded"] },
-  projects: { status: ["active", "planned", "finished"], type: ["recruitment", "subcontracting"], country: ["LT", "FI", "AT", "other"] },
+  projects: { status: ["active", "planned", "finished"], type: ["recruitment", "subcontracting"] },
   clients: { type: ["recruitment", "subcontracting"] },
   cands: { status: ["new", "talk", "hired", "rejected"] },
-  workers: { status: ["active", "inactive"], kind: ["employee", "subcontractor"], payType: ["hourly", "daily", "monthly"], taxProfile: ["a1", "fin", "sub", "lt"] },
+  workers: { status: ["active", "inactive"], kind: ["employee", "subcontractor"], payType: ["hourly", "daily", "monthly"], taxProfile: ["a1", "fin", "sub", "lt", "std"] },
   invoices: { status: ["draft", "sent", "paid"], kind: ["claim", "items", "hours"] },
   payslips: { status: ["unpaid", "paid"], payType: ["hourly", "daily", "monthly"] },
   costs: { status: ["unpaid", "paid"] },
@@ -299,7 +300,7 @@ const NUMK = {
   projects: ["bCars", "bFlights", "bHousing", "bOther", "bWages", "budget", "contractValue", "defectsMonths", "otRate", "rate", "targetMargin", "value", "lat", "lng", "radius"],
   quotes: ["hours", "labourRate", "materials", "oCars", "oFlights", "oHousing", "oOther", "payDays", "retention", "value"],
   workwear: ["qty", "cost"], cands: ["years"], advances: ["amount", "asked"],
-  variations: ["cost", "hours", "rate", "value"], workers: ["dayRate", "finTaxRate", "salary", "wage"], leave: ["days"], clocks: ["lat", "lng", "acc"]
+  variations: ["cost", "hours", "rate", "value"], workers: ["dayRate", "finTaxRate", "taxPct", "salary", "wage"], leave: ["days"], clocks: ["lat", "lng", "acc"]
 };
 const RNUM = /^-?\d+(\.\d+)?$/;
 // Fields that must not be empty when a record is saved ("a|b" = at least one of them).
@@ -340,6 +341,7 @@ function validate(u, col, d) {
   for (const k in N) { const v = d[k]; if (v === undefined || v === null || v === "") continue; const n = Number(v); if (!isFinite(n) || n < N[k][0] || n > N[k][1]) return "“" + k + "” must be a number from " + N[k][0] + " to " + N[k][1] + "." }
   const EN = ENUMS[col] || {};
   for (const k in EN) { const v = d[k]; if (v === undefined || v === "") continue; if (typeof v !== "string" || EN[k].indexOf(v) < 0) return "“" + k + "” has a value that is not allowed." }
+  if ((col === "projects" && d.country && !/^([A-Z]{2}|other)$/.test(String(d.country))) || (col === "workers" && d.workC && !/^[A-Z]{2}$/.test(String(d.workC)))) return "Choose a country from the list.";
   for (const k of (REQ[col] || [])) { if (k.split("|").every(x => isBlank(d[x]))) return "“" + k.split("|").join(" or ") + "” is required." }
   if (col === "leave" && okDate(d.from) && okDate(d.to)) { const span = (Date.parse(d.to.slice(0, 10)) - Date.parse(d.from.slice(0, 10))) / 864e5; if (span < 0) return "The return date is before the leaving date."; if (span > 366) return "Time off can be at most a year long." }
   if (col === "leave" && d.days !== undefined && d.days !== "" && (!isFinite(Number(d.days)) || Number(d.days) < 0 || Number(d.days) > 366)) return "“days” must be a number from 0 to 366.";

@@ -67,6 +67,7 @@ const PAGES = [
   ['invoices', 'Client invoices', [...CO, 'client'], [...CO, 'client']],
   ['cvar', 'Variations', ['client'], ['client']],
   ['payslips', 'Payslips', [...CO, 'worker'], [...CO, 'worker']],
+  ['payset', 'Country payroll', CO, ['admin', 'accountant']],
   ['advances', 'Advances', [...CO, 'worker'], [...CO, 'worker']],
   ['costs', 'Supplier bills', CO, CO],
   ['bank', 'Bank', CO, ['admin', 'accountant']],
@@ -178,7 +179,7 @@ const navFor0 = () =>
     .map(([k, l]) => [k, LBLR[k]?.[S.role] || l]);
 const NGRP = {
   ops: ['Logistics', ['plan', 'cars', 'housing', 'flights', 'leave', 'tools', 'workwear']],
-  money: ['Money', ['quotes', 'budget', 'invoices', 'payslips', 'advances', 'costs', 'bank', 'ledger', 'close']]
+  money: ['Money', ['quotes', 'budget', 'invoices', 'payslips', 'payset', 'advances', 'costs', 'bank', 'ledger', 'close']]
 };
 const gOf = k => Object.keys(NGRP).find(g => NGRP[g][1].includes(k));
 const navFor = () => {

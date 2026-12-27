@@ -14,7 +14,7 @@ function peRender() {
   const p = PE;
   const w = by('workers', p.workerId) || {};
   modal(
-    `<div class="ie-top"><div><h2>Edit ${payWord(p).toLowerCase()} · ${e(wn(w))}</h2><p class="note">${fm(p.period)} · ${e(txp(p.profile || profOf(w)).label)}. Taxes are recalculated from the amounts.</p></div>${p.status === 'paid' ? '<span class="pill a">Already paid: changes are kept in the history</span>' : ''}</div>
+    `<div class="ie-top"><div><h2>Edit ${payWord(p).toLowerCase()} · ${e(wn(w))}</h2><p class="note">${fm(p.period)} · ${e(profName(p.profile || profOf(w), p.ctry || w.workC))}. Taxes are recalculated from the amounts.</p></div>${p.status === 'paid' ? '<span class="pill a">Already paid: changes are kept in the history</span>' : ''}</div>
  <form id="pef" autocomplete="off"><div class="ie-h">
  ${
    (p.profile || profOf(w)) === 'lt'
@@ -22,7 +22,7 @@ function peRender() {
      : `${isSub(w) ? `<label>Hours<input name="hours" type="number" step="any" value="${e(p.hours)}"></label>` : `<label>Days worked<input name="eDays" type="number" step="any" value="${e(Math.round(((+p.hours || 0) / DAYH) * 100) / 100)}"></label>`}<label>${isSub(w) ? 'Pay €' : 'Regular pay €'}<input name="regPay" type="number" step="any" value="${e(p.regPay)}"></label>
  ${isSub(w) ? '' : `<label>Extra pay €<input name="otPay" type="number" step="any" value="${e(p.otPay)}"></label>`}`
  }${['lt', 'a1'].includes(p.profile || profOf(w)) ? `<label>Holiday days (paid)<input name="hDays" type="number" step="any" value="${e(p.hDays ?? 0)}"></label><label>Sick days paid by GTG (days 1–2)<input name="sDays" type="number" step="any" value="${e(p.sDays ?? 0)}"></label><label>Average daily pay (VDU) €<input name="vdu" type="number" step="any" value="${e(p.vdu ?? '')}" placeholder="from the last 3 months"></label>` : ''}${(p.profile || profOf(w)) === 'sub' ? `<label>Income tax withheld %<input name="whPct" type="number" step="any" value="${e(Math.round(pay(p).wh * 100))}"></label>` : ''}
- ${(p.profile || profOf(w)) === 'a1' ? `<label>Base salary, full month €<input name="a1Base" type="number" step="any" value="${e(p.a1Base ?? a1Base(w, p.period))}"></label><label>Days abroad (allowance)<input name="dnDays" type="number" step="any" value="${e(p.dnDays ?? postDays(w, p.period))}"></label><label>Allowance €/day<input name="dnRate" type="number" step="any" value="${e(p.dnRate ?? dnRateOf(w))}"></label>` : ''}<label>Housing deduction €<input name="deduction" type="number" step="any" value="${e(p.deduction || 0)}"></label><label>Paid on<input name="paidOn" type="date" min="1900-01-01" max="2199-12-31" value="${e(p.paidOn || '')}"></label></div>
+ ${(p.profile || profOf(w)) === 'a1' ? `<label>Base salary, full month €<input name="a1Base" type="number" step="any" value="${e(p.a1Base ?? a1Base(w, p.period))}"></label><label>Days abroad (allowance)<input name="dnDays" type="number" step="any" value="${e(p.dnDays ?? postDays(w, p.period))}"></label><label>Allowance €/day<input name="dnRate" type="number" step="any" value="${e(p.dnRate ?? dnRateOf(w))}"></label>` : ''}${(p.profile || profOf(w)) === 'std' ? `<label>Income tax rate % (empty = from the country’s rates)<input name="taxPct" type="number" step="any" min="0" max="100" value="${e(p.taxPct ?? '')}"></label>` : ''}<label>Housing deduction €<input name="deduction" type="number" step="any" value="${e(p.deduction || 0)}"></label><label>Paid on<input name="paidOn" type="date" min="1900-01-01" max="2199-12-31" value="${e(p.paidOn || '')}"></label></div>
  <div class="pe-two">${peLines('adds', 'Additions to gross pay (bonus, per diem, correction)')}${peLines('deds', 'Deductions from net pay (advance, fine, equipment)')}</div>
  <label class="ie-n">Note on the payslip<textarea name="note" rows="2" placeholder="Optional, the worker sees it">${e(p.note || '')}</textarea></label>
  <div class="ie-sum" id="pe-sum">${peSum()}</div>
@@ -45,6 +45,10 @@ function peSync() {
     }
     if (n === 'whPct') {
       PE.whRate = v === '' ? '' : (+v || 0) / 100;
+      return;
+    }
+    if (n === 'taxPct') {
+      PE.taxPct = v === '' ? '' : +v || 0;
       return;
     }
     if (n === 'eDays') {
@@ -97,6 +101,7 @@ document.addEventListener('submit', ev => {
     a1Base: 'base salary',
     dnDays: 'days abroad',
     dnRate: 'allowance per day',
+    taxPct: 'income tax rate',
     hours: 'hours',
     ot: 'extra hours',
     regPay: 'pay',
@@ -229,7 +234,7 @@ function payDoc(p, emp) {
       : '') +
     (p.adds || []).map(a => row(e(a.desc || 'Addition'), eur(a.amount))).join('');
   return `<article class="ivd"><header class="ih"><div class="ifrom"><img class="ilogo" src="${logoSrc()}" alt=""><div><b>${e(co.name || 'GTGlobal Engineering')}</b><span>${c.svc ? 'Payment statement' : 'Payslip'}</span>${co.code || co.address ? `<small class="ico">${[co.code && 'Company code ' + e(co.code), co.address && e(co.address)].filter(Boolean).join(' · ')}</small>` : ''}</div></div><div class="it"><h1>${fm(p.period)}</h1><div class="no">${e(wn(w))}</div><div class="sub">${e(w.position || '')}</div></div></header><div class="rule"></div>
- <section class="parties"><div><h4>${c.svc ? 'Paid to' : 'Employee'}</h4><b>${e(wn(w))}</b><p>${e(w.position || '')}${w.personalCode ? `<br>Personal code ${e(w.personalCode)}` : ''}</p></div><div><h4>Project</h4><b>${e(pname(w.projectId))}</b><p>${e(by('projects', w.projectId)?.site || '')}</p></div><div><dl class="meta"><dt>Tax profile</dt><dd>${e(c.svc ? SREG.none : txp(c.prof).label)}</dd><dt>Status</dt><dd>${p.status === 'paid' ? 'Paid' + (p.paidOn ? ' ' + fd(p.paidOn) : '') : 'Not paid yet'}</dd>${w.iban ? `<dt>Paid to</dt><dd>${e(w.iban)}</dd>` : ''}</dl></div></section>
+ <section class="parties"><div><h4>${c.svc ? 'Paid to' : 'Employee'}</h4><b>${e(wn(w))}</b><p>${e(w.position || '')}${w.personalCode ? `<br>Personal code ${e(w.personalCode)}` : ''}</p></div><div><h4>Project</h4><b>${e(pname(w.projectId))}</b><p>${e(by('projects', w.projectId)?.site || '')}</p></div><div><dl class="meta"><dt>Tax profile</dt><dd>${e(c.svc ? SREG.none : profName(c.prof, c.ctry))}</dd><dt>Status</dt><dd>${p.status === 'paid' ? 'Paid' + (p.paidOn ? ' ' + fd(p.paidOn) : '') : 'Not paid yet'}</dd>${w.iban ? `<dt>Paid to</dt><dd>${e(w.iban)}</dd>` : ''}</dl></div></section>
  ${
    c.lt
      ? (() => {
@@ -245,12 +250,12 @@ function payDoc(p, emp) {
            return `<div class="tw"><table><thead><tr><th>Earnings</th><th class="am">Amount</th></tr></thead><tbody>${row(`Base salary · ${num(Math.round(((+p.hours || 0) / 8) * 10) / 10)} days${x.share < 0.999 ? ` · ${Math.round(x.share * 100)}% of ${eur(x.base)}` : ''}`, eur(x.sal))}${lvRows(c, row)}${x.ot ? row('Extra pay', eur(x.ot)) : ''}${(p.adds || []).map(a => row(e(a.desc || 'Addition'), eur(a.amount))).join('')}${row(`Secondment allowance${ctry ? ', ' + ctry : ''} · ${num(x.dd)} days × ${eur(x.rate)}, tax-free`, eur(x.allow))}${row('Total accrued', eur(c.gross), 'st')}</tbody></table></div>
  <p class="nt">Tax-free amount (NPD) applied: ${eur(x.npd)}.${x.npd ? '' : ' Applied only when the worker asks for it.'}</p>`;
          })()
-       : `<div class="tw"><table><thead><tr><th>Earnings</th><th class="am">Amount</th></tr></thead><tbody>${earn}${row('Gross pay', eur(c.gross), 'st')}</tbody></table></div>`
+       : `<div class="tw"><table><thead><tr><th>Earnings</th><th class="am">Amount</th></tr></thead><tbody>${earn}${cpEarn(c, row)}${row('Gross pay', eur(c.gross), 'st')}</tbody></table></div>`
  }
  <div class="tw"><table><thead><tr><th>Deductions</th><th class="am">Amount</th></tr></thead><tbody>${c.lines.map(([l, v]) => row(e(l), '− ' + eur(v))).join('')}${+p.deduction || 0 ? row('Accommodation', '− ' + eur(p.deduction)) : ''}${(p.deds || []).map(a => row(e(a.desc || 'Deduction'), '− ' + eur(a.amount))).join('')}${c.lines.length || c.ded ? '' : row('None', '—')}${c.prof === 'a1' ? row('Deducted, paid', '− ' + eur(c.tax + c.ded), 'st') : ''}</tbody></table></div>
  <div class="tot"><table><tbody>${row(c.prof === 'a1' ? 'Remaining to be paid' : 'Net pay', eur(c.net), 'due')}</tbody></table></div>
  ${p.note ? `<p class="nt">${e(p.note).replace(/\n/g, '<br>')}</p>` : ''}
- ${c.st || (c.empLines.length && emp) ? `<footer class="if"><span>${c.st ? e(c.st.txt + '.') : ''}${c.empLines.length && emp ? ` Employer pays on top: ${c.empLines.map(([l, v]) => e(i18nT(l)) + ' ' + eur(v)).join(', ')}.` : ''}</span></footer>` : ''}</article>`;
+ ${c.st || c.cp || (c.empLines.length && emp) ? `<footer class="if"><span>${c.st ? e(c.st.txt + '.') : ''}${cpFoot(c)}${c.empLines.length && emp ? ` Employer pays on top: ${c.empLines.map(([l, v]) => e(i18nT(l)) + ' ' + eur(v)).join(', ')}.` : ''}</span></footer>` : ''}</article>`;
 }
 function payFile(p) {
   const w = by('workers', p.workerId) || {};

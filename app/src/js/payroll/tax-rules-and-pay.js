@@ -31,6 +31,12 @@ const TAXP = {
     label: 'Employee LT',
     short: 'Employee',
     desc: 'Works in Lithuania without an A1. Monthly gross salary paid by working days, with Lithuanian income tax and Sodra.'
+  },
+  // Any other country: basic payroll from the setup on the Country payroll page (payroll/country-payroll.js).
+  std: {
+    label: 'Employee, country payroll',
+    short: 'Employee',
+    desc: 'Income tax and contributions of the country they are employed in.'
   }
 };
 // Lithuanian public holidays (Labour Code art. 123): fixed dates plus Easter Monday
@@ -211,7 +217,17 @@ const resGuess = w => {
   return '';
 };
 const resOf = w => (w && w.resCountry) || resGuess(w);
-const ctryName = k => (CTRY.find(x => x[0] === k) || [, k || 'not known'])[1];
+let CTRYI = null; // the browser's own list of country names, for the ones not listed above
+const ctryName = k => {
+  const h = CTRY.find(x => x[0] === k);
+  if (h || !/^[A-Z]{2}$/.test(k || '')) return h ? h[1] : k || 'not known';
+  try {
+    CTRYI = CTRYI || new Intl.DisplayNames(['en'], { type: 'region' });
+    return CTRYI.of(k) || k;
+  } catch (x) {
+    return k;
+  }
+};
 // how a self-employed person or subcontractor is registered
 const SREG = {
   iv: 'Lithuanian individual activity certificate (pažyma)',
@@ -458,6 +474,7 @@ const empRate = w => {
     const R = TAXP.fin;
     return R.eTyel + R.eUnemp + R.eHealth + R.eIns;
   }
+  if (p === 'std') return cpErRate(w.workC);
   return sdEmp(w);
 };
 function pay(p) {
@@ -466,6 +483,7 @@ function pay(p) {
   const gross =
     (p.regPay != null ? (+p.regPay || 0) + (+p.otPay || 0) : p.hours * p.wage + p.ot * p.wage) + sum(p.adds || [], a => a.amount);
   const ded = (+p.deduction || 0) + sum(p.deds || [], a => a.amount);
+  if (prof === 'std') return cpPay(p, w, gross, ded);
   if (prof === 'sub') {
     const st = subTax(w, by('projects', p.projectId || (w && w.projectId)));
     const wh = p.whRate != null && p.whRate !== '' ? +p.whRate : st.wh;
