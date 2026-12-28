@@ -74,7 +74,7 @@ function view(u, col, d) {
   if (u.role === "worker") {
     const own = d.workerId === u.workerId;
     switch (col) {
-      case "settings": return /^(close-|bank|ye-)/.test(d.id) ? null : d;
+      case "settings": return /^(close-|bank|ye-)/.test(d.id) || d.id === "payroll" ? null : d;
       case "projects": return u.PJ.indexOf(d.id) >= 0 ? omit(d, BUDGET.concat(["rate", "otRate", "mainContractor"])) : null;
       case "clients": return u.CL.indexOf(d.id) >= 0 ? pick(d, ["id", "name", "type"]) : null;
       case "workers": return d.id === u.workerId ? d : null;
@@ -91,7 +91,7 @@ function view(u, col, d) {
   }
   if (u.role === "client") {
     switch (col) {
-      case "settings": return /^(close-|bank|ye-)/.test(d.id) ? null : d;
+      case "settings": return /^(close-|bank|ye-)/.test(d.id) || d.id === "payroll" ? null : d;
       case "clients": return d.id === u.clientId ? d : null;
       case "projects": return inP(u, d.id) ? omit(d, u.site ? BUDGET.concat(["rate", "otRate"]) : BUDGET.concat(["otRate"])) : null;
       case "workers": return inP(u, d.projectId) ? pick(d, ["id", "first", "last", "position", "nat", "projectId", "status", "start", "kind"]) : null;
