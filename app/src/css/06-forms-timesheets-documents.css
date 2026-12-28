@@ -95,7 +95,7 @@ a.btn.sm {
 }
 .wk .on {
   background: var(--acc2);
-  color: var(--acc);
+  color: var(--accT);
 }
 .wk .ot {
   background: var(--acc);
@@ -152,9 +152,9 @@ a.btn.sm {
 }
 .wsum b {
   font:
-    800 20px Manrope,
+    800 20px var(--fh),
     sans-serif;
-  color: var(--acc);
+  color: var(--accT);
 }
 @media (max-width: 600px) {
   .dayhead {
@@ -173,7 +173,7 @@ a.btn.sm {
 .fh {
   grid-column: 1/-1;
   font-size: 13px;
-  color: var(--acc);
+  color: var(--accT);
   margin: 10px 0 -4px;
   padding-top: 12px;
   border-top: 1px solid var(--line);
@@ -209,7 +209,7 @@ a.btn.sm {
   padding-bottom: 2px;
 }
 #mf > h3.fold[aria-expanded='false']:hover {
-  color: var(--acc);
+  color: var(--accT);
 }
 #mf > h3.fold:focus-visible {
   outline: 2px solid var(--acc);
@@ -316,7 +316,7 @@ a.btn.sm {
 .drop svg {
   width: 28px;
   height: 28px;
-  color: var(--acc);
+  color: var(--accT);
 }
 .drop input {
   max-width: 260px;
@@ -345,7 +345,7 @@ a.btn.sm {
   display: flex;
   gap: 8px;
   align-items: center;
-  color: var(--acc);
+  color: var(--accT);
 }
 .req .acts {
   justify-content: flex-start;

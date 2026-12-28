@@ -52,8 +52,8 @@ T_.de = {
   'Tax-free amount (NPD) applied: {n}.': 'Steuerfreibetrag (NPD) angewendet: {0}.',
   'Applied only when the worker asks for it.': 'Wird nur auf Antrag des Arbeitnehmers angewendet.',
   'Posted worker with an A1 certificate.': 'Entsandter Arbeitnehmer mit A1-Bescheinigung.',
-  'Base salary taxed in Lithuania, plus a tax-free secondment allowance for each day abroad.':
-    'Grundlohn in Litauen versteuert, zuzüglich steuerfreier Entsendezulage für jeden Tag im Ausland.',
+  'Base salary taxed at home, plus a tax-free secondment allowance for each day abroad.':
+    'Grundlohn im Heimatland versteuert, zuzüglich steuerfreier Entsendezulage für jeden Tag im Ausland.',
   'Rates are {n} estimates for the accountant to confirm.':
     'Die Sätze für {0} sind Schätzungen und werden vom Steuerberater bestätigt.',
   'Regular hours': 'Normalstunden',

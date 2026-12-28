@@ -44,7 +44,10 @@ const COLS = [
   'bills',
   'wsizes',
   'workwear',
-  'plans'
+  'plans',
+  'advances',
+  'cands',
+  'regs'
 ];
 const D = {};
 COLS.forEach(c => (D[c] = []));
@@ -115,6 +118,10 @@ const fm = s => {
 };
 const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const by = (col, id) => D[col].find(x => x.id === id);
+// Work done once per drawing of the page: cleared whenever the page is drawn again (render.js), so a value is never
+// older than the data on screen. Used for sums the dashboard and the bell both need.
+let RM = {};
+const rmemo = (k, f) => (k in RM ? RM[k] : (RM[k] = f()));
 const wn = w => (w ? w.first + ' ' + w.last : '—');
 const wname = id => wn(by('workers', id));
 const ini = w => (w ? (w.first[0] + (w.last[0] || '')).toUpperCase() : '?');

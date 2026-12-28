@@ -18,7 +18,7 @@ P.payslips = () => {
   const rows = L.map(p => {
     const c = pay(p),
       iv = c.prof === 'sub';
-    return `<tr>${fin ? `<td>${wlink(p.workerId)}${iv ? `<small>Invoice ${e(docNoOf(p))}</small>` : ''}</td>` : `<td>${fm(p.period)}${iv ? `<small>Invoice ${e(docNoOf(p))}</small>` : ''}</td>`}<td class="num">${c.lt ? `${num(c.lt.days)} days` : iv ? `${num(pHrs(p))} h` : `${num(Math.round(((+p.hours || 0) / DAYH) * 100) / 100)} days`}</td><td class="num">${eur(c.gross)}</td><td class="num">${iv ? (c.gpm ? eur(c.gpm) + `<small>Income tax withheld ${Math.round(c.wh * 100)}%</small>` : c.vat ? eur(c.vat) + '<small>VAT</small>' : '—<small>Self-employed invoice</small>') : eur(c.tax) + `<small>${e(txp(c.prof).label)}</small>`}</td><td class="num">${c.ded ? eur(c.ded) : '—'}<small>${c.ded ? ((p.deds || []).length ? 'housing and other' : 'housing') : ''}</small></td><td class="num"><b>${eur(c.net)}</b></td><td>${pill(p.status)}${p.paidOn ? `<small class="nw">${fd(p.paidOn)}</small>` : ''}</td><td><div class="acts">${pm && p.status !== 'paid' ? `<button class="sm ok" data-a="payPaid" data-id="${e(p.id)}">Mark paid</button>` : ''}${pm ? `<button class="sm" data-a="payEdit" data-id="${e(p.id)}">Edit</button>` : ''}<button class="sm" data-a="viewPay" data-id="${e(p.id)}">View</button>${payDelOk(p) ? `<button class="sm btx" data-a="payDel" data-id="${e(p.id)}" title="Delete" aria-label="Delete">${ic('trash')}</button>` : ''}</div></td></tr>`;
+    return `<tr>${fin ? `<td>${wlink(p.workerId)}${iv ? `<small>Invoice ${e(docNoOf(p))}</small>` : ''}</td>` : `<td>${fm(p.period)}${iv ? `<small>Invoice ${e(docNoOf(p))}</small>` : ''}</td>`}<td class="num">${c.lt ? `${num(c.lt.days)} days` : iv ? `${num(pHrs(p))} h` : `${num(Math.round(((+p.hours || 0) / DAYH) * 100) / 100)} days`}</td><td class="num">${eur(c.gross)}</td><td class="num">${iv ? (c.gpm ? eur(c.gpm) + `<small>Income tax withheld ${Math.round(c.wh * 100)}%</small>` : c.vat ? eur(c.vat) + '<small>VAT</small>' : '—<small>Self-employed invoice</small>') : eur(c.tax) + `<small>${e(profName(c.prof, c.ctry))}</small>`}</td><td class="num">${c.ded ? eur(c.ded) : '—'}<small>${c.ded ? ((p.deds || []).length ? 'housing and other' : 'housing') : ''}</small></td><td class="num"><b>${eur(c.net)}</b></td><td>${pill(p.status)}${p.paidOn ? `<small class="nw">${fd(p.paidOn)}</small>` : ''}</td><td><div class="acts">${pm && p.status !== 'paid' ? `<button class="sm ok" data-a="payPaid" data-id="${e(p.id)}">Mark paid</button>` : ''}${pm ? `<button class="sm" data-a="payEdit" data-id="${e(p.id)}">Edit</button>` : ''}<button class="sm" data-a="viewPay" data-id="${e(p.id)}">View</button>${payDelOk(p) ? `<button class="sm btx" data-a="payDel" data-id="${e(p.id)}" title="Delete" aria-label="Delete">${ic('trash')}</button>` : ''}</div></td></tr>`;
   });
   const per = [...new Set([thisMonth, prevMonth, ...D.payslips.map(p => p.period)])].sort().reverse();
   const meSub = r === 'worker' && isSub(by('workers', S.id));
@@ -35,7 +35,9 @@ P.payslips = () => {
             per.map(p => [p, fm(p)]),
             F.period
           )}</select>${pm && L.length ? `<button data-a="payMailAll">${ic('mail')}Email them all</button>` : ''}${pm ? '<button class="pri" data-a="genPay">Generate from approved timesheets</button>' : ''}`
-        : ''
+        : perm('advances')
+          ? `<button data-a="go" data-p="advances">${ic('euro')}Ask for an advance</button>`
+          : ''
     ) +
     tbl(
       [
@@ -54,7 +56,7 @@ P.payslips = () => {
     ) +
     (!fin
       ? ''
-      : `<p class="note">Each worker gets the document for their type: Employee A1 (payslip: base salary taxed in Lithuania plus a tax-free daily allowance), Employee LT (payslip: monthly salary for the days worked, taxed in Lithuania), Employee FIN (payslip with Finnish withholding and contributions) or self-employed and subcontractors (a self-billing invoice in their name for approved hours × their full rate).<br>Rates are 2026 estimates; the accountant should confirm them before real payroll.</p>`)
+      : `<p class="note">Each worker gets the document for their type. Posted (A1): a payslip with base salary plus a tax-free daily allowance. Employee: a payslip for the days worked, with the tax and contributions of their country. Self-employed: a self-billing invoice for approved hours × their full rate.<br>Rates are 2026 estimates; the accountant should confirm them before real payroll.</p>`)
   );
 };
 
@@ -73,7 +75,15 @@ Object.assign(A, {
       const out = [],
         wait = [],
         dates = [],
-        zero = [];
+        zero = [],
+        noset = [],
+        unchk = {};
+      // Basic country payroll: the official exchange rates of the month, asked once per country before the payslips are made.
+      const FX = {};
+      for (const c of new Set(D.workers.filter(w => profOf(w) === 'std').map(w => w.workC || ''))) {
+        const R = cpRule(c);
+        FX[c] = cpSet(R) ? await cpFx(R, o.period) : null;
+      }
       D.workers.forEach(w0 => {
         if (ex.has(w0.id)) return;
         let w = w0;
@@ -151,6 +161,20 @@ Object.assign(A, {
           delete x.share;
           if (!x.wDays && !x.hDays && !x.sDays) return;
         }
+        if (pf === 'std') {
+          const R = cpRule(w.workC);
+          if (!cpSet(R) || !FX[w.workC]) {
+            noset.push([w0, cpSet(R) ? 'fx' : 'set']);
+            const di = dates.findIndex(q => q[0].id === w0.id);
+            if (di >= 0) dates.splice(di, 1);
+            return;
+          }
+          x.ctry = w.workC;
+          x.rule = R;
+          x.fx = FX[w.workC].rate;
+          if (+w.taxPct > 0) x.taxPct = +w.taxPct;
+          if (!R.ok || R.y < cpYear(o.period)) (unchk[w.workC] = unchk[w.workC] || []).push(w0);
+        }
         if (profOf(w) === 'sub') {
           const st = subTax(w, by('projects', w.projectId));
           x.selfReg = w.selfReg || '';
@@ -168,7 +192,7 @@ Object.assign(A, {
           if (di >= 0) dates.splice(di, 1);
           return;
         }
-        out.push(x);
+        out.push(advOnPayslip(x));
       });
       F.period = o.period;
       await putMany('payslips', out);
@@ -178,17 +202,35 @@ Object.assign(A, {
         ? [np ? pl(np, 'payslip', 'payslips') : '', ns ? pl(ns, 'self-employed invoice', 'self-employed invoices') : '']
             .filter(Boolean)
             .join(' and ') + ' created.'
-        : wait.length || zero.length
+        : wait.length || zero.length || noset.length
           ? 'No payslips created.'
           : 'Nothing new: no approved timesheets for this month, or the payslips already exist.';
-      if (!wait.length && !dates.length && !zero.length) {
+      if (!wait.length && !dates.length && !zero.length && !noset.length && !Object.keys(unchk).length) {
         toast(head_);
         return;
       }
       // Something needs a look before paying: keep it on screen until it is read.
       const li = (w, t) => `<li><b>${e(wn(w))}</b><span>${t}</span></li>`;
       modal(
-        `<h2>Payslips · ${fm(o.period)}</h2><p class="note" style="margin-top:6px">${e(head_)}</p><h3 class="fh" style="margin-top:16px">${dates.length ? 'Check before paying' : 'Not included'}</h3><ul class="chkl">${zero.map(w => li(w, profOf(w) === 'lt' || payT(w) === 'monthly' ? 'Not created: no monthly salary is set on the profile. Set the salary and generate again.' : 'Not created: no pay rate is set for this person. Set the rate and generate again.')).join('')}${dates.map(([w, k, d]) => li(w, k === 'start' ? `The start date on the profile (${fd(d)}) is after days that were approved. The approved days were used. Correct the start date.` : `The end date on the profile (${fd(d)}) is before days that were approved. The approved days were used. Correct the end date.`)).join('')}${wait.map(w => li(w, 'Not included: the timesheet is still waiting for approval.')).join('')}</ul><div class="foot" style="display:flex;justify-content:flex-end;margin-top:18px"><button class="pri" data-a="close">Close</button></div>`
+        `<h2>Payslips · ${fm(o.period)}</h2><p class="note" style="margin-top:6px">${e(head_)}</p><h3 class="fh" style="margin-top:16px">${dates.length || Object.keys(unchk).length ? 'Check before paying' : 'Not included'}</h3><ul class="chkl">${Object.entries(
+          unchk
+        )
+          .map(
+            ([c, ws]) =>
+              `<li><b>${e(ctryName(c))}</b><span>${cpRule(c).ok ? `The figures are for ${cpRule(c).y}. Update them for ${cpYear(o.period)} on the Country payroll page.` : 'The payroll figures are not confirmed yet. Check them on the Country payroll page before paying.'} ${pl(ws.length, 'payslip', 'payslips')}.</span></li>`
+          )
+          .join('')}${noset
+          .map(([w, y]) =>
+            li(
+              w,
+              y === 'fx'
+                ? 'Not created: no exchange rate came back. Type one on the Country payroll page and generate again.'
+                : `Not created: payroll in ${e(ctryName(w.workC))} is not set up. Open Country payroll and add it.`
+            )
+          )
+          .join(
+            ''
+          )}${zero.map(w => li(w, profOf(w) === 'lt' || payT(w) === 'monthly' ? 'Not created: no monthly salary is set on the profile. Set the salary and generate again.' : 'Not created: no pay rate is set for this person. Set the rate and generate again.')).join('')}${dates.map(([w, k, d]) => li(w, k === 'start' ? `The start date on the profile (${fd(d)}) is after days that were approved. The approved days were used. Correct the start date.` : `The end date on the profile (${fd(d)}) is before days that were approved. The approved days were used. Correct the end date.`)).join('')}${wait.map(w => li(w, 'Not included: the timesheet is still waiting for approval.')).join('')}</ul><div class="foot" style="display:flex;justify-content:flex-end;margin-top:18px"><button class="pri" data-a="close">Close</button></div>`
       );
     }),
   payPaid: d => {

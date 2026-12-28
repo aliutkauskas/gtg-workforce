@@ -133,6 +133,7 @@ const PIC = {
   clock: 'pin',
   days183: 'cal',
   workers: 'users',
+  recruit: 'mail',
   projects: 'brief',
   cars: 'car',
   housing: 'bed',
@@ -141,6 +142,8 @@ const PIC = {
   docs: 'file',
   invoices: 'receipt',
   payslips: 'wallet',
+  payset: 'euro',
+  advances: 'euro',
   costs: 'coins',
   perms: 'shield'
 };
@@ -148,6 +151,7 @@ const PIC = {
 const PGRP = {
   hours: 'Work',
   workers: 'Work',
+  recruit: 'Work',
   projects: 'Work',
   rates: 'Work',
   ops: 'Site',

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Apply for work</title>
+<meta name="description" content="Send us your details and your CV. It takes two minutes.">
+<meta name="theme-color" content="#0b1d33">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<style>
+/*FORM_CSS*/
+</style>
+</head>
+<body>
+<header><div class="in"><img src="/icons/icon-192.png" alt=""><b id="co"></b><div class="lang"><button type="button" data-l="en" aria-pressed="true">EN</button><button type="button" data-l="lt" aria-pressed="false">LT</button></div></div></header>
+<main class="in">
+<section id="wait"><p class="mute" data-t="load">Loading…</p></section>
+<section id="off" hidden><h1 data-t="offH">We are not taking applications right now</h1><p class="mute" data-t="offP">Please try again later.</p></section>
+<section id="done" hidden tabindex="-1"><h1 data-t="doneH">Thank you, we have your application</h1><p data-t="doneP">We will read it and call or write to you if we have work for you.</p></section>
+<section id="apply" hidden>
+<h1 data-t="h">Apply for work</h1>
+<p class="mute" data-t="p">Fill in your details and add your CV. It takes two minutes.</p>
+<form id="f" novalidate>
+<label><span data-t="first">First name</span><input name="first" autocomplete="given-name" maxlength="60" required></label>
+<label><span data-t="last">Last name</span><input name="last" autocomplete="family-name" maxlength="60" required></label>
+<label><span data-t="phone">Phone, with country code</span><input name="phone" type="tel" autocomplete="tel" maxlength="30" placeholder="+370 600 00000" required></label>
+<label><span data-t="email">Email</span><input name="email" type="email" autocomplete="email" maxlength="120" required></label>
+<label><span data-t="trade">What work do you do?</span><input name="trade" list="trades" maxlength="60" required></label><datalist id="trades"></datalist>
+<label><span data-t="years">Years of experience</span><input name="years" type="number" inputmode="numeric" min="0" max="60"></label>
+<label><span data-t="nat">Nationality</span><input name="nat" autocomplete="country-name" maxlength="60"></label>
+<label><span data-t="start">When can you start?</span><input name="canStart" type="date"></label>
+<label class="w"><span data-t="cv">Your CV</span><span class="file"><span id="n-cv" data-t="cvn">Choose a file or take a photo</span><small data-t="cvs">PDF, Word (.docx) or photo, up to 10 MB</small><input name="cv" type="file" accept=".pdf,.docx,image/*" required></span></label>
+<label class="w"><span data-t="ce">Certificates and cards (optional)</span><span class="file"><span id="n-certs" data-t="cen">Choose up to 4 files</span><small data-t="ces">For example a trade certificate, safety card or licence</small><input name="certs" type="file" accept=".pdf,.docx,image/*" multiple></span></label>
+<label class="w"><span data-t="msg">Anything else we should know? (optional)</span><textarea name="note" maxlength="1500"></textarea></label>
+<div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+<label class="ok w"><input name="agree" type="checkbox" value="1" required><span id="agree"></span></label>
+<p class="err w" id="err" role="alert" hidden></p>
+<button class="go w" id="go" data-t="go">Send my application</button>
+</form>
+</section>
+</main>
+<script>
+'use strict';
+/*FORM_JS*/
+// The public "apply for work" page. It knows nothing about the platform: it reads the company name and sends one form.
+publicForm({
+  url: '/api/gtg/apply',
+  need: ['first', 'last', 'phone', 'email', 'trade'],
+  files: { cv: { max: 1, need: 'noCv', none: 'cvn' }, certs: { max: 4, none: 'cen' } },
+  lt: {
+    load: 'Kraunama…', offH: 'Šiuo metu paraiškų nepriimame', offP: 'Pabandykite vėliau.',
+    doneH: 'Ačiū, gavome jūsų paraišką', doneP: 'Ją perskaitysime ir susisieksime, jei turėsime jums darbo.',
+    h: 'Kandidatuoti į darbą', p: 'Įrašykite savo duomenis ir pridėkite CV. Tai užtruks dvi minutes.',
+    first: 'Vardas', last: 'Pavardė', phone: 'Telefonas su šalies kodu', email: 'El. paštas', trade: 'Kokį darbą dirbate?',
+    years: 'Darbo patirtis, metais', nat: 'Pilietybė', start: 'Kada galite pradėti?', cv: 'Jūsų CV',
+    cvn: 'Pasirinkite failą arba nufotografuokite', cvs: 'PDF, Word (.docx) arba nuotrauka, iki 10 MB',
+    ce: 'Pažymėjimai ir kortelės (nebūtina)', cen: 'Pasirinkite iki 4 failų', ces: 'Pavyzdžiui, kvalifikacijos ar saugos pažymėjimas, vairuotojo pažymėjimas',
+    msg: 'Ką dar turėtume žinoti? (nebūtina)', go: 'Siųsti paraišką'
+  },
+  say: {
+    en: { title: 'Apply for work', noCv: 'Please add your CV.', agree: c => `I agree that ${c} keeps these details and files for up to 12 months to offer me work.` },
+    lt: { title: 'Kandidatuoti į darbą', noCv: 'Pridėkite savo CV.', agree: c => `Sutinku, kad ${c} iki 12 mėnesių saugotų šiuos duomenis ir failus, kad galėtų pasiūlyti man darbą.` }
+  }
+});
+</script>
+</body>
+</html>

@@ -41,6 +41,32 @@ const PAYREF = [
     { sal: 600, gpm: 120, sodra: 117, emp: 128.24, allow: 0 }
   ]
 ];
+// Basic country payroll: one month by hand for each kind of rule, in the country's currency [gross, income tax, contributions, net].
+const PAYREFC = [
+  ['PL', 8000, 498.38, 1718.09, 5783.53, 'contributions, then health on what is left, tax credit'],
+  ['CZ', 45000, 4180, 5220, 35600, 'yearly tax credit'],
+  ['EE', 2000, 270.16, 72, 1657.84, 'tax-free amount after contributions'],
+  ['RO', 9000, 585, 3150, 5265, 'flat tax after contributions'],
+  ['HU', 700000, 105000, 129500, 465500, 'flat tax on gross pay'],
+  ['GB', 2500, 290.5, 116.16, 2093.34, 'contributions above a monthly amount'],
+  ['GB', 12000, 4250.25, 407.5, 7342.25, 'the personal allowance running out'],
+  ['NO', 50000, 7145.42, 4869.62, 37984.96, 'standard deduction with a ceiling, bracket tax'],
+  ['LV', 2000, 316.2, 210, 1473.8, 'tax-free amount']
+];
+// German income tax 2026 by the formula in the law (section 32a of the income tax act).
+const deTax26 = x => {
+  const y = (x - 12348) / 1e4,
+    z = (x - 17799) / 1e4;
+  return x <= 12348
+    ? 0
+    : x <= 17799
+      ? (914.51 * y + 1400) * y
+      : x <= 69878
+        ? (173.1 * z + 2397) * z + 1034.87
+        : x <= 277825
+          ? 0.42 * x - 11135.63
+          : 0.45 * x - 19470.38;
+};
 function payTests() {
   const out = [];
   const own = !+COMP().sodraEmp || Math.abs(+COMP().sodraEmp - 1.77) < 1e-9;
@@ -54,6 +80,21 @@ function payTests() {
   T('Working days in December 2026 (Christmas Eve and Christmas off)', wdOf('2026-12') === 21, 'got ' + wdOf('2026-12'));
   T('Working days in May 2026', wdOf('2026-05') === 20, 'got ' + wdOf('2026-05'));
   T('Personal code check digit', ltPcOk('37801100106') && !ltPcOk('37801100107'), 'check digit test failed');
+  PAYREFC.forEach(([c, g, tax, soc, net, n]) => {
+    const x = cpCalc(cpStart(c), g, '');
+    T(
+      `${ctryName(c)}: ${n}`,
+      Math.abs(x.tax - tax) < 0.011 && Math.abs(x.soc - soc) < 0.021 && Math.abs(x.net - net) < 0.021,
+      `tax ${x.tax}, contributions ${x.soc}, net ${x.net}`
+    );
+  });
+  T(
+    'Germany: tax rates that climb match the formula in the law',
+    [12000, 15000, 17799, 30000, 45000, 69878, 100000, 300000].every(
+      x => Math.abs(cpTax(cpStart('DE').bands, x) - deTax26(x)) < 1.5
+    ),
+    'more than 1.50 a year apart'
+  );
   const kv = KVDEF.groups.find(g => g[0] === '3');
   T(
     'Austria: KV Lohngruppe 3 per hour with 13th and 14th',
@@ -78,7 +119,7 @@ function payAudit(m) {
     if (seen[p.workerId]) add('r', p, 'Two payslips for the same month');
     seen[p.workerId] = 1;
     if (c.net < 0) add('r', p, 'Net pay is below zero');
-    if (prof !== 'sub' && prof !== 'fin' && !w.personalCode && !w.sodraNo)
+    if (prof !== 'sub' && prof !== 'fin' && prof !== 'std' && !w.personalCode && !w.sodraNo)
       add('a', p, 'No personal code or Sodra number for the GPM and Sodra reports');
     if (prof !== 'lt') {
       const ah = sum(
@@ -92,6 +133,8 @@ function payAudit(m) {
       add('a', p, 'Salary for the month is below the minimum wage, employer pays Sodra on the minimum');
     const at = typeof atPs === 'function' ? atPs(p) : null;
     if (at && at.short > 0.005) add('r', p, `${eur(at.short)} below the Austrian KV minimum`);
+    if (prof === 'std' && !(p.rule && p.rule.ok))
+      add('a', p, `The ${ctryName(c.ctry)} payroll figures were not confirmed when this was made`);
     if (c.gross <= 0 && prof !== 'sub') add('a', p, 'Gross pay is zero');
   });
   return out;

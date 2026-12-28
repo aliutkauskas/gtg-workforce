@@ -106,16 +106,54 @@ function mailQuota(uid, n) {
   if (used + n > 300) throw new BadRequestError("This login has emailed a lot of documents today. Try again tomorrow, or ask the super admin.");
   m.n[uid] = used + n; $app.store().set("gtg-mail-quota", JSON.stringify(m));
 }
-// Send with one attached file (an invoice or payslip as a standalone HTML page).
-function sendWith(to, cc, subject, html, fileName, fileHtml) {
+// Files added to an invoice email: already uploaded to the app, only by people who handle invoices. Only PDFs, photos and
+// plain Word and Excel files, judged by what the file is and not just its name, so our mailbox can't pass on a program.
+const XMAX = 8, XBYTES = 15 * 1024 * 1024;
+function extraFiles(auth, list) {
+  if (!Array.isArray(list) || !list.length) return [];
+  if (["superadmin", "admin", "accountant"].indexOf(auth.getString("role")) < 0) throw new ForbiddenError("Only people who handle invoices can attach files.");
+  if (list.length > XMAX) throw new BadRequestError("At most " + XMAX + " extra files on one email.");
+  const out = [], names = {}; let sum = 0; const fs = $app.newFilesystem();
+  try {
+    list.forEach(q => {
+      const m = String((q && q.url) || "").match(/^\/_blob\/([a-z0-9]{15})$/); let rec = null;
+      try { rec = m ? $app.findRecordById("files", m[1]) : null } catch (_) { }
+      if (!rec) throw new BadRequestError("An attached file was not found. Remove it and add it again.");
+      const stored = rec.getString("file"), key = rec.baseFilesPath() + "/" + stored, at = fs.attributes(key);
+      const ext = (/\.([a-z0-9]+)$/i.exec(stored) || ["", ""])[1].toLowerCase(), type = String(at.contentType || "").toLowerCase();
+      const ok = ext === "pdf" ? type.indexOf("application/pdf") === 0 : /^(jpe?g|png|webp|gif|heic|heif)$/.test(ext) ? type.indexOf("image/") === 0 && type.indexOf("svg") < 0
+        : /^(docx|xlsx)$/.test(ext) && (type.indexOf("application/zip") === 0 || type.indexOf("application/vnd.openxmlformats-officedocument.") === 0);
+      if (!ok) throw new BadRequestError("Only PDFs, photos, and Word or Excel files (.docx, .xlsx) can be attached.");
+      sum += +at.size || 0; if (sum > XBYTES) throw new BadRequestError("The attached files are too large together (15 MB at most).");
+      const base = String((q && q.name) || "file").replace(/\.[A-Za-z0-9]{1,5}$/, "").replace(/[\u0000-\u001f\u007f"\\/:*?<>|;\r\n]+/g, "_").trim().slice(0, 80) || "file";
+      let name = base + "." + ext, n = 2; while (names[name.toLowerCase()]) name = base + " (" + (n++) + ")." + ext;
+      names[name.toLowerCase()] = 1; out.push({ key: key, name: name });
+    });
+  } finally { fs.close() }
+  return out;
+}
+// Send with one attached file (filePath: the PDF of an invoice or payslip), and any files from extraFiles().
+function sendWith(to, cc, subject, html, fileName, filePath, extra) {
   if (isTest()) throw new Error("This is the test copy, so email is switched off.");
   const s = $app.settings();
   if (!s.smtp.enabled) throw new Error("Email is not set up yet. Open the Email page and save the mail settings.");
   const msg = new MailerMessage({ from: { address: s.meta.senderAddress, name: s.meta.senderName }, to: to.map(a => ({ address: a })), cc: cc.map(a => ({ address: a })), subject: subject, html: html });
-  if (fileHtml) { const f = $filesystem.fileFromBytes(toBytes(fileHtml), fileName); msg.attachments = {}; msg.attachments[fileName] = f.reader.open(); }
-  $app.newMailClient().send(msg);
+  if (filePath) { const f = $filesystem.fileFromPath(filePath); msg.attachments = {}; msg.attachments[fileName] = f.reader.open(); }
+  if (!extra || !extra.length) { $app.newMailClient().send(msg); return }
+  const fs = $app.newFilesystem(), open = [];
+  try { extra.forEach(x => { const rd = fs.getReader(x.key); open.push(rd); msg.attachments[x.name] = rd }); $app.newMailClient().send(msg) }
+  finally { open.forEach(r => { try { r.close() } catch (_) { } }); fs.close() }
 }
-function toBytes(str) { const b = []; const u = unescape(encodeURIComponent(str)); for (let i = 0; i < u.length; i++) b.push(u.charCodeAt(i)); return b }
+// Send with several PDFs made by the app ([{ name, path }]): the payment reminders.
+function sendFiles(to, subject, html, files) {
+  if (isTest()) throw new Error("This is the test copy, so email is switched off.");
+  const s = $app.settings(), open = [];
+  if (!s.smtp.enabled) throw new Error("Email is not set up yet. Open the Email page and save the mail settings.");
+  const msg = new MailerMessage({ from: { address: s.meta.senderAddress, name: s.meta.senderName }, to: [{ address: to }], subject: subject, html: html });
+  msg.attachments = {};
+  try { files.forEach(f => { const rd = $filesystem.fileFromPath(f.path).reader.open(); open.push(rd); msg.attachments[f.name] = rd }); $app.newMailClient().send(msg) }
+  finally { open.forEach(r => { try { r.close() } catch (_) { } }) }
+}
 function welcome(rec) {
   const name = rec.getString("name") || "there", url = appUrl();
   // Welcome links last 3 days; forgotten-password links (PocketBase's own) last 1 hour. Either stops working once used.
@@ -266,7 +304,8 @@ function cronTick() {
   if (cur.data.expiry !== false && cur.data.lastExp !== ymd(local)) { try { runExpiry("schedule") } catch (e) { console.log("expiry reminders failed", e) } }
   const dd = ymd(local).slice(8, 10);
   if ((dd === "10" || dd === "14") && sysGet().data.tax !== false && sysGet().data.lastTax !== ymd(local)) { try { runTax("schedule") } catch (e) { console.log("tax reminders failed", e) } }
+  try { require(`${__hooks}/gtg_chase.js`).tick(local) } catch (e) { console.log("payment reminders failed", e) }
   const c2 = sysGet(); if (c2.data.enabled === false || c2.data.lastRun === ymd(local)) return;
   runReminders("schedule");
 }
-module.exports = { vilnius, runTax, taxOpen, sendWith, isTest, runExpiry, expiryItems, send, shell, welcome, runReminders, cronTick, sysGet, sysSave, appUrl, activeHtml, sealDoc, mailQuota };
+module.exports = { vilnius, runTax, taxOpen, sendWith, sendFiles, extraFiles, isTest, runExpiry, expiryItems, send, shell, welcome, runReminders, cronTick, sysGet, sysSave, appUrl, activeHtml, sealDoc, mailQuota };

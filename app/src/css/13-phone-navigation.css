@@ -31,7 +31,7 @@
   }
   .mtop b {
     font:
-      800 17px Manrope,
+      800 17px var(--fh),
       Inter,
       sans-serif;
     flex: 1;
@@ -49,7 +49,7 @@
     border: 0;
     color: #fff;
     font:
-      700 13px Inter,
+      700 13px var(--fb),
       sans-serif;
     display: grid;
     place-items: center;
@@ -85,7 +85,7 @@
     border-radius: 14px;
     color: var(--mute);
     font:
-      600 11.5px Inter,
+      600 11.5px var(--fb),
       sans-serif;
   }
   .mtab button .i {
@@ -99,7 +99,7 @@
     white-space: nowrap;
   }
   .mtab button.on {
-    color: var(--acc);
+    color: var(--accT);
   }
   .mtab button.on::before {
     content: '';
@@ -121,10 +121,10 @@
     height: 18px;
     padding: 0 5px;
     border-radius: 9px;
-    background: #ef4444;
+    background: #d42a20;
     color: #fff;
     font:
-      700 10.5px/18px Inter,
+      700 10.5px/18px var(--fb),
       sans-serif;
     font-style: normal;
   }
@@ -163,7 +163,7 @@
     min-height: 84px;
     border-radius: 16px;
     font:
-      600 13px Inter,
+      600 13px var(--fb),
       sans-serif;
     text-align: center;
     justify-content: center;
@@ -172,7 +172,7 @@
   .mgrid button .i {
     width: 24px;
     height: 24px;
-    color: var(--acc);
+    color: var(--accT);
   }
   .mgrid button.on {
     border-color: var(--acc);

@@ -43,7 +43,7 @@ body {
   background: var(--bg);
   color: var(--ink);
   font:
-    15px/1.5 Inter,
+    15px/1.5 var(--fb),
     system-ui,
     sans-serif;
   overflow-x: clip;
@@ -54,7 +54,7 @@ h2,
 h3,
 .kpi b,
 .hero b {
-  font-family: Manrope, Inter, sans-serif;
+  font-family: var(--fh);
   letter-spacing: -0.02em;
 }
 h1,
@@ -169,5 +169,5 @@ a:focus-visible {
   outline-offset: 2px;
 }
 a {
-  color: var(--acc);
+  color: var(--accT);
 }

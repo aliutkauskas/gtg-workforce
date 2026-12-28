@@ -161,6 +161,7 @@ function workerData(wid) {
     tools: D.tools.filter(own),
     workwearSizes: D.wsizes.filter(own),
     workwear: D.workwear.filter(own),
+    advances: D.advances.filter(own),
     dataRequests: D.dsr.filter(own),
     privacyNotice: D.pack.filter(own)
   };

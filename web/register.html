@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Worker registration</title>
+<meta name="description" content="Give us the details and documents we need before you start work.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b1d33">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<style>
+/*FORM_CSS*/
+</style>
+</head>
+<body>
+<header><div class="in"><img src="/icons/icon-192.png" alt=""><b id="co"></b><div class="lang"><button type="button" data-l="en" aria-pressed="true">EN</button><button type="button" data-l="lt" aria-pressed="false">LT</button></div></div></header>
+<main class="in">
+<section id="wait"><p class="mute" data-t="load">Loading…</p></section>
+<section id="off" hidden><h1 data-t="offH">This link does not work any more</h1><p class="mute" data-t="offP">Ask the company to send you a new one.</p></section>
+<section id="done" hidden tabindex="-1"><h1 data-t="doneH">Thank you, we have everything</h1><p data-t="doneP">The office will check your details and contact you.</p></section>
+<section id="apply" hidden>
+<h1 data-t="h">Worker registration</h1>
+<p class="mute" data-t="p">We need these details before you start work. Have your passport or ID card and your bank account number ready.</p>
+<form id="f" novalidate autocomplete="on">
+<h2 class="w" data-t="h1">About you</h2>
+<label><span data-t="first">First name</span><input name="first" autocomplete="given-name" maxlength="60"></label>
+<label><span data-t="last">Last name</span><input name="last" autocomplete="family-name" maxlength="60"></label>
+<label><span data-t="dob">Date of birth</span><input name="dob" type="date" autocomplete="bday" min="1930-01-01"></label>
+<label><span data-t="nat">Nationality</span><input name="nat" maxlength="60"></label>
+<label><span data-t="pc">Personal code or ID number</span><input name="personalCode" maxlength="40" autocomplete="off"></label>
+<label><span data-t="phone">Phone, with country code</span><input name="phone" type="tel" autocomplete="tel" maxlength="30" placeholder="+370 600 00000"></label>
+<label class="w"><span data-t="email">Email</span><input name="email" type="email" autocomplete="email" maxlength="120"></label>
+<label class="w"><span data-t="addr">Home address, with city and country</span><input name="homeAddress" autocomplete="street-address" maxlength="200"></label>
+<label><span data-t="en">Who should we call in an emergency?</span><input name="emergencyName" maxlength="80" autocomplete="off"></label>
+<label><span data-t="ep">Their phone</span><input name="emergencyPhone" type="tel" maxlength="30" autocomplete="off"></label>
+<h2 class="w" data-t="h2">Your work</h2>
+<label><span data-t="trade">What work do you do?</span><input name="position" list="trades" maxlength="60"></label>
+<label><span data-t="start">When can you start?</span><input name="start" type="date"></label>
+<label><span data-t="lic">Driving licence categories (if any)</span><input name="licence" maxlength="40" placeholder="B, C"></label>
+<label><span data-t="size">Clothes and boot size</span><input name="sizes" maxlength="60" placeholder="L, 43"></label><datalist id="trades"></datalist>
+<fieldset class="w"><legend data-t="own">Do you work through your own business or business certificate?</legend><div class="q"><label><input type="radio" name="own" value="" checked><span data-t="no">No</span></label><label><input type="radio" name="own" value="1"><span data-t="yes">Yes</span></label></div></fieldset>
+<label class="biz" hidden><span data-t="iv">Business certificate or company number</span><input name="ivNo" maxlength="60" autocomplete="off"></label>
+<label class="biz" hidden><span data-t="vat">VAT number (if you have one)</span><input name="vatNo" maxlength="30" autocomplete="off"></label>
+<h2 class="w" data-t="h3">Where we pay you</h2>
+<label class="w"><span data-t="iban">Bank account number (IBAN)</span><input name="iban" maxlength="50" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+<label><span data-t="bank">Bank name</span><input name="bank" maxlength="80"></label>
+<label><span data-t="bic">SWIFT / BIC (if you know it)</span><input name="bic" maxlength="11" autocomplete="off" autocapitalize="characters"></label>
+<h2 class="w" data-t="h4">Passport and right to work</h2>
+<label><span data-t="pn">Passport or ID card number</span><input name="passportNo" maxlength="40" autocomplete="off"></label>
+<label><span data-t="pe">Valid until</span><input name="passportExpiry" type="date"></label>
+<label class="w"><span data-t="right">Your right to work in the EU</span><select name="permitType"><option value="EU / EEA citizen" data-t="eu">I am an EU or EEA citizen</option><option value="Temporary residence permit (TRP)" data-t="trp">Residence permit</option><option value="National D visa" data-t="dv">National D visa</option><option value="Work permit" data-t="wp">Work permit</option><option value="Other" data-t="oth">Other, or I don't have one yet</option></select></label>
+<label class="prm" hidden><span data-t="prn">Permit or visa number</span><input name="permitNo" maxlength="40" autocomplete="off"></label>
+<label class="prm" hidden><span data-t="pe">Valid until</span><input name="permitExpiry" type="date"></label>
+<h2 class="w" data-t="h5">Your documents</h2>
+<label class="w"><span data-t="f_id">Passport or ID card</span><span class="file"><span id="n-id" data-t="many">Choose files or take a photo</span><small data-t="s_id">The page with your photo. For an ID card, both sides.</small><input name="id" type="file" accept=".pdf,.docx,image/*" multiple></span></label>
+<label class="w prm" hidden><span data-t="f_permit">Residence permit or visa</span><span class="file"><span id="n-permit" data-t="many">Choose files or take a photo</span><small data-t="s_permit">Both sides, if you have one</small><input name="permit" type="file" accept=".pdf,.docx,image/*" multiple></span></label>
+<label class="w"><span data-t="f_certs">Certificates and safety cards (if any)</span><span class="file"><span id="n-certs" data-t="many">Choose files or take a photo</span><small data-t="s_certs">For example trade, safety card, first aid, hot work. Up to 6 files.</small><input name="certs" type="file" accept=".pdf,.docx,image/*" multiple></span></label>
+<label class="w"><span data-t="f_drive">Driving licence (if any)</span><span class="file"><span id="n-drive" data-t="many">Choose files or take a photo</span><small data-t="s_drive">Both sides</small><input name="drive" type="file" accept=".pdf,.docx,image/*" multiple></span></label>
+<label class="w"><span data-t="f_a1">A1 certificate (if you have one)</span><span class="file"><span id="n-a1" data-t="one">Choose a file or take a photo</span><small data-t="s_a1">PDF or photo</small><input name="a1" type="file" accept=".pdf,.docx,image/*"></span></label>
+<label class="w biz" hidden><span data-t="f_biz">Business certificate or company extract</span><span class="file"><span id="n-biz" data-t="one">Choose a file or take a photo</span><small data-t="s_biz">PDF or photo</small><input name="biz" type="file" accept=".pdf,.docx,image/*"></span></label>
+<label class="w"><span data-t="msg">Anything else we should know? (optional)</span><textarea name="notes" maxlength="1500"></textarea></label>
+<div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+<label class="ok w"><input name="agree" type="checkbox" value="1"><span id="agree"></span></label>
+<p class="err w" id="err" role="alert" hidden></p>
+<button class="go w" id="go" data-t="go">Send to the office</button>
+</form>
+</section>
+</main>
+<script>
+'use strict';
+/*FORM_JS*/
+// The public registration page for workers. The link carries a secret code after the #, which only the server checks.
+const frm = document.querySelector('#f');
+const parts = () => {
+  document.querySelectorAll('.biz').forEach(x => { x.hidden = frm.own.value !== '1' });
+  document.querySelectorAll('.prm').forEach(x => { x.hidden = frm.permitType.value === 'EU / EEA citizen' });
+};
+frm.addEventListener('change', parts); frm.addEventListener('reset', () => setTimeout(parts)); parts();
+// The check digits of a bank account number: catches a mistyped digit. Accounts outside the IBAN countries pass as they are.
+const ibanOk = v => {
+  v = v.replace(/[\s-]/g, '').toUpperCase(); if (!/^[A-Z]{2}\d{2}[A-Z0-9]{8,30}$/.test(v)) return !/^[A-Z]{2}\d{2}/.test(v) && v.length >= 6;
+  let r = 0; for (const c of v.slice(4) + v.slice(0, 4)) for (const d of String(parseInt(c, 36))) r = (r * 10 + +d) % 97; return r === 1;
+};
+publicForm({
+  url: '/api/gtg/register',
+  code: () => location.hash.slice(1),
+  need: ['first', 'last', 'dob', 'nat', 'phone', 'email', 'homeAddress', 'position', 'iban', 'passportNo'],
+  files: { id: { max: 2, need: 'noId', none: 'many' }, permit: { max: 2, none: 'many' }, certs: { max: 6, none: 'many' }, drive: { max: 2, none: 'many' }, a1: { max: 1, none: 'one' }, biz: { max: 1, none: 'one' } },
+  check: (f, M) => (!ibanOk(f.iban.value) ? [M.iban, f.iban] : null),
+  lt: {
+    load: 'Kraunama…', offH: 'Ši nuoroda nebeveikia', offP: 'Paprašykite įmonės atsiųsti naują.', doneH: 'Ačiū, viską gavome', doneP: 'Biuras patikrins jūsų duomenis ir susisieks su jumis.',
+    h: 'Darbuotojo registracija', p: 'Šių duomenų mums reikia prieš jums pradedant dirbti. Pasiruoškite pasą arba asmens tapatybės kortelę ir banko sąskaitos numerį.',
+    h1: 'Apie jus', first: 'Vardas', last: 'Pavardė', dob: 'Gimimo data', nat: 'Pilietybė', pc: 'Asmens kodas', phone: 'Telefonas su šalies kodu', email: 'El. paštas', addr: 'Namų adresas su miestu ir šalimi',
+    en: 'Kam skambinti nelaimės atveju?', ep: 'Jo telefonas', h2: 'Jūsų darbas', trade: 'Kokį darbą dirbate?', start: 'Kada galite pradėti?', lic: 'Vairuotojo pažymėjimo kategorijos (jei turite)', size: 'Drabužių ir batų dydis',
+    own: 'Ar dirbate per savo įmonę arba su individualios veiklos pažyma?', no: 'Ne', yes: 'Taip', iv: 'Individualios veiklos pažymos arba įmonės numeris', vat: 'PVM mokėtojo kodas (jei turite)',
+    h3: 'Kur jums mokėti', iban: 'Banko sąskaitos numeris (IBAN)', bank: 'Banko pavadinimas', bic: 'SWIFT / BIC (jei žinote)',
+    h4: 'Pasas ir teisė dirbti', pn: 'Paso arba tapatybės kortelės numeris', pe: 'Galioja iki', right: 'Jūsų teisė dirbti ES', eu: 'Esu ES arba EEE pilietis', trp: 'Leidimas gyventi', dv: 'Nacionalinė D viza', wp: 'Leidimas dirbti', oth: 'Kita arba dar neturiu', prn: 'Leidimo arba vizos numeris',
+    h5: 'Jūsų dokumentai', one: 'Pasirinkite failą arba nufotografuokite', many: 'Pasirinkite failus arba nufotografuokite',
+    f_id: 'Pasas arba asmens tapatybės kortelė', s_id: 'Puslapis su nuotrauka. Tapatybės kortelės abi pusės.', f_permit: 'Leidimas gyventi arba viza', s_permit: 'Abi pusės, jei turite',
+    f_certs: 'Pažymėjimai ir saugos kortelės (jei turite)', s_certs: 'Pavyzdžiui, kvalifikacijos, saugos, pirmosios pagalbos, karštų darbų. Iki 6 failų.', f_drive: 'Vairuotojo pažymėjimas (jei turite)', s_drive: 'Abi pusės',
+    f_a1: 'A1 pažyma (jei turite)', s_a1: 'PDF arba nuotrauka', f_biz: 'Individualios veiklos pažyma arba įmonės išrašas', s_biz: 'PDF arba nuotrauka',
+    msg: 'Ką dar turėtume žinoti? (nebūtina)', go: 'Siųsti biurui'
+  },
+  say: {
+    en: { title: 'Worker registration', noId: 'Please add a photo of your passport or ID card.', iban: 'Check the bank account number. Something is mistyped.', agree: c => `I agree that ${c} uses these details and documents to register me for work and pay me.`, mail: m => ` Questions? Write to ${m}.` },
+    lt: { title: 'Darbuotojo registracija', noId: 'Pridėkite paso arba tapatybės kortelės nuotrauką.', iban: 'Patikrinkite banko sąskaitos numerį. Jame yra klaida.', agree: c => `Sutinku, kad ${c} naudotų šiuos duomenis ir dokumentus mano įdarbinimui ir atlyginimui mokėti.`, mail: m => ` Klausimai? Rašykite ${m}.` }
+  }
+});
+</script>
+</body>
+</html>

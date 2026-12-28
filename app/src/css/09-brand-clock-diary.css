@@ -37,7 +37,7 @@ fieldset.checks legend {
 .head h1 .pill {
   font-size: 13px;
   vertical-align: middle;
-  font-family: Inter, sans-serif;
+  font-family: var(--fb);
   font-weight: 600;
 }
 .blogo {

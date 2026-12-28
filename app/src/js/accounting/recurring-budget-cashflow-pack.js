@@ -247,7 +247,7 @@ const CFL = [
     a => ['4430', '2441'].includes(a) || (a[0] === '6' && !['6001', '6002', '6003', '6004', '6011'].includes(a))
   ],
   ['op', 'Paid to subcontractors and the self-employed', a => ['4431', '6004'].includes(a)],
-  ['op', 'Wages paid', a => ['4481', '6001', '6002', '6003'].includes(a)],
+  ['op', 'Wages paid', a => ['4481', ADV_ACC, '6001', '6002', '6003'].includes(a)],
   ['op', 'Expense reports paid back to workers', a => a === '4486'],
   ['op', 'Taxes paid (income tax, Sodra, VAT)', a => ['4482', '4483', '4485', '4492'].includes(a)],
   ['op', 'Payouts to MB members', a => a === '6011'],

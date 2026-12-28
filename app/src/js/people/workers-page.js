@@ -11,6 +11,8 @@ P.workers = () => {
     L = L.filter(w => (wn(w) + w.position + w.nat).toLowerCase().includes(q));
   }
   if (F.wproj) L = L.filter(w => w.projectId === F.wproj);
+  if (F.wty) L = L.filter(w => wkTy(profOf(w)) === F.wty);
+  const tyN = t => all.filter(w => wkTy(profOf(w)) === t).length;
   const wst = F.wst || 'active';
   if (wst !== 'all') L = L.filter(w => (w.status || 'active') === wst);
   const nIn = all.filter(w => w.status === 'inactive').length;
@@ -38,6 +40,18 @@ P.workers = () => {
             wprojs.map(p => [p.id, p.name]),
             F.wproj,
             'All projects'
+          )}</select>`
+        : ''
+    }${
+      !client
+        ? `<select data-f="wty" id="f-wty" aria-label="Worker type">${opt(
+            [
+              ['emp', 'Employees (' + tyN('emp') + ')'],
+              ['posted', 'Posted (A1) (' + tyN('posted') + ')'],
+              ['sub', 'Self-employed (' + tyN('sub') + ')']
+            ],
+            F.wty || '',
+            'All types'
           )}</select>`
         : ''
     }${

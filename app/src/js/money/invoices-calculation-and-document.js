@@ -13,7 +13,8 @@ const INVK = {
   hours: ['Approved hours', 'Client-approved hours × the client rate. For recruitment.']
 };
 const invKind = i => i.kind || 'hours';
-function invCalc(i) {
+// The invoice as printed, in its own currency.
+function invCalcN(i) {
   const L = i.lines || [];
   const vr = +i.vatRate || 0;
   if (invKind(i) === 'claim') {
@@ -32,6 +33,31 @@ function invCalc(i) {
     vat = r2((net * vr) / 100);
   return { rows, net, vat, total: r2(net + vat), rev: net };
 }
+// The same in euros, for the books and every total in the app. In euros already unless the invoice has a currency.
+const invFx = i => (isFx(i.cur) && +i.rate > 0 ? +i.rate : 0);
+function invCalc(i) {
+  const x = invCalcN(i),
+    r = invFx(i);
+  if (!r) return x;
+  const o = { ...x };
+  ['cv', 'toDate', 'prev', 'sub', 'ret', 'net', 'vat'].forEach(k => {
+    if (x[k] !== undefined) o[k] = r2(x[k] / r);
+  });
+  o.total = r2(o.net + o.vat);
+  o.rev = o.sub !== undefined ? o.sub : o.net;
+  o.rows = x.rows.map(l => ({
+    ...l,
+    amt: r2(l.amt / r),
+    ...(l.price !== undefined ? { price: (+l.price || 0) / r } : {}),
+    ...(l.value !== undefined ? { value: r2((+l.value || 0) / r) } : {})
+  }));
+  return o;
+}
+// The two fields the Currencies page and the ledger use: the currency and the total in it.
+const invFxTags = i => (invFx(i) ? { fxCur: i.cur, fxAmt: invCalcN(i).total } : {});
+// VAT has to be shown in euros too when the invoice is in another currency.
+const invFxNote = i =>
+  invFx(i) && invCalc(i).vat ? `VAT in euros: ${eur(invCalc(i).vat)} · ${fxTxt(i.cur, i.rate, i.rateOn)}` : '';
 const invNet = i => invCalc(i).net;
 const COMP = () => by('settings', 'company') || {};
 const rcDef = c => !!(c && c.vat && !/^LT/i.test(String(c.vat).trim()));
@@ -57,10 +83,12 @@ const claimsOf = (pid, exId) =>
     .sort((a, b) =>
       (a.issued || '') < (b.issued || '') ? -1 : (a.issued || '') > (b.issued || '') ? 1 : (+a.claimNo || 0) - (+b.claimNo || 0)
     );
-const prevClaimed = (pid, exId, before) => {
+// Claimed before on this project, in the currency of the new claim.
+const prevClaimed = (pid, exId, before, cur, rate) => {
   const L = claimsOf(pid, exId).filter(i => !before || (i.issued || '') <= before);
   const l = L[L.length - 1];
-  return l ? invCalc(l).toDate : 0;
+  if (!l) return 0;
+  return (isFx(l.cur) ? l.cur : 'EUR') === (isFx(cur) ? cur : 'EUR') ? invCalcN(l).toDate : r2(invCalc(l).toDate * (+rate || 1));
 };
 function claimFromProgress(pid) {
   const p = by('projects', pid);
@@ -127,7 +155,8 @@ function invDoc(i, forFile) {
   const c = by('clients', i.clientId) || {};
   const co = COMP();
   const p = i.projectId && by('projects', i.projectId);
-  const x = invCalc(i);
+  const eur = v => cMoney(v, i.cur);
+  const x = invCalcN(i);
   const k = invKind(i);
   const nm = co.name || (BR().name && BR().name + ' Engineering') || 'GTGlobal Engineering';
   const ln = (...a) => a.filter(Boolean).map(e).join('<br>');
@@ -164,7 +193,7 @@ function invDoc(i, forFile) {
  <section class="parties"><div><h4>From</h4><b>${e(nm)}</b><p>${ln(co.address)}${co.code ? `<br>Company code ${e(co.code)}` : ''}${co.vat ? `<br>VAT code ${e(co.vat)}` : ''}</p></div><div><h4>Bill to</h4><b>${e(c.name || '')}</b><p>${ln(c.address)}${c.code ? `<br>Company code ${e(c.code)}` : ''}${c.vat ? `<br>VAT code ${e(c.vat)}` : ''}</p></div><div><dl class="meta">${meta.map(([a, b]) => `<dt>${a}</dt><dd>${e(b)}</dd>`).join('')}</dl></div></section>
  ${p ? `<div class="proj"><span><b>${e(p.name)}</b>${p.site ? ` · ${e(p.site)}` : ''}</span>${c.contractNo ? `<span>Contract ${e(c.contractNo)}</span>` : ''}</div>` : ''}
  <div class="tw">${tb}</div><div class="tot"><table><tbody>${tot}</tbody></table></div>
- ${i.notes ? `<p class="nt">${e(i.notes).replace(/\n/g, '<br>')}</p>` : ''}
+ ${invFxNote(i) ? `<p class="nt">${e(invFxNote(i))}</p>` : ''}${i.notes ? `<p class="nt">${e(i.notes).replace(/\n/g, '<br>')}</p>` : ''}
  ${i.creditOf ? `<section class="pay"><div class="terms"><p><b>${e(crText(i))}</b></p></div></section>` : `<section class="pay"><div class="bank"><h4>Please pay by bank transfer</h4><dl class="meta">${bank.map(([a, b]) => `<dt>${a}</dt><dd>${e(b)}</dd>`).join('')}</dl></div><div class="terms"><p>${termD > 0 ? `Payment is due within ${termD} days, by ${fd(i.due)}.` : `Payment is due by ${fd(i.due)}.`}</p>${i.rc ? '<p>Reverse charge: the customer accounts for the VAT.</p>' : ''}${co.payNote ? `<p>${e(co.payNote)}</p>` : ''}</div></section>`}
  <footer class="if"><span>${e(nm)}</span><span>${[co.email, co.phone, co.web].filter(Boolean).map(e).join(' · ')}</span></footer></article>`;
 }
@@ -174,7 +203,8 @@ const dmy = d => (/^\d{4}-\d{2}-\d{2}/.test(d || '') ? d.slice(8, 10) + '.' + d.
 function invDocClassic(i, forFile) {
   const c = by('clients', i.clientId) || {};
   const co = COMP();
-  const x = invCalc(i);
+  const eur = v => cMoney(v, i.cur);
+  const x = invCalcN(i);
   const k = invKind(i);
   const nm = co.name || (BR().name && BR().name + ' Engineering') || 'GTGlobal Engineering';
   const lines = v =>
@@ -218,7 +248,7 @@ function invDocClassic(i, forFile) {
  ${p ? `<p class="ivc-cpj">${e(p.name)}${p.site ? ' · ' + e(p.site) : ''}${c.contractNo ? ' · Contract ' + e(c.contractNo) : ''}</p>` : ''}
  <div class="tw">${tb}</div>${claimSum}
  <section class="ivc-cb"><p class="ivc-due">${e(due)}</p><table class="ivc-ct2"><tbody>${i.rc ? '' : row('Subtotal', eur(x.net))}${row(`<b>${e(vatL)}</b>`, eur(x.vat))}${row('Total:', eur(x.total), 'ivc-tt')}</tbody></table></section>
- ${i.notes ? `<p class="nt">${e(i.notes).replace(/\n/g, '<br>')}</p>` : ''}
+ ${invFxNote(i) ? `<p class="nt">${e(invFxNote(i))}</p>` : ''}${i.notes ? `<p class="nt">${e(i.notes).replace(/\n/g, '<br>')}</p>` : ''}
  ${i.creditOf ? `<section class="ivc-cpay"><p><b>${e(crText(i))}</b></p></section>` : `<section class="ivc-cpay"><p>Please pay by bank transfer to ${e(nm)}</p>${co.bank ? `<p>Bank: ${e(co.bank)}</p>` : ''}${co.iban ? `<p>IBAN: ${e(co.iban)}</p>` : ''}${co.bic ? `<p>BIC: ${e(co.bic)}</p>` : ''}<p>Payment reference: ${e(i.number)}</p>${co.payNote ? `<p>${e(co.payNote)}</p>` : ''}</section>`}
  <footer class="ivc-cf">${foot.map(t => `<span>${e(t)}</span>`).join('')}</footer></article>`;
 }
@@ -285,12 +315,12 @@ function viewInvoice(i) {
   const dl = (i.lines || []).some(l => l.desc === 'Difference to the invoice total');
   const chk =
     fin && i.check
-      ? `<div class="ivchk noprint"><span class="ib a">${ic('alert')}</span><div><b>Check this invoice</b><p>The lines add up to ${eur(i.check.sum)}, the invoice says ${eur(i.check.printed)}.${dl ? ' A difference line keeps the invoice total.' : ''}</p></div><div class="acts"><button class="sm pri" data-a="invChkKeep" data-id="${e(i.id)}">Mark as checked</button>${dl ? `<button class="sm" data-a="invChkLines" data-id="${e(i.id)}">Use the lines total</button>` : ''}<button class="sm" data-a="invEdit" data-id="${e(i.id)}">${ic('edit')}Change the lines</button></div></div>`
+      ? `<div class="ivchk noprint"><span class="ib a">${ic('alert')}</span><div><b>Check this invoice</b><p>The lines add up to ${cMoney(i.check.sum, i.cur)}, the invoice says ${cMoney(i.check.printed, i.cur)}.${dl ? ' A difference line keeps the invoice total.' : ''}</p></div><div class="acts"><button class="sm pri" data-a="invChkKeep" data-id="${e(i.id)}">Mark as checked</button>${dl ? `<button class="sm" data-a="invChkLines" data-id="${e(i.id)}">Use the lines total</button>` : ''}<button class="sm" data-a="invEdit" data-id="${e(i.id)}">${ic('edit')}Change the lines</button></div></div>`
       : fin && invOldRead(i)
         ? `<div class="ivchk noprint"><span class="ib a">${ic('alert')}</span><div><b>Check this invoice</b><p>Only one line was taken from the file when it was added. Read it again to take every line, the period and the reference, and see if the lines match the total.</p></div><div class="acts">${aiSrv() ? `<button class="sm pri" data-a="invReread" data-id="${e(i.id)}">${ic('file')}Read the lines again</button>` : ''}<button class="sm" data-a="invOldOk" data-id="${e(i.id)}">It is right as it is</button><button class="sm" data-a="invEdit" data-id="${e(i.id)}">${ic('edit')}Change the lines</button></div></div>`
         : '';
   modal(
-    `${chk}<div class="ivwrap">${invDoc(i)}</div><div class="ivbar noprint">${pill(invSt(i))}${S.role !== 'client' ? histBox(i.history) : ''}<span class="sp"></span>${fin ? `<button data-a="invEdit" data-id="${e(i.id)}">${ic('edit')}Edit</button>` : ''}${fin && i.imported && i.fileUrl && aiSrv() ? `<button data-a="invReread" data-id="${e(i.id)}" title="Take every line, the period and the reference from the file again">${ic('file')}Read the lines again</button>` : ''}${i.fileUrl && S.role !== 'client' ? `<button data-a="fileDl" data-u="${e(i.fileUrl)}" data-n="${e(i.fileName || 'invoice')}">${ic('file')}Original file</button>` : ''}<button data-a="invDl" data-id="${e(i.id)}">${ic('down')}Download</button>${fin ? `<button data-a="invMail" data-id="${e(i.id)}">${ic('mail')}Email</button>` : ''}${fin && !i.creditOf && i.status !== 'draft' ? `<button data-a="invCredit" data-id="${e(i.id)}" title="Make a credit note that corrects this invoice">${ic('receipt')}Credit note</button>` : ''}<button data-a="invPrint">${ic('print')}Print or PDF</button><button class="pri" data-a="close">Close</button></div>${miss.length ? `<p class="note noprint" style="margin:10px 2px 0">${miss.length > 1 ? 'Your company code and bank account (IBAN) are' : 'Your ' + miss[0] + ' is'} not on the invoice yet. <button class="link" data-a="coEdit">Add company details</button></p>` : ''}`,
+    `${chk}<div class="ivwrap">${invDoc(i)}</div><div class="ivbar noprint">${pill(invSt(i))}${S.role !== 'client' ? histBox(i.history) : ''}<span class="sp"></span>${fin && i.status === 'draft' ? `<button data-a="invDrop" data-id="${e(i.id)}">${ic('trash')}Delete</button>` : ''}${fin ? `<button data-a="invEdit" data-id="${e(i.id)}">${ic('edit')}Edit</button>` : ''}${fin && i.imported && i.fileUrl && aiSrv() ? `<button data-a="invReread" data-id="${e(i.id)}" title="Take every line, the period and the reference from the file again">${ic('file')}Read the lines again</button>` : ''}${i.fileUrl && S.role !== 'client' ? fileBtn(i.fileUrl, i.fileName || 'invoice', i.fileType, 'Original file') : ''}<button data-a="invDl" data-id="${e(i.id)}">${ic('down')}Download</button>${fin ? `<button data-a="invMail" data-id="${e(i.id)}">${ic('mail')}Email</button>` : ''}${fin && !i.creditOf && i.status !== 'draft' ? `<button data-a="invCredit" data-id="${e(i.id)}" title="Make a credit note that corrects this invoice">${ic('receipt')}Credit note</button>` : ''}<button data-a="invPrint">${ic('print')}Print or PDF</button><button class="pri" data-a="close">Close</button></div>${miss.length ? `<p class="note noprint" style="margin:10px 2px 0">${miss.length > 1 ? 'Your company code and bank account (IBAN) are' : 'Your ' + miss[0] + ' is'} not on the invoice yet. <button class="link" data-a="coEdit">Add company details</button></p>` : ''}`,
     'inv'
   );
 }

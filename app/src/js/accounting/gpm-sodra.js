@@ -126,8 +126,13 @@ function taxCsv(m, k) {
           sick: c.lv ? c.lv.sickPay : 0,
           allow: c.allow || 0,
           gross: c.gross,
-          gpm: c.prof === 'fin' ? r2(c.lines[0][1]) : r2(c.gpm || 0),
-          sod: c.prof === 'fin' ? r2(c.tax - c.lines[0][1]) : r2((c.vsd || 0) + (c.psd || 0)),
+          gpm: c.prof === 'fin' ? r2(c.lines[0][1]) : c.prof === 'std' ? c.itax : r2(c.gpm || 0),
+          sod:
+            c.prof === 'fin'
+              ? r2(c.tax - c.lines[0][1])
+              : c.prof === 'std'
+                ? r2(c.tax - c.itax)
+                : r2((c.vsd || 0) + (c.psd || 0)),
           oth,
           net: c.net,
           er: r2(c.emp || 0)
@@ -139,7 +144,7 @@ function taxCsv(m, k) {
         x => x.sod + x.er
       ),
       gpmLT = sum(
-        P.filter(x => x.c.prof !== 'fin'),
+        P.filter(x => x.c.prof !== 'fin' && x.c.prof !== 'std'),
         x => x.gpm
       );
     return csv([
@@ -165,7 +170,7 @@ function taxCsv(m, k) {
       ...P.map((x, i) => [
         i + 1,
         wn(x.w),
-        txp(x.c.prof).label,
+        profName(x.c.prof, x.c.ctry),
         n2(x.sal),
         n2(x.ot),
         n2(x.hol),

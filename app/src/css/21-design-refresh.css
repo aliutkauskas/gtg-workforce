@@ -206,7 +206,7 @@ td button.sm.pri {
 }
 kbd {
   font:
-    600 11px Inter,
+    600 11px var(--fb),
     system-ui,
     sans-serif;
   color: var(--mute);
@@ -231,7 +231,7 @@ kbd {
   height: 18px;
   padding: 0 5px;
   border-radius: 9px;
-  background: #ef4444;
+  background: #d42a20;
   color: #fff;
   font-size: 10.5px;
   font-weight: 700;
@@ -283,7 +283,7 @@ kbd {
   gap: 12px;
   padding: 6px 16px;
   border-bottom: 1px solid var(--line);
-  color: var(--acc);
+  color: var(--accT);
 }
 .qsin input,
 .qsin input:focus {
@@ -336,7 +336,7 @@ kbd {
   place-items: center;
   flex: none;
   background: var(--acc2);
-  color: var(--acc);
+  color: var(--accT);
 }
 .qst {
   flex: 1;
