@@ -123,7 +123,7 @@ const isForeign = w => {
   return !!n && !/^(lt|ltu|lithuania|lithuanian|lietuva|lietuvos)$/i.test(n);
 };
 function sdSheet(x) {
-  const co = COMP();
+  const co = COMP(coOf(x.w));
   const w = x.w;
   const row = (k, v) => `<tr><td>${k}</td><td><b>${v || '<span class="note">missing</span>'}</b></td></tr>`;
   const t = x.t,

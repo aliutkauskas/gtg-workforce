@@ -234,11 +234,11 @@ const STAFF = ["superadmin", "admin", "manager"];
 const STEPS = [30, 14, 7, 1, 0];
 function dLeft(today, d) { return Math.round((Date.parse(d + "T00:00:00Z") - Date.parse(today + "T00:00:00Z")) / 864e5) }
 function expiryItems(today, all) {
-  const out = [], add = (date, what, who, workerId) => { if (!date || !/^\d{4}-\d\d-\d\d/.test(date)) return; const d = dLeft(today, date.slice(0, 10)); if (d > 30 || (!all && STEPS.indexOf(d) < 0 && d >= 0) || (!all && d < 0)) return; out.push({ date: date.slice(0, 10), d: d, what: what, who: who, workerId: workerId || "" }) };
+  const out = [], add = (date, what, who, workerId, co) => { if (!date || !/^\d{4}-\d\d-\d\d/.test(date)) return; const d = dLeft(today, date.slice(0, 10)); if (d > 30 || (!all && STEPS.indexOf(d) < 0 && d >= 0) || (!all && d < 0)) return; out.push({ date: date.slice(0, 10), d: d, what: what, who: who, workerId: workerId || "", co: co || "main" }) };
   const W = {}; L.listCol("workers").forEach(w => { W[w.id] = w; if (w.status === "inactive" || w.status === "left") return; const nm = ((w.first || "") + " " + (w.last || "")).trim();
-    [["passportExpiry", "Passport"], ["permitExpiry", "Residence permit / visa"], ["valttiExpiry", "Valtti card"], ["a1Expiry", "A1 certificate"]].forEach(x => add(w[x[0]], x[1], nm, w.id)) });
-  L.listCol("docs").forEach(x => { if (!x.expires || x.status === "rejected") return; const w = W[x.workerId]; if (w && (w.status === "inactive" || w.status === "left")) return; add(x.expires, x.title || x.type || "Document", w ? ((w.first || "") + " " + (w.last || "")).trim() : "", x.workerId) });
-  L.listCol("cars").forEach(c => { [["insurance", "Car insurance"], ["inspection", "Technical inspection"]].forEach(x => add(c[x[0]], x[1], (c.plate || "") + (c.model ? " · " + c.model : ""))) });
+    [["passportExpiry", "Passport"], ["permitExpiry", "Residence permit / visa"], ["valttiExpiry", "Valtti card"], ["a1Expiry", "A1 certificate"]].forEach(x => add(w[x[0]], x[1], nm, w.id, w.co)) });
+  L.listCol("docs").forEach(x => { if (!x.expires || x.status === "rejected") return; const w = W[x.workerId]; if (w && (w.status === "inactive" || w.status === "left")) return; add(x.expires, x.title || x.type || "Document", w ? ((w.first || "") + " " + (w.last || "")).trim() : "", x.workerId, w && w.co) });
+  L.listCol("cars").forEach(c => { [["insurance", "Car insurance"], ["inspection", "Technical inspection"]].forEach(x => add(c[x[0]], x[1], (c.plate || "") + (c.model ? " · " + c.model : ""), "", c.co)) });
   return out.sort((a, b) => a.d - b.d);
 }
 const when = i => i.d < 0 ? "expired " + (-i.d) + " day" + (i.d === -1 ? "" : "s") + " ago" : i.d === 0 ? "expires today" : "expires in " + i.d + " day" + (i.d === 1 ? "" : "s") + " (" + i.date + ")";
@@ -246,10 +246,12 @@ function runExpiry(trigger) {
   const local = vilnius(new Date()), today = ymd(local), items = expiryItems(today, trigger === "manual");
   const out = { at: new Date().toISOString(), date: today, trigger: trigger, items: items.length, sent: [], failed: [] };
   if (items.length) {
-    const rows = items.map(i => "<b>" + esc(i.what) + "</b> · " + esc(i.who) + " — " + esc(when(i))).join("<br>");
+    const list = L2 => L2.map(i => "<b>" + esc(i.what) + "</b> · " + esc(i.who) + " — " + esc(when(i))).join("<br>");
     $app.findAllRecords("users").forEach(u => {
       if (STAFF.indexOf(u.getString("role")) < 0 || u.getBool("disabled")) return;
-      try { send(u.email(), items.length + " document" + (items.length > 1 ? "s" : "") + " expiring soon", shell("Expiring in the next 30 days", ["These need renewing:", rows], "Open GTG Workforce", appUrl() + "/#dash")); out.sent.push(u.getString("name") || u.email()) }
+      const lim = L.coLimit(u.id), mine = lim.length ? items.filter(i => lim.indexOf(i.co) >= 0) : items; // only their companies
+      if (!mine.length) return;
+      try { send(u.email(), mine.length + " document" + (mine.length > 1 ? "s" : "") + " expiring soon", shell("Expiring in the next 30 days", ["These need renewing:", list(mine)], "Open GTG Workforce", appUrl() + "/#dash")); out.sent.push(u.getString("name") || u.email()) }
       catch (e) { out.failed.push((u.getString("name") || u.email()) + ": " + (e && e.message || e)) }
     });
     // Workers hear about their own passport, permit, Valtti, A1 and documents 30 and 7 days ahead.
@@ -287,6 +289,7 @@ function runTax(trigger) {
   if (items.length) {
     $app.findAllRecords("users").forEach(u => {
       if (["superadmin", "accountant"].indexOf(u.getString("role")) < 0 || u.getBool("disabled")) return;
+      const lim = L.coLimit(u.id); if (lim.length && lim.indexOf("main") < 0) return; // the main company's taxes
       try { send(u.email(), "Payroll taxes due on the 15th: " + items.length + " step" + (items.length > 1 ? "s" : "") + " open", shell("GPM and Sodra this month", ["These are not marked done on the Month-end page yet:", items.map(i => "• " + esc(i)).join("<br>"), "The Month-end page has the amounts and the files to upload. Filing itself needs your own VMI and Sodra login."], "Open Month-end", appUrl() + "/#close")); out.sent.push(u.getString("name") || u.email()) }
       catch (e) { out.failed.push((u.getString("name") || u.email()) + ": " + (e && e.message || e)) }
     });

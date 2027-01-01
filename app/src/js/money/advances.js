@@ -66,7 +66,7 @@ const advSlip = a =>
         p.status !== 'paid' &&
         p.period >= String(a.paidOn || '').slice(0, 7) &&
         !(p.deds || []).some(l => l.advId === a.id) &&
-        !closeDoc(p.period).closedAt &&
+        !closeDoc(p.period, coOf(p)).closedAt &&
         pay(p).net > 0
     )
     .sort((x, y) => (x.period < y.period ? -1 : 1))[0];
@@ -160,7 +160,7 @@ function advMine() {
 
 function advDoc(a) {
   const w = by('workers', a.workerId) || {},
-    co = COMP();
+    co = COMP(coOf(w));
   const row = (l, v, cl = '') => `<tr class="${cl}"><td>${l}</td><td class="am">${v}</td></tr>`;
   return `<article class="ivd"><header class="ih"><div class="ifrom"><img class="ilogo" src="${logoSrc()}" alt=""><div><b>${e(co.name || 'GTGlobal Engineering')}</b><span>Advance receipt</span>${co.code || co.address ? `<small class="ico">${[co.code && 'Company code ' + e(co.code), co.address && e(co.address)].filter(Boolean).join(' · ')}</small>` : ''}</div></div><div class="it"><h1>Advance</h1><div class="no">${e(a.no || '')}</div><div class="sub">${fd(a.paidOn)}</div></div></header><div class="rule"></div>
  <section class="parties"><div><h4>Paid to</h4><b>${e(wn(w))}</b><p>${e(w.position || '')}</p></div><div><dl class="meta"><dt>Paid</dt><dd>${fd(a.paidOn)} ${advHow(a)}</dd>${a.how !== 'cash' && w.iban ? `<dt>To account</dt><dd>${e(w.iban)}</dd>` : ''}${a.decidedBy ? `<dt>Approved by</dt><dd>${e(a.decidedBy)}</dd>` : ''}</dl></div></section>
@@ -327,7 +327,7 @@ Object.assign(A, {
           toast('The date can’t be in the future');
           return false;
         }
-        if (closeDoc(o.paidOn.slice(0, 7)).closedAt) {
+        if (closeDoc(o.paidOn.slice(0, 7), coOfW(a.workerId)).closedAt) {
           toast(fm(o.paidOn.slice(0, 7)) + ' is closed');
           return false;
         }
@@ -373,7 +373,7 @@ Object.assign(A, {
       toast(`This one is matched to the bank payment of ${fd(bk.date)}. Undo that on the Bank page first.`);
       return;
     }
-    if (closeDoc(String(a.paidOn || '').slice(0, 7)).closedAt) {
+    if (closeDoc(String(a.paidOn || '').slice(0, 7), coOfW(a.workerId)).closedAt) {
       toast(fm(a.paidOn.slice(0, 7)) + ' is closed');
       return;
     }

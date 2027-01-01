@@ -182,7 +182,7 @@ function toUsers(uids, msg) {
 }
 function usersWhere(test) { return $app.findAllRecords("users").filter(u => !u.getBool("disabled") && test(u)).map(u => u.id) }
 const workerUsers = wid => usersWhere(u => u.getString("role") === "worker" && u.getString("workerId") === wid);
-const staffUsers = () => usersWhere(u => ["superadmin", "admin", "manager"].indexOf(u.getString("role")) >= 0);
+const staffUsers = pid => usersWhere(u => ["superadmin", "admin", "manager"].indexOf(u.getString("role")) >= 0 && L.coHears(u.id, pid));
 const anyDevices = () => $app.countRecords("docs", $dbx.hashExp({ col: "_push" })) > 0;
 
 // ---------- reminders when something happens (called after a save; never blocks it) ----------
@@ -198,7 +198,7 @@ function afterSave(u, col, old, nw) {
     if (col === "snags" && nw && nw.assignee && (!old || old.assignee !== nw.assignee) && nw.status !== "closed")
       toUsers(workerUsers(nw.assignee), { title: "Snag to fix", body: String(nw.title || "A snag was given to you"), url: "#mywork", tag: "snag-" + nw.id, lt: { title: "Defektas pataisyti", body: String(nw.title || "Jums priskirtas defektas") } });
     if (col === "issues" && nw && !old && u.role === "worker")
-      toUsers(staffUsers(), { title: "Problem on site", body: (nw.raisedBy || u.name || "A worker") + ": " + String(nw.title || ""), url: "#progress", tag: "issue-" + nw.id, lt: { title: "Problema objekte" } });
+      toUsers(staffUsers(nw.projectId), { title: "Problem on site", body: (nw.raisedBy || u.name || "A worker") + ": " + String(nw.title || ""), url: "#progress", tag: "issue-" + nw.id, lt: { title: "Problema objekte" } });
     if (col === "hours" && nw && old && nw.status === "rejected" && old.status !== "rejected" && u.role !== "worker")
       toUsers(workerUsers(nw.workerId), { title: "Hours sent back", body: "Your hours for " + fd(nw.date) + " need a change" + (nw.note ? ": " + String(nw.note).slice(0, 120) : "."), url: "#hours", tag: "hrs-" + nw.date, lt: { title: "Valandos grąžintos", body: fdl(nw.date) + " valandas reikia pataisyti" + (nw.note ? ": " + String(nw.note).slice(0, 120) : ".") } });
     if (col === "flights" && nw && nw.workerId && (!old || old.date !== nw.date || old.to !== nw.to))

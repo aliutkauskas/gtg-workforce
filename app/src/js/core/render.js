@@ -8,6 +8,7 @@ let lastPg = '';
 const schedule = () => {
   WSH = null;
   RM = {};
+  SCV = {};
   if (!raf)
     raf = requestAnimationFrame(() => {
       raf = 0;
@@ -17,6 +18,7 @@ const schedule = () => {
 function render() {
   WSH = null;
   RM = {};
+  SCV = {};
   const app = $('#app');
   const ae = document.activeElement;
   const fid = ae && ae.id,
@@ -73,7 +75,7 @@ function render() {
       : mode === 'slow'
         ? `<div class="banner">Still connecting to the saved data…</div>`
         : '';
-  app.innerHTML = `<div class="shell"><nav class="side">${brandHTML()}${(() => {
+  app.innerHTML = `<div class="shell"><nav class="side">${brandHTML()}${coSwitch('side')}${(() => {
     let g = '';
     return nav
       .map(([k, l]) => {
@@ -98,7 +100,7 @@ function render() {
       .map(x => x[0])
       .join('')
       .slice(0, 2)
-  )}</button></header><main class="${pg !== lastPg ? 'enter' : ''}"><div class="top"><span class="crumb">${fd(today)} · ${e(navFor().find(x => x[0] === pg)?.[1] || '')}<span class="rc" title="${ROLE[S.role]}"><span class="dot"></span>${mode === 'live' ? 'Saved' : 'Sample data'}</span></span><span class="tools">${topTools()}</span></div>${banner}${mode === 'loading' ? '<p class="note">Loading data…</p>' : P[pg] ? P[pg]() : head('No pages', 'This role has no pages switched on. Ask the super admin to change the permissions.')}</main>${mTabs(nav, pg, cnt)}</div>`;
+  )}</button></header><main class="${pg !== lastPg ? 'enter' : ''}"><div class="top"><span class="crumb">${fd(today)} · ${e(navFor().find(x => x[0] === pg)?.[1] || '')}<span class="rc" title="${ROLE[S.role]}"><span class="dot"></span>${mode === 'live' ? 'Saved' : 'Sample data'}</span></span><span class="tools">${topTools()}</span></div>${coSwitch('top')}${banner}${mode === 'loading' ? '<p class="note">Loading data…</p>' : P[pg] ? (coNeed(pg) ? coAsk(navFor().find(x => x[0] === pg)[1]) : coNote(pg) + P[pg]()) : head('No pages', 'This role has no pages switched on. Ask the super admin to change the permissions.')}</main>${mTabs(nav, pg, cnt)}</div>`;
   if (fid) {
     const el = document.getElementById(fid);
     if (el) {

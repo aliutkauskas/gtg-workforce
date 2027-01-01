@@ -241,6 +241,9 @@ function subTax(w, pr) {
   const r = (w && w.selfReg) || '',
     res = resOf(w),
     wc = (pr && pr.country) || '';
+  // Paid by our company in another country: Lithuanian withholding and codes don't apply.
+  if (w && !coIsLT(coOf(w)))
+    return { code: '', cls: '', wh: 0, txt: 'Paid by ' + coName(coOf(w)) + ': no tax withheld here, check the local rules' };
   if (r === 'co') return { code: '', cls: '', wh: 0, txt: 'Company invoice: not personal income, no income tax from GTG' };
   if (res && res !== 'LT') {
     if (wc === 'LT')
@@ -367,11 +370,11 @@ const workHrs = per => {
   return d * 8;
 };
 const a1Min = per => Math.ceil(1.65 * mmaFor(per) * 100) / 100;
-const a1Base = (w, per) => Math.max(+(w && w.a1Gross) || +COMP().a1Gross || 1930, a1Min(per));
+const a1Base = (w, per) => Math.max(+(w && w.a1Gross) || +COMP(coOf(w)).a1Gross || 1930, a1Min(per));
 const sdEmp = w =>
   w && w.contractType === 'Fixed-term contract'
-    ? (+COMP().sodraEmpFixed || 2.49) / 100
-    : (+COMP().sodraEmp || TAX.emp * 100) / 100;
+    ? (+COMP(coOf(w)).sodraEmpFixed || 2.49) / 100
+    : (+COMP(coOf(w)).sodraEmp || TAX.emp * 100) / 100;
 function ltTax(t, per) {
   const mma = mmaFor(per);
   const npd = t <= mma ? TAX.npd : Math.max(0, TAX.npd - TAX.coef * (t - mma));
@@ -381,7 +384,7 @@ function ltTax(t, per) {
   return { mma, npd, gpm, vsd, psd, tax: gpm + vsd + psd, net: t - gpm - vsd - psd };
 }
 // A1: the agreed pay is take-home. Salary taxed in LT is the full-month gross (about €1,930) × the share of the month worked; the tax-free allowance tops it up to the agreed amount.
-const dnRateOf = w => +(w && w.dnRate) || +COMP().dnRate || 69;
+const dnRateOf = w => +(w && w.dnRate) || +COMP(coOf(w)).dnRate || 69;
 // days on posting in a month: calendar days between start and last day, minus approved time off
 function postDays(w, per) {
   if (!w) return 0;

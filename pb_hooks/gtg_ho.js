@@ -65,7 +65,7 @@ function sign(u, pid, b, ip) {
   if (!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(sig) || sig.length > 300000) throw new BadRequestError("Please draw your signature.");
   apply(p, stage, { name: name, at: new Date().toISOString(), sig: sig, cuserId: u.cuserId, login: u.name || "", ip: String(ip || "").slice(0, 60) });
   try {
-    const co = L.getDoc("settings", "company"); const to = co && co.data.email;
+    const k = L.coOf(p), co = L.getDoc("settings", k === "main" ? "company" : "co-" + k); const to = co && co.data.email;
     if (to && /@/.test(to)) { const M = require(`${__hooks}/gtg_mail.js`); M.send(to, (stage === "handover" ? "Handover accepted: " : "Defects period signed off: ") + p.name, M.shell(stage === "handover" ? "Handover accepted" : "Defects period signed off", [esc(name) + " signed for <b>" + esc(p.name) + "</b>. The retention release dates on the project have been updated."], "Open the project", M.appUrl() + "/#progress")) }
   } catch (_) { }
   return { ok: true };

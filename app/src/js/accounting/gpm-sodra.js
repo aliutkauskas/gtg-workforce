@@ -66,8 +66,8 @@ function taxPack(m) {
   // 1-SD / 2-SD: A1 workers starting or leaving around this month
   const lo = m + '-01',
     hi = mEnd(n1);
-  const sd1 = D.workers.filter(w => LTP.includes(profOf(w)) && w.start && w.start >= lo && w.start <= hi);
-  const sd2 = D.workers.filter(w => LTP.includes(profOf(w)) && w.end && w.end >= lo && w.end <= hi);
+  const sd1 = ownWs().filter(w => LTP.includes(profOf(w)) && w.start && w.start >= lo && w.start <= hi);
+  const sd2 = ownWs().filter(w => LTP.includes(profOf(w)) && w.end && w.end >= lo && w.end <= hi);
   return { m, L, SV, SB, chk, T, payOn, gpmDue, samDue: wkday(n1 + '-15'), g313Due: wkday(n2_ + '-15'), g313M: n1, sd1, sd2 };
 }
 const TAXK = [
@@ -347,7 +347,7 @@ Object.assign(A, {
     const c = closeDoc(d.m);
     const dn = { ...(c.done || {}) };
     delete dn[d.k];
-    put('settings', { ...c, id: 'close-' + d.m, done: dn });
+    put('settings', { ...c, id: setKey('close-' + d.m), done: dn });
   },
   taxDl: d =>
     saveText(

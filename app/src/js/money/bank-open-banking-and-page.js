@@ -6,7 +6,7 @@
 let OBS = null,
   OBT = 0,
   OBAUTO = false;
-const obSrv = () => !!(window.GTG_SERVER && mode !== 'preview');
+const obSrv = () => !!(window.GTG_SERVER && mode !== 'preview' && !(S && S.cos));
 async function obLoad(force) {
   if (!obSrv()) return;
   if (!force && OBS && Date.now() - OBT < 60000) return;
@@ -120,7 +120,7 @@ P.bank = () => {
   const ed = perm('payslips.manage') || S.role === 'superadmin' || S.role === 'accountant';
   const sh = L.filter(x => (f === 'all' ? true : f === 'review' ? x.status === 'review' : x.status !== 'review'));
   const rev = L.filter(x => x.status === 'review').length;
-  const bal = Object.values((by('settings', 'bankBal') || {}).bal || {});
+  const bal = Object.values((by('settings', setKey('bankBal')) || {}).bal || {});
   const m0 = thisMonth;
   const mi = L.filter(x => x.date.startsWith(m0));
 
@@ -294,7 +294,7 @@ Object.assign(A, {
         }
         put('bank', { ...x, cat: o.cat, note: o.note, status: 'done', auto: 0, rule: 0, ...st });
         if (o.remember && (x.iban || x.name)) {
-          const s0 = by('settings', 'bankRules') || { id: 'bankRules', rules: [] };
+          const s0 = by('settings', setKey('bankRules')) || { id: setKey('bankRules'), rules: [] };
           const k = { iban: String(x.iban || '').replace(/\s/g, ''), name: x.iban ? '' : nrm(x.name) };
           const rules = (s0.rules || []).filter(r => !(r.iban && r.iban === k.iban) && !(r.name && r.name === k.name));
           rules.push({ ...k, cat: o.cat, label: x.name || '' });

@@ -289,16 +289,10 @@ Object.assign(A, {
           k: 'vatRate',
           t: 'select',
           l: 'VAT',
-          o: [
-            ['21', '21%'],
-            ['9', '9%'],
-            ['5', '5%'],
-            ['0', '0%'],
-            ['rc', 'Reverse charge']
-          ]
+          o: vatList(coOfP(o.projectId), '0%', 'Reverse charge')
         }
       ],
-      { amount: +o.value || 0, vatRate: '21' },
+      { amount: +o.value || 0, vatRate: String(vatStd(coOfP(o.projectId))) },
       async f => {
         const id = uid('c');
         await put('costs', {

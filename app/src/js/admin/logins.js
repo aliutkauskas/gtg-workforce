@@ -35,7 +35,11 @@ const lgLink = u =>
       : '—'
     : u.role === 'client'
       ? (by('cusers', u.cuserId)?.name || '—') + ' · ' + cname(u.clientId)
-      : 'Company';
+      : (u.cos || []).length
+        ? u.cos.map(coName).join(', ')
+        : coMany()
+          ? 'All companies'
+          : 'Company';
 P.logins = () => {
   if (!window.GTG_SERVER)
     return (
@@ -107,6 +111,17 @@ function lgForm(u) {
           ['1', 'Read only: can look and download, changes nothing']
         ]
       },
+      ...(coMany()
+        ? [
+            {
+              k: 'cos',
+              t: 'checks',
+              l: 'Companies (HR manager and accountant logins only)',
+              o: coOpts(),
+              hint: 'None ticked: all companies. Ticked: this person sees and changes only these.'
+            }
+          ]
+        : []),
       {
         k: 'disabled',
         t: 'select',
@@ -128,6 +143,7 @@ function lgForm(u) {
             welcome: !!o.welcome,
             id: u ? u.id : '',
             disabled: !!o.disabled,
+            ...(o.cos ? { cos: ['manager', 'accountant'].includes(o.role) ? o.cos : [] } : {}),
             readOnly: o.role === 'accountant' && !!o.readOnly
           }
         });

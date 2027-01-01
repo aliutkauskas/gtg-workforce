@@ -6,13 +6,21 @@
 let IE = null;
 let IEC = { cur: '', rate: 0 }; // the currency and rate the prices on the screen are in
 let NC = {}; // a new client typed in the invoice editor, saved to the client list with the invoice
-const VATO = [
-  ['21', '21%'],
-  ['9', '9%'],
-  ['5', '5%'],
-  ['0', '0%'],
-  ['rc', '0%, reverse charge']
-];
+// The VAT choices of the company that sends the invoice; a rate already on the invoice stays in the list.
+const VATO = (co, v) => {
+  const L = vatList(co, '0%', '0%, reverse charge');
+  return !v || L.some(x => x[0] === v) ? L : [[v, v + '%'], ...L];
+};
+// Another company sends it: its own next number and its own VAT.
+function ieCo(co) {
+  const was = coOf(IE);
+  if (co === was) return;
+  const c = IE.clientId === '__new' ? { vat: NC.vat } : by('clients', IE.clientId);
+  if (!RAW.invoices.some(x => x.id === IE.id) && !IE.creditOf && IE.number === nextInvNo(was)) IE.number = nextInvNo(co);
+  IE.co = co;
+  IE.rc = rcDef(c, co);
+  IE.vatRate = IE.rc ? 0 : vatStd(co);
+}
 function ieRows() {
   const k = invKind(IE);
   const x = invCalcN(IE);
@@ -44,6 +52,7 @@ function ieRender() {
   modal(
     `<div class="ie-top"><div><h2>${i.creditOf ? (isNew ? 'New credit note for invoice ' + e((crOf(i) || {}).number) : 'Edit credit note ' + e(i.number)) : isNew ? 'New invoice' : 'Edit invoice ' + e(i.number)}</h2><p class="note">${e(INVK[k][0])} · ${e(INVK[k][1])}</p></div>${!isNew && i.status !== 'draft' ? `<span class="pill a">Already ${e(invSt(i))}: changes are kept in the history</span>` : ''}</div>
  <form id="ief" autocomplete="off"><div class="ie-h">
+ ${coMany() ? lab('Invoice from', `<select name="co"${i.creditOf || (!isNew && i.status !== 'draft') ? ' disabled' : ''}>${opt(coOpts(), coOf(i))}</select>`) : ''}
  ${lab(
    'Client',
    `<select name="clientId" required>${opt(
@@ -70,7 +79,7 @@ function ieRender() {
  ${lab('Reporting to', `<input name="attn" value="${e(i.attn || '')}" placeholder="Person who checks it">`)}
  ${lab('Currency', `<select name="cur">${opt(CURO, i.cur || 'EUR')}</select>`)}
  ${isFx(i.cur) ? lab(`Exchange rate: ${e(i.cur)} for 1 euro`, `<input name="rate" type="number" step="any" min="0" inputmode="decimal" value="${e(+i.rate || '')}" required><small id="ie-rn">${ieRateNote()}</small>`) : ''}
- ${lab('VAT', `<select name="vat">${opt(VATO, vsel)}</select>`)}
+ ${lab('VAT', `<select name="vat">${opt(VATO(coOf(i), vsel), vsel)}</select>`)}
  ${k === 'claim' ? lab('Claim no.', `<input name="claimNo" type="number" min="1" value="${e(i.claimNo || 1)}">`) + lab('Retention %', `<input name="retention" type="number" step="any" value="${e(i.retention ?? 5)}">`) + lab(`Less previous claims ${isFx(i.cur) ? e(i.cur) : '€'}`, `<input name="prev" type="number" step="any" value="${e(i.prev ?? 0)}">${pa != null && Math.abs(pa - (+i.prev || 0)) > 0.005 ? `<button type="button" class="link sm2" data-a="iePrev">Use ${cMoney(pa, i.cur)} from earlier claims</button>` : ''}`) : ''}
  </div>
  <div class="ie-l">${ieRows()}</div>
@@ -161,7 +170,7 @@ function ieSync() {
       IE.vatRate = v === 'rc' ? 0 : +v;
       return;
     }
-    if (n === 'why') return;
+    if (n === 'why' || n === 'co') return;
     IE[n] = ['retention', 'prev', 'claimNo', 'rate'].includes(n) ? (v === '' ? 0 : +v) : v;
   });
 }
@@ -189,10 +198,10 @@ document.addEventListener('change', ev => {
   if (n === 'nc.vat' && IE.clientId === '__new') {
     // set the VAT choice in place (no redraw, so the cursor stays where it is)
     ieSync();
-    IE.rc = rcDef({ vat: NC.vat });
-    IE.vatRate = IE.rc ? 0 : 21;
+    IE.rc = rcDef({ vat: NC.vat }, coOf(IE));
+    IE.vatRate = IE.rc ? 0 : vatStd(coOf(IE));
     const v = $('#ief [name=vat]');
-    if (v) v.value = IE.rc ? 'rc' : '21';
+    if (v) v.value = IE.rc ? 'rc' : String(IE.vatRate);
     const su = $('#ie-sum');
     if (su) su.innerHTML = ieSum();
     return;
@@ -218,8 +227,17 @@ document.addEventListener('change', ev => {
     ieRate();
     return;
   }
+  if (n === 'co') {
+    ieSync();
+    ieCo(ev.target.value);
+    const p = by('projects', IE.projectId);
+    if (p && coOf(p) !== coOf(IE)) IE.projectId = '';
+    ieRender();
+    return;
+  }
   if (n === 'clientId' || n === 'projectId' || n === 'vat') {
     ieSync();
+    if (n !== 'vat' && IE.status === 'draft' && !IE.creditOf && by('projects', IE.projectId)) ieCo(coOfP(IE.projectId));
     if (n === 'clientId') {
       const p = by('projects', IE.projectId);
       if (p && p.clientId !== IE.clientId)
@@ -228,8 +246,8 @@ document.addEventListener('change', ev => {
           '';
       const c = IE.clientId === '__new' ? { vat: NC.vat } : by('clients', IE.clientId);
       if (c) {
-        IE.rc = rcDef(c);
-        IE.vatRate = IE.rc ? 0 : 21;
+        IE.rc = rcDef(c, coOf(IE));
+        IE.vatRate = IE.rc ? 0 : vatStd(coOf(IE));
       }
     }
     ieRender();
@@ -363,11 +381,13 @@ function invNewDraft(o) {
   const c = by('clients', o.clientId);
   const k = o.kind;
   const p = o.projectId && by('projects', o.projectId);
-  const rc = rcDef(c);
+  const co = p ? coOf(p) : coDef();
+  const rc = rcDef(c, co);
   const i = {
     id: uid('inv'),
+    co,
     kind: k,
-    number: nextInvNo(),
+    number: nextInvNo(co),
     clientId: o.clientId,
     projectId: o.projectId || '',
     period: o.period,
@@ -375,14 +395,14 @@ function invNewDraft(o) {
     due: addDays(today, +c?.terms || 30),
     periodTxt: '',
     status: 'draft',
-    vatRate: rc ? 0 : 21,
+    vatRate: rc ? 0 : vatStd(co),
     rc,
     lines: [],
     attn: c?.contact || ''
   };
   if (k === 'claim') {
     i.claimNo = claimsOf(o.projectId).length + 1;
-    i.retention = +(p && p.retention) || +COMP().retention || 5;
+    i.retention = +(p && p.retention) || +COMP(co).retention || 5;
     const last = claimsOf(o.projectId).pop();
     const pg = claimFromProgress(o.projectId);
     if (last && invFx(last)) i.cur = last.cur;
@@ -400,7 +420,7 @@ function invNewDraft(o) {
       i.rc = !!last.rc;
       i.vatRate = last.vatRate;
     }
-  } else if (k === 'hours') i.lines = hoursLines(o.clientId, o.period, o.projectId);
+  } else if (k === 'hours') i.lines = hoursLines(o.clientId, o.period, o.projectId, co);
   if (!i.lines.length) i.lines = [k === 'claim' ? { desc: '', value: '', pct: '' } : { desc: '', qty: 1, unit: '', price: '' }];
   return i;
 }
@@ -414,7 +434,7 @@ Object.assign(A, {
     const c = invCalcN(o);
     const base = String(o.number || '') + '-K';
     let no = base;
-    for (let n = 2; D.invoices.some(x => x.number === no); n++) no = base + n;
+    for (let n = 2; RAW.invoices.some(x => x.number === no); n++) no = base + n;
     const lines =
       invKind(o) === 'claim'
         ? [{ desc: 'Credit for invoice ' + o.number, qty: -1, unit: '', price: c.net }]
@@ -426,6 +446,7 @@ Object.assign(A, {
           }));
     IE = {
       id: uid('inv'),
+      co: coOf(o),
       kind: 'items',
       creditOf: o.id,
       number: no,
@@ -483,7 +504,7 @@ Object.assign(A, {
   },
   ieHours: () => {
     ieSync();
-    const L = ieOwn(hoursLines(IE.clientId, IE.period || thisMonth, IE.projectId));
+    const L = ieOwn(hoursLines(IE.clientId, IE.period || thisMonth, IE.projectId, coOf(IE)));
     if (!L.length) {
       toast('No approved hours for ' + fm(IE.period || thisMonth));
       return;

@@ -258,7 +258,7 @@ document.addEventListener('submit', async ev => {
 });
 function hoDoc(p, forFile) {
   const c = by('clients', p.clientId) || {};
-  const co = COMP();
+  const co = COMP(coOf(p));
   const nm = co.name || (BR().name && BR().name + ' Engineering') || 'GTGlobal Engineering';
   const H = hoCheck(p);
   const g = progOf(p.id);
@@ -323,7 +323,7 @@ function hoDoc(p, forFile) {
 }
 function retDoc(p) {
   const c = by('clients', p.clientId) || {};
-  const co = COMP();
+  const co = COMP(coOf(p));
   const nm = co.name || 'GTGlobal Engineering';
   const cx = claimPay(p);
   const due = cx.rels.filter(x => !x.ok && x.d && x.d <= today);

@@ -284,7 +284,7 @@ function d183Sites() {
 }
 function d183Sites0() {
   return D.projects
-    .filter(p => pCtry(p) && pCtry(p) !== HOME_C)
+    .filter(p => pCtry(p) && pCtry(p) !== coCtry(coOf(p))) // a company in that country needs no site clock there
     .map(p => {
       const c = pCtry(p),
         r = d183Rule(c);
