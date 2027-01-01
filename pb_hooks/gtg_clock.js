@@ -70,11 +70,58 @@ function note(key, loc, t, why) {
     try {
       const P = require(`${__hooks}/gtg_push.js`), w = L.getDoc("workers", c.workerId), nm = w ? ((w.data.first || "") + " " + (w.data.last || "")).trim() : "A worker", pn = p ? p.data.name || "" : "";
       const d = x.m >= 1000 ? (Math.round(x.m / 100) / 10) + " km" : x.m + " m";
+      if (A.length === 1) mailOffice("Left site while clocked in: " + nm + (pn ? " · " + pn : ""), "Left site while clocked in", [esc(nm) + " is " + d + " from " + esc(pn) + (why === "out" ? " and tried to clock out there" : "") + ". Still clocked in since " + esc(String(c.in || "").slice(11, 16)) + ".", "Close the shift on Clock in / out if they have gone home."]);
       P.toUsers(P.staffUsers(), { title: "Left site while clocked in", body: nm + " is " + d + " from " + pn + (why === "out" ? " and tried to clock out there." : ".") + " Still clocked in since " + String(c.in || "").slice(11, 16) + ".", url: "#clock", tag: "away-" + key, lt: { title: "Išėjo iš objekto nepažymėjęs išvykimo", body: nm + ": " + d + " nuo objekto " + pn + ". Atvykimas pažymėtas " + String(c.in || "").slice(11, 16) + "." } });
     } catch (e) { console.log("away alert failed", e) }
   }
   return { st: x.st, m: x.m, left };
 }
+const esc = x => String(x == null ? "" : x).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+// Email the office (owner, admins, HR). Never throws; email is off on the test copy.
+function mailOffice(subject, title, paras) {
+  try {
+    const M = require(`${__hooks}/gtg_mail.js`);
+    if (M.isTest()) return 0;
+    const url = String($app.settings().meta.appURL || "").replace(/\/+$/, "") + "/#clock";
+    const to = $app.findRecordsByFilter("users", "(role = 'superadmin' || role = 'admin' || role = 'manager') && disabled = false", "", 30, 0).map(r => r.email()).filter(x => /@/.test(x));
+    let n = 0;
+    to.forEach(a => { try { M.send(a, subject, M.shell(title, paras, "Open Clock in / out", url)); n++ } catch (_) { } });
+    return n;
+  } catch (e) { console.log("clock email failed", e); return 0 }
+}
+// Every 15 minutes: open shifts on a pinned site. A phone only reports where it is while the app is open, so a worker
+// whose phone has not checked in for 90 minutes is asked to open the app (phone reminder, when they turned reminders on).
+// After 3 hours without a check the office is told by phone and email, once per 3 hours. Runs whether or not anyone
+// turned phone reminders on (the office email does not need it).
+function checks(now) {
+  const P = require(`${__hooks}/gtg_push.js`), M = require(`${__hooks}/gtg_mail.js`);
+  const nowMs = (now || new Date()).getTime(), local = M.vilnius(now || new Date());
+  const sOff = Date.parse(local.toISOString().slice(0, 16) + ":00Z") - nowMs; // phone local time (about Vilnius) minus UTC
+  const PJ = {}; L.listCol("projects").forEach(p => { PJ[p.id] = p });
+  const W = {}; L.listCol("workers").forEach(w => { W[w.id] = w });
+  const sd = L.getDoc("_sys", "clockchk"), sent = Object.assign({}, (sd && sd.data.s) || {}), out = { asked: 0, office: 0 };
+  const once = (k, f) => { if (sent[k]) return; sent[k] = new Date(nowMs).toISOString().slice(0, 10); f() };
+  L.listCol("clocks").forEach(c => {
+    if (c.out || !c.in || !CLK_T.test(String(c.in).slice(0, 16))) return;
+    const p = PJ[c.projectId]; if (!p || p.lat === undefined || p.lat === "") return;
+    const inMs = Date.parse(c.in.slice(0, 16) + ":00Z") - sOff, age = (nowMs - inMs) / 6e4;
+    if (age < 60 || age > 14 * 60) return;
+    const last = c.seen && c.seen.at ? Date.parse(c.seen.at) : inMs, quiet = (nowMs - last) / 6e4;
+    const w = W[c.workerId], nm = w ? ((w.first || "") + " " + (w.last || "")).trim() : "A worker", pn = p.name || "";
+    if (quiet >= 90) once("cc:" + c.id + ":" + Math.floor(age / 90), () => { out.asked += P.toUsers(P.workerUsers(c.workerId), { title: "Still on site?", body: "Open the app so it can check you are at " + (pn || "the site") + ". Clock out on site when you leave.", url: "#wdash", tag: "clkchk", lt: { title: "Vis dar objekte?", body: "Atidarykite programėlę, kad ji patikrintų, ar esate objekte " + pn + ". Išvykdami pažymėkite išvykimą objekte." } }) });
+    if (quiet >= 180) once("cn:" + c.id + ":" + Math.floor(quiet / 180), () => {
+      const since = c.seen && c.seen.t ? c.seen.t.slice(11, 16) : c.in.slice(11, 16), ever = !!(c.seen && c.seen.at);
+      const body = nm + " (" + pn + ") has not been checked on site since " + since + (ever ? "" : " (no check since clocking in)") + ". The app on their phone is closed or location is off, so we can't tell if they are still there.";
+      P.toUsers(P.staffUsers(), { title: "No location check", body, url: "#clock", tag: "nochk-" + c.id, lt: { title: "Nėra vietos patikros", body: nm + " (" + pn + ") nepatikrintas objekte nuo " + since + "." } });
+      out.office += mailOffice("No location check: " + nm + (pn ? " · " + pn : ""), "No location check", [esc(body), "Call them, or close the shift on Clock in / out if they have left."]);
+    });
+  });
+  const keep = {}; const cut = new Date(nowMs - 20 * 864e5).toISOString().slice(0, 10);
+  Object.keys(sent).forEach(k => { if (sent[k] >= cut) keep[k] = sent[k] });
+  const r = sd ? sd.rec : new Record($app.findCollectionByNameOrId("docs")); r.set("col", "_sys"); r.set("key", "clockchk"); r.set("data", { s: keep, last: new Date(nowMs).toISOString() }); $app.save(r);
+  return out;
+}
+
 // A worker's phone reports where it is while the shift is open.
 function ping(u, b) {
   if (!u || u.role !== "worker" || u.ro || !u.workerId) throw new ForbiddenError("Only a worker's phone sends this.");
@@ -261,4 +308,4 @@ function geocode(q) {
   if (r) sset(ck, { at: Date.now(), r: r }); // a miss is not kept: the services may only have been busy
   return r;
 }
-module.exports = { clockInRefusal, clockOutRefusal, whereOf, note, ping, cleanLoc, SRV, distM, weekDays, sendWeeks, tick, geocode, parseAddr, findArea, fit, norm, photon };
+module.exports = { clockInRefusal, clockOutRefusal, whereOf, note, ping, cleanLoc, SRV, checks, mailOffice, distM, weekDays, sendWeeks, tick, geocode, parseAddr, findArea, fit, norm, photon };
