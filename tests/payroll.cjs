@@ -2,7 +2,8 @@
 // Loads the app with its sample data in headless Chromium and checks:
 //  1. the payroll calculator against the reference cases (payTests in app.html),
 //  2. no payslip in the sample month has a blocking problem (payAudit),
-//  3. the main pages open without script errors.
+//  3. every kind of subcontractor registration gets the right GPM code, class and withholding,
+//  4. the main pages open without script errors.
 const path = require('path');
 const { chromium } = require('playwright');
 (async () => {
@@ -20,6 +21,15 @@ const { chromium } = require('playwright');
   T.forEach(t => { console.log((t.ok ? 'ok   ' : 'FAIL ') + t.n + (t.ok ? '' : ': ' + t.bad.join(', '))); if (!t.ok) fail++ });
   const A = await pg.evaluate(() => __gtg.payAudit('2026-11').filter(x => x.lvl === 'r').map(x => x.p.workerId + ': ' + x.t));
   A.forEach(x => { console.log('FAIL payslip ' + x); fail++ });
+  // registration, home country, country of work -> code + class + rate withheld
+  const C = [
+    ['iv', 'LT', 'FI', '93B0'], ['iv', '', '', '93B0'], ['iv', 'PL', 'LT', '93B0'], ['iv', 'PL', 'FI', '0'],
+    ['vl', 'LT', 'LT', '92B0'], ['abroad', 'LT', 'FI', '93B0'], ['abroad', 'PL', 'LT', '0'], ['abroad', '', 'IT', '0'],
+    ['none', 'LT', 'IT', '77A0.15'], ['none', '', 'IT', '0'], ['none', 'PL', 'IT', '0'], ['none', 'PL', 'LT', '0'],
+    ['mbn', 'LT', 'FI', '77B0'], ['mbn', 'PL', 'FI', '77A0.15'], ['co', 'LT', 'LT', '0'], ['', 'LT', 'LT', '0']
+  ];
+  const S = await pg.evaluate(C => C.map(([r, c, w]) => { const s = __gtg.subTax({ selfReg: r, resCountry: c }, { country: w }); return s.code + s.cls + s.wh }), C);
+  C.forEach((c, i) => { if (S[i] !== c[3]) { console.log(`FAIL subcontractor code ${c.slice(0, 3).join('/')}: ${S[i]}, expected ${c[3]}`); fail++ } });
   for (const h of ['dash', 'payslips', 'close', 'projects', 'workers', 'hours', 'invoices', 'ledger', 'sodra', 'quotes']) {
     await pg.evaluate(h => { location.hash = h }, h); await pg.waitForTimeout(250);
   }

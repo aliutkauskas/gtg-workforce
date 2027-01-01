@@ -189,9 +189,9 @@ Object.assign(A, {
           x.selfReg = w.selfReg || '';
           x.whRate = st.wh;
           x.gCode = st.code;
-          x.vatMode = w.selfReg === 'none' ? '' : w.vatMode || '';
-          if (w.selfReg !== 'none') {
-            x.docNo = sinvNo(o.period, out.filter(y => y.profile === 'sub' && y.selfReg !== 'none').length);
+          x.vatMode = svcReg(w.selfReg) ? '' : w.vatMode || '';
+          if (!svcReg(w.selfReg)) {
+            x.docNo = sinvNo(o.period, out.filter(y => y.profile === 'sub' && !svcReg(y.selfReg)).length);
             x.issued = today;
           }
         }
