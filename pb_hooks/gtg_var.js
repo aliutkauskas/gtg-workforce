@@ -56,7 +56,7 @@ function sign(u, id, b, ip) {
   putDoc("variations", id, v);
   // Let the company know; a failed email never undoes the answer.
   try {
-    const co = L.getDoc("settings", "company"); const to = co && co.data.email;
+    const k = L.coOfDoc("projects", v.projectId), co = L.getDoc("settings", k === "main" ? "company" : "co-" + k); const to = co && co.data.email;
     if (to && /@/.test(to)) {
       const M = require(`${__hooks}/gtg_mail.js`);
       M.send(to, "V" + v.no + " " + (ok ? "approved" : "declined") + " by " + name, M.shell("Variation V" + esc(v.no) + (ok ? " approved" : " declined"), [

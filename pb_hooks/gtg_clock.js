@@ -70,20 +70,20 @@ function note(key, loc, t, why) {
     try {
       const P = require(`${__hooks}/gtg_push.js`), w = L.getDoc("workers", c.workerId), nm = w ? ((w.data.first || "") + " " + (w.data.last || "")).trim() : "A worker", pn = p ? p.data.name || "" : "";
       const d = x.m >= 1000 ? (Math.round(x.m / 100) / 10) + " km" : x.m + " m";
-      if (A.length === 1) mailOffice("Left site while clocked in: " + nm + (pn ? " · " + pn : ""), "Left site while clocked in", [esc(nm) + " is " + d + " from " + esc(pn) + (why === "out" ? " and tried to clock out there" : "") + ". Still clocked in since " + esc(String(c.in || "").slice(11, 16)) + ".", "Close the shift on Clock in / out if they have gone home."]);
-      P.toUsers(P.staffUsers(), { title: "Left site while clocked in", body: nm + " is " + d + " from " + pn + (why === "out" ? " and tried to clock out there." : ".") + " Still clocked in since " + String(c.in || "").slice(11, 16) + ".", url: "#clock", tag: "away-" + key, lt: { title: "Išėjo iš objekto nepažymėjęs išvykimo", body: nm + ": " + d + " nuo objekto " + pn + ". Atvykimas pažymėtas " + String(c.in || "").slice(11, 16) + "." } });
+      if (A.length === 1) mailOffice(c.projectId, "Left site while clocked in: " + nm + (pn ? " · " + pn : ""), "Left site while clocked in", [esc(nm) + " is " + d + " from " + esc(pn) + (why === "out" ? " and tried to clock out there" : "") + ". Still clocked in since " + esc(String(c.in || "").slice(11, 16)) + ".", "Close the shift on Clock in / out if they have gone home."]);
+      P.toUsers(P.staffUsers(c.projectId), { title: "Left site while clocked in", body: nm + " is " + d + " from " + pn + (why === "out" ? " and tried to clock out there." : ".") + " Still clocked in since " + String(c.in || "").slice(11, 16) + ".", url: "#clock", tag: "away-" + key, lt: { title: "Išėjo iš objekto nepažymėjęs išvykimo", body: nm + ": " + d + " nuo objekto " + pn + ". Atvykimas pažymėtas " + String(c.in || "").slice(11, 16) + "." } });
     } catch (e) { console.log("away alert failed", e) }
   }
   return { st: x.st, m: x.m, left };
 }
 const esc = x => String(x == null ? "" : x).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 // Email the office (owner, admins, HR). Never throws; email is off on the test copy.
-function mailOffice(subject, title, paras) {
+function mailOffice(pid, subject, title, paras) {
   try {
     const M = require(`${__hooks}/gtg_mail.js`);
     if (M.isTest()) return 0;
     const url = String($app.settings().meta.appURL || "").replace(/\/+$/, "") + "/#clock";
-    const to = $app.findRecordsByFilter("users", "(role = 'superadmin' || role = 'admin' || role = 'manager') && disabled = false", "", 30, 0).map(r => r.email()).filter(x => /@/.test(x));
+    const to = $app.findRecordsByFilter("users", "(role = 'superadmin' || role = 'admin' || role = 'manager') && disabled = false", "", 30, 0).filter(r => L.coHears(r.id, pid)).map(r => r.email()).filter(x => /@/.test(x));
     let n = 0;
     to.forEach(a => { try { M.send(a, subject, M.shell(title, paras, "Open Clock in / out", url)); n++ } catch (_) { } });
     return n;
@@ -112,8 +112,8 @@ function checks(now) {
     if (quiet >= 180) once("cn:" + c.id + ":" + Math.floor(quiet / 180), () => {
       const since = c.seen && c.seen.t ? c.seen.t.slice(11, 16) : c.in.slice(11, 16), ever = !!(c.seen && c.seen.at);
       const body = nm + " (" + pn + ") has not been checked on site since " + since + (ever ? "" : " (no check since clocking in)") + ". The app on their phone is closed or location is off, so we can't tell if they are still there.";
-      P.toUsers(P.staffUsers(), { title: "No location check", body, url: "#clock", tag: "nochk-" + c.id, lt: { title: "Nėra vietos patikros", body: nm + " (" + pn + ") nepatikrintas objekte nuo " + since + "." } });
-      out.office += mailOffice("No location check: " + nm + (pn ? " · " + pn : ""), "No location check", [esc(body), "Call them, or close the shift on Clock in / out if they have left."]);
+      P.toUsers(P.staffUsers(c.projectId), { title: "No location check", body, url: "#clock", tag: "nochk-" + c.id, lt: { title: "Nėra vietos patikros", body: nm + " (" + pn + ") nepatikrintas objekte nuo " + since + "." } });
+      out.office += mailOffice(c.projectId, "No location check: " + nm + (pn ? " · " + pn : ""), "No location check", [esc(body), "Call them, or close the shift on Clock in / out if they have left."]);
     });
   });
   const keep = {}; const cut = new Date(nowMs - 20 * 864e5).toISOString().slice(0, 10);

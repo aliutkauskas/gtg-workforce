@@ -104,7 +104,7 @@ function holCsv() {
 
 // ---------- currencies ----------
 const FXC = ['USD', 'GBP', 'NOK', 'SEK', 'DKK', 'PLN', 'CHF', 'CZK']; // always offered for month-end rates
-const fxSet = () => by('settings', 'ye-fx') || { id: 'ye-fx', rates: {} };
+const fxSet = () => by('settings', setKey('ye-fx')) || { id: setKey('ye-fx'), rates: {} };
 // Units of the currency for 1 euro at the end of the month (as the ECB and the Bank of Lithuania give them).
 const fxRate = (m, cur) => +(((fxSet().rates || {})[m] || {})[cur] || 0);
 // Documents in another currency: client invoices (r) and supplier bills (p), with the euro amount booked when issued.
@@ -320,7 +320,7 @@ async function fxRateForm(m) {
       const rates = { ...(cur.rates || {}) };
       if (Object.keys(r).length) rates[o.m] = r;
       else delete rates[o.m];
-      await put('settings', { ...cur, id: 'ye-fx', rates });
+      await put('settings', { ...cur, id: setKey('ye-fx'), rates });
       toast('Rates saved');
     }
   );
