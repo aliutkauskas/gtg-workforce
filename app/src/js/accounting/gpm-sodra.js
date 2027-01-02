@@ -66,8 +66,8 @@ function taxPack(m) {
   // 1-SD / 2-SD: A1 workers starting or leaving around this month
   const lo = m + '-01',
     hi = mEnd(n1);
-  const sd1 = D.workers.filter(w => LTP.includes(profOf(w)) && w.start && w.start >= lo && w.start <= hi);
-  const sd2 = D.workers.filter(w => LTP.includes(profOf(w)) && w.end && w.end >= lo && w.end <= hi);
+  const sd1 = ownWs().filter(w => LTP.includes(profOf(w)) && w.start && w.start >= lo && w.start <= hi);
+  const sd2 = ownWs().filter(w => LTP.includes(profOf(w)) && w.end && w.end >= lo && w.end <= hi);
   return { m, L, SV, SB, chk, T, payOn, gpmDue, samDue: wkday(n1 + '-15'), g313Due: wkday(n2_ + '-15'), g313M: n1, sd1, sd2 };
 }
 const TAXK = [
@@ -102,7 +102,7 @@ function taxCard(m) {
  ${sd.length ? `<div class="txn"><b>Sodra notices for starters and leavers</b>${sd.map(([w, f, l, k, due]) => `<div><span>${f} · ${e(wn(w))} · ${l}</span><small>${w[k] ? 'Filed ' + fd(w[k]) : `due by ${fd(due)}`}</small>${pm && !w[k] ? `<button class="sm" data-a="sdFiled" data-id="${e(w.id)}" data-k="${k}">Mark filed</button>` : ''}</div>`).join('')}</div>` : ''}
  ${warn.length ? `<div class="txw">${warn.map(x => `<p class="warn a">${x}</p>`).join('')}</div>` : ''}
  <div class="acts" style="margin-top:12px"><button data-a="taxDl" data-k="gpm" data-m="${m}">${ic('down')}GPM313 lines (CSV)</button><button data-a="taxDl" data-k="sam" data-m="${m}">${ic('down')}Sodra SAM lines (CSV)</button><button data-a="taxDl" data-k="reg" data-m="${m}">${ic('down')}Payroll register (CSV)</button><button data-a="taxDl" data-k="g312" data-m="${m}">${ic('down')}Yearly GPM312 list ${m.slice(0, 4)} (CSV)</button>${window.GTG_SERVER && S.role === 'superadmin' ? `<label class="chk"><input type="checkbox" id="tx-rem" ${(MS || {}).tax === false ? '' : 'checked'}${!MS && !MSerr && S.role === 'superadmin' ? (setTimeout(msLoad, 0), '') : ''}> Email reminders on the 10th and 14th</label>` : ''}</div>
- <p class="note" style="margin-top:10px">The files list each person with the numbers the forms need, for your accountant or for typing into EDS and EDAS. Filing needs your own or the accountant's login. Rates and the minimum wage are 2026 estimates for the accountant to confirm. Due dates move to the next working day after a weekend, but public holidays are not checked. Income type codes: 01 wages, 77 service contract (15% withheld), 92 business licence, 93 individual activity certificate (both class B, on the yearly GPM312 due in February).</p></div>`;
+ <p class="note" style="margin-top:10px">The files list each person with the numbers the forms need, for your accountant or for typing into EDS and EDAS. Filing needs your own or the accountant's login. Rates and the minimum wage are 2026 estimates for the accountant to confirm. Due dates move to the next working day after a weekend, but public holidays are not checked. Income type codes: 01 wages, 93 individual activity certificate and 92 business licence (class B, on the yearly GPM312 due in February), 77 service contract with a private person (class A, 15% withheld) or with a member of our own MB (class B).</p></div>`;
 }
 function taxCsv(m, k) {
   const t = taxPack(m);
@@ -347,7 +347,7 @@ Object.assign(A, {
     const c = closeDoc(d.m);
     const dn = { ...(c.done || {}) };
     delete dn[d.k];
-    put('settings', { ...c, id: 'close-' + d.m, done: dn });
+    put('settings', { ...c, id: setKey('close-' + d.m), done: dn });
   },
   taxDl: d =>
     saveText(

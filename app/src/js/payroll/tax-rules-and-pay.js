@@ -233,33 +233,32 @@ const SREG = {
   iv: 'Lithuanian individual activity certificate (pažyma)',
   vl: 'Lithuanian business licence (verslo liudijimas)',
   abroad: 'Business registered in another country',
-  none: 'Not registered as a business (service contract)',
-  co: 'A company (UAB, MB or a foreign company)'
+  co: 'A company (UAB, MB or a foreign company)',
+  mbn: 'Member (narys) of our own MB, paid under a service contract',
+  none: 'Private person: no certificate, licence or company anywhere'
 };
-// GPM313 / GPM312 treatment for a subcontractor payment. Codes from the VMI list of A and B class payment codes; the accountant should confirm them.
+// paid under a service contract: they get a payment statement, not an invoice, and there is no VAT
+const svcReg = r => r === 'none' || r === 'mbn';
+// GPM313 / GPM312 treatment for a subcontractor payment. Codes from the VMI list "A ir B klasės išmokų kodai":
+//   93 individual activity (B), 92 business licence (B),
+//   77 service contract that is not individual activity: A, but B when an MB pays its own member who lives in Lithuania.
+// The order matters: what the registration settles alone comes first, then where the person lives. An unknown home
+// country is never taken as Lithuania. For people living abroad only the income listed in GPM law art. 5(4) is taxed
+// here; services are not on that list unless they run through a fixed base registered in Lithuania.
 function subTax(w, pr) {
   const r = (w && w.selfReg) || '',
     res = resOf(w),
     wc = (pr && pr.country) || '';
-  if (r === 'co') return { code: '', cls: '', wh: 0, txt: 'Company invoice: not personal income, no income tax from GTG' };
-  if (res && res !== 'LT') {
-    if (wc === 'LT')
-      return {
-        code: '77',
-        cls: 'A',
-        wh: 0.15,
-        nr: 1,
-        chk: 1,
-        txt: `Lives in ${ctryName(res)}, works in Lithuania: GTG withholds 15% income tax (check the tax treaty)`
-      };
-    return {
-      code: '',
-      cls: '',
-      wh: 0,
-      nr: 1,
-      txt: `Lives in ${ctryName(res)}${wc ? ', work done in ' + (wc === 'FI' ? 'Finland' : 'another country') : ''}: not Lithuanian income, nothing for GTG to withhold or declare`
-    };
-  }
+  const no = (txt, x) => ({ code: '', cls: '', wh: 0, txt, ...x });
+  // Paid by our company in another country: Lithuanian withholding and codes don't apply.
+  if (w && !coIsLT(coOf(w))) return no('Paid by ' + coName(coOf(w)) + ': no tax withheld here, check the local rules');
+  if (!r) return no('Choose how the person is registered: this decides the tax codes');
+  if (r === 'co') return no('Company invoice: not personal income, no income tax from GTG');
+  if (res && res !== 'LT' && wc !== 'LT' && r !== 'mbn')
+    return no(
+      `Lives in ${ctryName(res)}${wc ? ', work done in ' + (wc === 'FI' ? 'Finland' : 'another country') : ''}: not Lithuanian income, nothing for GTG to withhold or declare`,
+      { nr: 1 }
+    );
   if (r === 'iv')
     return {
       code: '93',
@@ -274,22 +273,42 @@ function subTax(w, pr) {
       wh: 0,
       txt: 'Covered by their business licence. GTG lists the payments in the yearly GPM312 (code 92)'
     };
-  if (r === 'none')
-    return {
-      code: '77',
-      cls: 'A',
-      wh: 0.15,
-      txt: 'Service contract without a business: GTG withholds 15% income tax and declares it every month (code 77)'
-    };
+  if (!res) return no('Choose the country of tax residence first: the code depends on where the person lives', { chk: 1 });
+  if (r === 'mbn')
+    return res === 'LT'
+      ? {
+          code: '77',
+          cls: 'B',
+          wh: 0,
+          txt: 'Member of our MB: pays their own income tax. GTG lists the payments in the yearly GPM312 (code 77)'
+        }
+      : {
+          code: '77',
+          cls: 'A',
+          wh: 0.15,
+          nr: 1,
+          chk: 1,
+          txt: 'Member of our MB living abroad: GTG withholds 15% income tax (check the tax treaty)'
+        };
+  if (res !== 'LT')
+    return no(
+      'Lives abroad, works in Lithuania: services are taxed here only through a fixed base registered with VMI. If they work here regularly they must register one (then choose the certificate, code 93)',
+      { nr: 1, chk: 1 }
+    );
   if (r === 'abroad')
     return {
-      code: '77',
-      cls: 'A',
-      wh: 0.15,
+      code: '93',
+      cls: 'B',
+      wh: 0,
       chk: 1,
-      txt: 'Lives in Lithuania with a business registered abroad: treated like a service contract, 15% withheld (check with the accountant)'
+      txt: 'Lives in Lithuania with a business registered abroad: individual activity, pays their own income tax (code 93). They should also register the activity with VMI'
     };
-  return { code: '', cls: '', wh: 0, txt: 'Choose how the person is registered: this decides the tax codes' };
+  return {
+    code: '77',
+    cls: 'A',
+    wh: 0.15,
+    txt: 'Service contract without a business: GTG withholds 15% income tax and declares it every month (code 77)'
+  };
 }
 // Lithuanian personal code (asmens kodas): check digit and date of birth
 function ltPcOk(c) {
@@ -338,7 +357,12 @@ function taxChecks(w) {
       if ((r === 'iv' || r === 'vl') && !w.ivNo) I.push('add the certificate or licence number');
       if (res === 'LT' && r !== 'co' && !pc) I.push('add the Lithuanian personal code');
       if (r === 'abroad' && !w.vatNo && !w.foreignTaxNo) I.push('add the foreign tax or VAT number of the business');
-      if (r === 'none' && w.vatMode) I.push('not registered as a business, so their invoice cannot have VAT');
+      if (r === 'none' && w.ivNo)
+        I.push(
+          'a certificate or licence number is filled in, but the registration says private person: choose the certificate or licence'
+        );
+      if (subTax(w, by('projects', w.projectId)).chk && res) I.push('unusual case: the accountant should confirm the tax code');
+      if (svcReg(r) && w.vatMode) I.push('not registered as a business, so their invoice cannot have VAT');
       if (res && res !== 'LT' && !w.foreignTaxNo && !w.vatNo) I.push(`add the tax number from ${ctryName(res)}`);
       const pj = by('projects', w.projectId);
       if (res && res !== 'LT' && pj && !pj.country) I.push('set the project country: it decides whether Lithuanian tax applies');
@@ -367,11 +391,11 @@ const workHrs = per => {
   return d * 8;
 };
 const a1Min = per => Math.ceil(1.65 * mmaFor(per) * 100) / 100;
-const a1Base = (w, per) => Math.max(+(w && w.a1Gross) || +COMP().a1Gross || 1930, a1Min(per));
+const a1Base = (w, per) => Math.max(+(w && w.a1Gross) || +COMP(coOf(w)).a1Gross || 1930, a1Min(per));
 const sdEmp = w =>
   w && w.contractType === 'Fixed-term contract'
-    ? (+COMP().sodraEmpFixed || 2.49) / 100
-    : (+COMP().sodraEmp || TAX.emp * 100) / 100;
+    ? (+COMP(coOf(w)).sodraEmpFixed || 2.49) / 100
+    : (+COMP(coOf(w)).sodraEmp || TAX.emp * 100) / 100;
 function ltTax(t, per) {
   const mma = mmaFor(per);
   const npd = t <= mma ? TAX.npd : Math.max(0, TAX.npd - TAX.coef * (t - mma));
@@ -381,7 +405,7 @@ function ltTax(t, per) {
   return { mma, npd, gpm, vsd, psd, tax: gpm + vsd + psd, net: t - gpm - vsd - psd };
 }
 // A1: the agreed pay is take-home. Salary taxed in LT is the full-month gross (about €1,930) × the share of the month worked; the tax-free allowance tops it up to the agreed amount.
-const dnRateOf = w => +(w && w.dnRate) || +COMP().dnRate || 69;
+const dnRateOf = w => +(w && w.dnRate) || +COMP(coOf(w)).dnRate || 69;
 // days on posting in a month: calendar days between start and last day, minus approved time off
 function postDays(w, per) {
   if (!w) return 0;
@@ -450,23 +474,43 @@ function a1Calc({ per, share, ot = 0, adds = 0, w, base, dnDays = 0, dnRate, sic
   };
 }
 const a1OtRate = (w, per, b) => r2((b ?? a1Base(w, per)) / workHrs(per));
+// A posted worker (A1) in an average month of this year. Pay is salary + daily allowance whatever the month, but working hours
+// are not (160 to 184), so one month's figure would move the margin every month with no rate changed.
+function a1Avg(w) {
+  const y = thisMonth.slice(0, 4);
+  let gross = 0,
+    cost = 0,
+    hrs = 0;
+  for (let i = 1; i <= 12; i++) {
+    const per = y + '-' + String(i).padStart(2, '0'),
+      c = a1Calc({ per, share: 1, w, dnDays: dim(per) });
+    gross += c.taxable + c.allow;
+    cost += c.cost;
+    hrs += workHrs(per);
+  }
+  return { gross: gross / 12, cost: cost / 12, hr: cost / hrs };
+}
+// What one hour of this worker costs us: pay plus what the employer pays on top.
 const costHr = (w, pay) => {
   const pr = profOf(w);
   if (pr === 'sub') return pay;
-  if (pr === 'a1') {
-    const H = workHrs(thisMonth);
-    return a1Calc({ per: thisMonth, share: 1, w, dnDays: dim(thisMonth) }).cost / H;
-  }
+  if (pr === 'a1') return a1Avg(w).hr;
   return pay * (1 + empRate(w));
 };
-const payTL = w =>
-  profOf(w) === 'lt'
-    ? 'Hourly rate €/h (LT: only for cost estimates, pay is the monthly salary)'
-    : profOf(w) === 'a1'
-      ? 'Hourly rate €/h (A1: only for cost estimates, pay is salary + allowance)'
-      : profOf(w) === 'sub'
-        ? 'Worker gets €/h, full amount (invoices us)'
-        : 'Worker gets €/h gross';
+// Our margin on an hour of a worker on a project, the same on the Rates page and the worker profile.
+// why: what is missing, so that no margin is shown from a zero.
+function marginOf(wid, pid) {
+  const w = by('workers', wid),
+    rt = rateOf(wid, pid),
+    pr = profOf(w);
+  const noCost =
+    pr === 'std' && !cpSet(cpRule(w && w.workC)) ? 'Country payroll not set' : pr !== 'a1' && !(rt.pay > 0) ? 'Pay not set' : '';
+  const cost = noCost ? null : costHr(w, rt.pay);
+  const why = noCost || (rt.bill > 0 ? '' : 'Client rate not set');
+  const mg = why ? null : rt.bill - cost;
+  return { rt, cost, noCost, why, mg, pct: why ? null : (mg / rt.bill) * 100 };
+}
+const payTL = w => (profOf(w) === 'sub' ? 'Worker gets €/h, full amount (invoices us)' : 'Worker gets €/h gross');
 const empRate = w => {
   const p = profOf(w);
   if (p === 'sub') return 0;
@@ -487,7 +531,7 @@ function pay(p) {
   if (prof === 'sub') {
     const st = subTax(w, by('projects', p.projectId || (w && w.projectId)));
     const wh = p.whRate != null && p.whRate !== '' ? +p.whRate : st.wh;
-    const svc = (p.selfReg ?? (w && w.selfReg)) === 'none';
+    const svc = svcReg(p.selfReg ?? (w && w.selfReg));
     const vm = svc ? '' : (p.vatMode ?? (w && w.vatMode) ?? '');
     const vr = vm === 'lt' ? (+COMP().vatRate || 21) / 100 : 0;
     const vat = r2(gross * vr);

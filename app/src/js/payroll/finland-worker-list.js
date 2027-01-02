@@ -6,7 +6,7 @@
 const isFI = p => p && p.country === 'FI';
 function fiList(pid, m) {
   const p = by('projects', pid);
-  const c = COMP();
+  const c = COMP(coOf(p));
   const hs = D.hours.filter(h => h.projectId === pid && (h.date || '').startsWith(m) && h.status !== 'rejected');
   const ids = [...new Set(hs.map(h => h.workerId))];
   return ids
@@ -32,7 +32,7 @@ function fiList(pid, m) {
 }
 function fiCsv(pid, m) {
   const p = by('projects', pid) || {};
-  const c = COMP();
+  const c = COMP(coOf(p));
   const L = fiList(pid, m);
   return csv([
     [

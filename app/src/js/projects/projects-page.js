@@ -16,7 +16,7 @@ P.projects = () => {
       .map(p => {
         const pw = D.workers.filter(w => w.projectId === p.id);
         const h = mh.filter(x => x.projectId === p.id);
-        return `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><h2>${e(p.name)}</h2><p class="note" style="margin:4px 0 0">${e(cname(p.clientId))} · ${e(p.site)}${pinOf(p) ? ' · pinned on the map' : ''}</p></div><div class="pills">${tpill(ptype(p))}${pill(p.status)}</div></div>
+        return `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><h2>${e(p.name)}${coTag(coOf(p))}</h2><p class="note" style="margin:4px 0 0">${e(cname(p.clientId))} · ${e(p.site)}${pinOf(p) ? ' · pinned on the map' : ''}</p></div><div class="pills">${tpill(ptype(p))}${pill(p.status)}</div></div>
  <dl class="dl" style="margin:14px 0"><dt>Period</dt><dd>${fd(p.start)} – ${fd(p.end)}</dd>${
    seeVal() && subP(p)
      ? (() => {

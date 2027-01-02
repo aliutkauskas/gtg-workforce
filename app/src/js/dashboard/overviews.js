@@ -14,6 +14,8 @@ P.fin = () => {
   const cu = D.costs.filter(c => c.status === 'unpaid');
   const fu = D.flights.filter(f => !f.paid && f.cost);
   const mh = D.hours.filter(h => h.date.startsWith(thisMonth) && h.status === 'approved');
+  const hc = {};
+  const hrCost = (wid, pay) => (hc[wid + '|' + pay] ??= costHr(by('workers', wid), pay));
   const rows = D.projects
     .filter(p => p.status === 'active')
     .map(p => {
@@ -24,7 +26,7 @@ P.fin = () => {
       });
       const labour = sum(hs, h => {
         const r = rateOf(h.workerId, p.id);
-        return ((h.hours - h.ot) * r.pay + h.ot * r.payOt) * (1 + TAX.emp);
+        return h.hours * hrCost(h.workerId, r.pay);
       });
       return [p, billed, labour];
     });

@@ -76,6 +76,7 @@ const PAGES = [
   ['mydata', 'My data', ['worker'], ['worker']],
   ['close', 'Month-end', CO, ['admin', 'accountant']],
   ['sodra', 'Contracts & Sodra', CO, ['admin', 'manager', 'accountant']],
+  ['companies', 'Companies', ['admin'], ['admin']],
   ['logins', 'Logins', ['admin'], ['admin']],
   ['email', 'Email', ['admin'], []],
   ['perms', 'Permissions', ['admin'], []]
@@ -177,6 +178,8 @@ const navFor0 = () =>
         (k !== 'clock' || feat('clock'))
   )
     .filter(([k]) => (k !== 'logins' && k !== 'email') || (!!window.GTG_SERVER && (k !== 'email' || S.role === 'superadmin')))
+    .filter(([k]) => k !== 'sodra' || (coCur() ? [coCur()] : coAll().map(c => c.id)).some(coIsLT)) // Lithuanian notices only
+    .filter(([k]) => k !== 'recruit' || !S.cos) // applicants belong to no company yet
     .map(([k, l]) => [k, LBLR[k]?.[S.role] || l]);
 const NGRP = {
   ops: ['Logistics', ['plan', 'cars', 'housing', 'flights', 'leave', 'tools', 'workwear']],
@@ -215,7 +218,7 @@ function grpPage(g) {
   PGI = sub;
   let body;
   try {
-    body = P[sub]();
+    body = coNeed(sub) ? coAsk(L.find(x => x[0] === sub)[1]) : coNote(sub) + P[sub]();
   } finally {
     PGI = '';
   }

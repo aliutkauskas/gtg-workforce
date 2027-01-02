@@ -7,7 +7,7 @@ let FLS = null, // what the server said: { mode: on|sample|off, max, buy, hint, 
   FLT = 0;
 const FL = { q: null, res: null, err: '', busy: '', o: null, bags: [], pick: [], f: {}, run: 0, note: '' };
 async function flLoad(force) {
-  if (!window.GTG_SERVER || !perm('flights.edit')) return;
+  if (!window.GTG_SERVER || S.cos || !perm('flights.edit')) return;
   if (!force && FLT && Date.now() - FLT < 300000) return;
   FLT = Date.now();
   const was = JSON.stringify(FLS);

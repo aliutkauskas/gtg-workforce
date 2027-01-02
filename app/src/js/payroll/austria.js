@@ -129,8 +129,8 @@ const DEN = {
   Turkey: 'Türkei',
   Nepal: 'Nepal'
 };
-const deHead = (t, sub) => {
-  const co = COMP();
+const deHead = (t, sub, cid) => {
+  const co = COMP(cid);
   return `<header class="ih"><div class="ifrom"><img class="ilogo" src="${logoSrc()}" alt=""><div><b>${e(co.name || 'GTGlobal Engineering')}</b><span>${e(t)}</span>${co.code || co.address ? `<small class="ico">${[co.code && 'Unternehmenscode ' + e(co.code), co.vat && 'UID ' + e(co.vat), co.address && e(co.address)].filter(Boolean).join(' · ')}</small>` : ''}</div></div><div class="it"><h1>${e(sub)}</h1></div></header><div class="rule"></div>`;
 };
 const dl2 = L =>
@@ -138,13 +138,13 @@ const dl2 = L =>
     .map(([a, b]) => `<dt>${e(a)}</dt><dd>${b === '' ? '<span class="miss">fehlt</span>' : e(b)}</dd>`)
     .join('')}</dl>`;
 function zkoDoc(w, p) {
-  const co = COMP();
+  const co = COMP(coOf(w));
   const c = by('clients', p.clientId) || {};
   const kv = kvOf(w);
   const H = D.hours.filter(h => h.workerId === w.id && h.projectId === p.id).sort((a, b) => (a.date < b.date ? -1 : 1));
   const st = (w.start && p.start && w.start > p.start ? w.start : p.start) || '';
   const sh = H[0] ? `${H[0].start || '07:00'}–${H[0].end || '15:30'}` : '';
-  return `<article class="ivd de" data-noi18n lang="de">${deHead('Daten für die Entsendemeldung ZKO3', wn(w))}
+  return `<article class="ivd de" data-noi18n lang="de">${deHead('Daten für die Entsendemeldung ZKO3', wn(w), coOf(w))}
  <section class="dsec"><h4>1. Arbeitgeber</h4>${dl2([
    ['Name', co.legal || co.name || ''],
    ['Anschrift', co.address || ''],
@@ -191,7 +191,7 @@ function timeDoc(w, p, m) {
     });
     return h.start && h.end ? Math.max(0, b - a - Math.round((+h.hours || 0) * 60)) : 0;
   };
-  return `<article class="ivd de" data-noi18n lang="de">${deHead('Arbeitszeitaufzeichnung', deM(m))}
+  return `<article class="ivd de" data-noi18n lang="de">${deHead('Arbeitszeitaufzeichnung', deM(m), coOf(w))}
  <section class="parties"><div><h4>Arbeitnehmer</h4><b>${e(wn(w))}</b><p>${e(w.position || '')}</p></div><div><h4>Arbeitsort</h4><b>${e(p.name)}</b><p>${e(p.site || '')}</p></div><div><dl class="meta"><dt>Einstufung</dt><dd>${kv ? e(kv.g[1]) : '—'}</dd></dl></div></section>
  <div class="tw"><table><thead><tr><th>Datum</th><th>Beginn</th><th>Ende</th><th class="am">Pause (Min.)</th><th class="am">Stunden</th><th class="am">davon Überstunden</th></tr></thead><tbody>${H.map(h => `<tr><td>${DEW[new Date(h.date + 'T00:00:00Z').getUTCDay()]}, ${deD(h.date)}</td><td>${e(h.start || '')}</td><td>${e(h.end || '')}</td><td class="am">${brk(h)}</td><td class="am">${num(+h.hours || 0).replace('.', ',')}</td><td class="am">${h.ot ? num(+h.ot).replace('.', ',') : ''}</td></tr>`).join('') || '<tr><td colspan="6">Keine Stunden in diesem Monat.</td></tr>'}
  <tr class="st"><td colspan="4">Summe</td><td class="am">${num(sum(H, h => +h.hours || 0)).replace('.', ',')}</td><td class="am">${num(sum(H, h => +h.ot || 0)).replace('.', ',')}</td></tr></tbody></table></div>

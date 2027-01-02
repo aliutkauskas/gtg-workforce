@@ -17,6 +17,7 @@ function pick(o, keys) { const x = {}; keys.forEach(k => { if (o[k] !== undefine
 function me(auth) {
   if (auth.getBool && auth.getBool("disabled")) throw new UnauthorizedError("This login is switched off.");
   const u = { id: auth.id, role: auth.getString("role"), name: auth.getString("name"), workerId: auth.getString("workerId"), cuserId: auth.getString("cuserId"), ro: !!(auth.getBool && auth.getBool("readOnly")) };
+  if (u.role === "manager" || u.role === "accountant") { const c = coLimit(u.id); if (c.length) u.COS = c } // sees only these companies
   if (u.role === "worker") {
     const w = getDoc("workers", u.workerId); u.pid = w ? w.data.projectId : "";
     u.houses = listCol("stays").filter(s => s.workerId === u.workerId).map(s => s.houseId);
@@ -40,6 +41,65 @@ function me(auth) {
   return u;
 }
 const inP = (u, pid) => u.P.indexOf(pid) >= 0;
+
+// ---------- companies in different countries ----------
+// A record without "co" belongs to the main company (settings/company); the others are settings/co-<id>. An HR manager or
+// accountant can be limited to some companies (kept in _sys/companies: { login id: [company ids] }); owner and admins never.
+// The page uses the same rules for its company switch (coSees in app/src/js/core/companies.js): change both together.
+const CO_OWN = ["projects", "workers", "cars", "houses", "invoices", "costs", "quotes", "tools", "bank", "journal", "assets", "bills", "payslips"];
+const CO_WP = ["hours", "clocks", "plans", "rates"], CO_WV = ["stays", "flights", "leave", "wsizes", "workwear"];
+const CO_W = ["docs", "requests", "advances", "terms", "sdn", "dsr", "pack"], CO_P = ["tasks", "jobs", "snags", "issues", "variations", "pos", "diary", "pdocs"];
+function coLimit(id) { const d = getDoc("_sys", "companies"), v = d && d.data[id]; return Array.isArray(v) ? v : [] }
+const coOf = d => (d && d.co) || "main";
+const coOfDoc = (col, id) => { const d = id ? getDoc(col, id) : null; return coOf(d && d.data) };
+function coExists(id) { return id === "main" || (/^[A-Za-z0-9_-]{1,40}$/.test(String(id)) && !!getDoc("settings", "co-" + id)) }
+function coMaps(u) {
+  if (!u.cw) { u.cw = {}; u.cp = {}; listCol("projects").forEach(p => { u.cp[p.id] = coOf(p) }); listCol("workers").forEach(w => { u.cw[w.id] = { co: coOf(w), pid: w.projectId } }) }
+  return u;
+}
+const setCo = id => { const m = /^(?:close-|bank|ye-)[^:]*:(.+)$/.exec(id); return m ? m[1] : "main" };
+// May a limited login see (wr: change) this record?
+function coSees(u, col, d, wr) {
+  if (!u.COS) return true;
+  const has = c => u.COS.indexOf(c || "main") >= 0; coMaps(u);
+  const w = u.cw[d.workerId] || {}, p = d.projectId ? u.cp[d.projectId] || "main" : "";
+  if (col === "settings") {
+    const id = String(d.id || "");
+    if (id === "company") return has("main");
+    if (id.indexOf("co-") === 0) return has(id.slice(3));
+    if (/^(close-|bank|ye-)/.test(id)) return has(setCo(id));
+    return !wr; // shared settings: look only
+  }
+  if (col === "cands" || col === "regs") return false; // applicants belong to no company yet
+  if (col === "workers") return has(d.co) || (!wr && !!p && has(p));
+  if (CO_OWN.indexOf(col) >= 0) return has(d.co) && !(wr && col === "payslips" && !has(w.co));
+  if (col === "rates") return has(w.co) || (!wr && !!p && has(p));
+  if (CO_WP.indexOf(col) >= 0) return has(w.co) || (!!p && has(p));
+  if (CO_WV.indexOf(col) >= 0) return has(w.co) || (!wr && !!w.pid && has(u.cp[w.pid]));
+  if (CO_W.indexOf(col) >= 0) return has(w.co);
+  if (CO_P.indexOf(col) >= 0) return has(p || "main");
+  return true;
+}
+// A worker lent by another company: who they are and where they work, without pay, bank or ID details.
+function coView(u, col, d) {
+  if (!u.COS || !d) return d;
+  if (!coSees(u, col, d)) return null;
+  if (col === "workers" && u.COS.indexOf(coOf(d)) < 0) return pick(d, ["id", "co", "first", "last", "position", "nat", "projectId", "status", "start", "end", "kind", "taxProfile", "payType", "phone", "clear"]);
+  if (col === "rates" && u.COS.indexOf((u.cw[d.workerId] || {}).co || "main") < 0) return omit(d, ["pay", "payOt", "payDay"]);
+  return d;
+}
+// The company details a worker or client may see: only the companies they work with.
+function coMine(u, id) {
+  if (!u.CV) {
+    u.CV = {}; const P = u.role === "worker" ? u.PJ : u.P;
+    listCol("projects").forEach(p => { if ((P || []).indexOf(p.id) >= 0) u.CV[coOf(p)] = 1 });
+    if (u.role === "worker") { u.CV[coOfDoc("workers", u.workerId)] = 1; listCol("payslips").forEach(p => { if (p.workerId === u.workerId) u.CV[coOf(p)] = 1 }) }
+    else listCol("invoices").forEach(i => { if (i.clientId === u.clientId && i.status !== "draft") u.CV[coOf(i)] = 1 });
+  }
+  return !!u.CV[id];
+}
+// Office logins that should hear about this project or worker.
+const coHears = (userId, pid, wid) => { const c = coLimit(userId); return !c.length || (!!pid && c.indexOf(coOfDoc("projects", pid)) >= 0) || (!!wid && c.indexOf(coOfDoc("workers", wid)) >= 0) };
 
 // What this person can see of one document (null = nothing).
 // HR (the manager login) works with clients, projects and people, but never sees client finances (Alan, 14 Dec):
@@ -68,15 +128,16 @@ function view(u, col, d) {
   if (COLS.indexOf(col) < 0) return null; // _sys and anything unknown: server only, for every role
   if (col === "settings" && d.id === "register" && STAFF.indexOf(u.role) < 0) return null; // holds the secret code of the registration link
   if (STAFF.indexOf(u.role) >= 0) {
+    if (u.COS && !coSees(u, col, d)) return null;
     if (col === "regs") { if (u.reg === undefined) u.reg = canDo(u, "workers.edit"); return u.reg ? d : null } // passport and bank details of people who registered
     if (col === "cands") { if (u.rec === undefined) u.rec = canDo(u, "recruit.manage"); return u.rec ? d : null } // people who applied for work
     if (col === "audit") return u.role === "superadmin" || u.role === "admin" ? d : null;
-    return u.role === "manager" ? hrView(col, d) : d;
+    return coView(u, col, u.role === "manager" ? hrView(col, d) : d);
   }
   if (u.role === "worker") {
     const own = d.workerId === u.workerId;
     switch (col) {
-      case "settings": return /^(close-|bank|ye-)/.test(d.id) || d.id === "payroll" ? null : d;
+      case "settings": return (/^co-/.test(d.id) && !coMine(u, d.id.slice(3))) || /^(close-|bank|ye-)/.test(d.id) || d.id === "payroll" ? null : d;
       case "projects": return u.PJ.indexOf(d.id) >= 0 ? omit(d, BUDGET.concat(["rate", "otRate", "mainContractor"])) : null;
       case "clients": return u.CL.indexOf(d.id) >= 0 ? pick(d, ["id", "name", "type"]) : null;
       case "workers": return d.id === u.workerId ? d : null;
@@ -93,7 +154,7 @@ function view(u, col, d) {
   }
   if (u.role === "client") {
     switch (col) {
-      case "settings": return /^(close-|bank|ye-)/.test(d.id) || d.id === "payroll" ? null : d;
+      case "settings": return (/^co-/.test(d.id) && !coMine(u, d.id.slice(3))) || /^(close-|bank|ye-)/.test(d.id) || d.id === "payroll" ? null : d;
       case "clients": return d.id === u.clientId ? d : null;
       case "projects": return inP(u, d.id) ? omit(d, u.site ? BUDGET.concat(["rate", "otRate"]) : BUDGET.concat(["otRate"])) : null;
       case "workers": return inP(u, d.projectId) ? pick(d, ["id", "first", "last", "position", "nat", "projectId", "status", "start", "kind"]) : null;
@@ -142,7 +203,7 @@ function advRefusal(u, old, nw) {
   if (old && canon(pick(old, FX)) !== canon(pick(nw, FX)) && !(was === "requested" && is === "approved" && canon(omit(pick(old, FX), ["amount"])) === canon(omit(pick(nw, FX), ["amount"])))) return NO;
   if (is === "paid" ? !(okDate(nw.paidOn) && (nw.how === "bank" || nw.how === "cash")) : nw.paidOn || nw.how) return "Say how and when the advance was paid.";
   const dm = d => String(d || "").slice(0, 7);
-  if ((was === "paid" || is === "paid") && (monthClosed(dm(nw.paidOn)) || (old && monthClosed(dm(old.paidOn))))) return "This month is closed, so its advances stay as they are.";
+  if ((was === "paid" || is === "paid") && (monthClosed(dm(nw.paidOn), coOfDoc("workers", nw.workerId)) || (old && monthClosed(dm(old.paidOn), coOfDoc("workers", old.workerId))))) return "This month is closed, so its advances stay as they are.";
   if (!old) return is === "approved" && ap ? "" : NO;
   if (was === "requested") return (is === "approved" || is === "declined") && ap ? "" : NO;
   if (was === "approved" && is === "declined") return ap ? "" : NO;
@@ -158,6 +219,7 @@ function canWrite(u, col, old, nw) {
   if (u.ro) return false; // a read-only login (outside accountant) changes nothing
   if (col === "audit") return false; // the access log is written by the server only
   if (STAFF.indexOf(u.role) >= 0) {
+    if (u.COS && [old, nw].filter(Boolean).some(d => !coSees(u, col, d, true))) return false;
     if (col === "settings") {
       // Company-wide settings. The page hides these buttons from other roles; the server refuses them too.
       const sid = String((old || nw || {}).id || "");
@@ -167,6 +229,7 @@ function canWrite(u, col, old, nw) {
       if (sid === "privacy") return u.role === "superadmin" || u.role === "admin";
       if (sid === "payroll") return canDo(u, "payslips.manage"); // tax rates and contributions per country
       if (sid === "company") return u.role !== "manager"; // the bank account printed on invoices
+      if (/^co-/.test(sid)) return u.role === "superadmin" || u.role === "admin" || (u.role === "accountant" && !!old && !!nw); // other companies: added and deleted by the owner or an admin
     }
     if (col === "advances" && !nw) return !!old && old.status !== "paid" && canDo(u, "advances.approve"); // changes: advRefusal
     if (col === "bank" || (col === "settings" && /^(bank|ye-)/.test((old || nw || {}).id || ""))) return u.role !== "manager";
@@ -178,7 +241,7 @@ function canWrite(u, col, old, nw) {
       if (col === "costs") return [old, nw].filter(Boolean).every(hrCost);
       if (col === "settings" && /^(close-)/.test((old || nw || {}).id || "")) return false;
     }
-    if (col === "journal") { if (u.role === "manager") return false; const m = String((nw || old || {}).date || "").slice(0, 7); const c = getDoc("settings", "close-" + m); const om = old ? String(old.date || "").slice(0, 7) : m; const c2 = getDoc("settings", "close-" + om); return !(c && c.data.closedAt) && !(c2 && c2.data.closedAt) }
+    if (col === "journal") { if (u.role === "manager") return false; const d = nw || old || {}, o = old || d, m = x => String(x.date || "").slice(0, 7); return !monthClosed(m(d), coOf(d)) && !monthClosed(m(o), coOf(o)) }
     return true;
   }
   const both = [old, nw].filter(Boolean);
@@ -339,6 +402,11 @@ function workerFieldsOk(col, old, nw) {
 function validate(u, col, d) {
   const raw = JSON.stringify(d);
   if (raw.length > 3000000) return "This record is too large.";
+  if (col === "settings" && /^co-/.test(String(d.id || ""))) {
+    if (!/^co-[A-Za-z0-9_-]{1,40}$/.test(d.id) || !String(d.name || "").trim()) return "Give the company a name.";
+    if (!/^[A-Z]{2}$/.test(String(d.country || ""))) return "Choose the country of the company.";
+    if (d.vatStd !== undefined && d.vatStd !== "" && !(+d.vatStd >= 0 && +d.vatStd <= 30)) return "Check the VAT rate.";
+  }
   for (const k of (DATES[col] || [])) { const v = d[k]; if (v !== undefined && v !== "" && !okDate(v)) return "“" + k + "” must be a date." }
   for (const k of (MONTHS[col] || [])) { const v = d[k]; if (v !== undefined && v !== "" && !(typeof v === "string" && RM.test(v) && +v.slice(5) >= 1 && +v.slice(5) <= 12)) return "“" + k + "” must be a month." }
   const N = NUMS[col] || {};
@@ -437,7 +505,8 @@ function broadcast(col, key, del) {
 // paid or not, the payment date, and the history (which also records emails). Nothing can be added to a closed month or moved
 // into or out of it. Owner, admin or accountant reopen the month to correct something.
 const PAYSLIP_AFTER_CLOSE = ["id", "status", "paidOn", "history", "emailedAt"];
-function monthClosed(m) { const c = getDoc("settings", "close-" + String(m || "")); return !!(c && c.data && c.data.closedAt) }
+// Every company closes its own months: close-2026-12 is the main company's, close-2026-12:<id> another one's.
+function monthClosed(m, co) { const c = getDoc("settings", "close-" + String(m || "") + (co && co !== "main" ? ":" + co : "")); return !!(c && c.data && c.data.closedAt) }
 // the same value whatever the order of the keys; nothing, null and a missing key count as the same
 function canon(v) {
   if (v === undefined || v === null) return "null";
@@ -446,13 +515,13 @@ function canon(v) {
   return JSON.stringify(v);
 }
 function payslipFrozen(old, nw) {
-  if (old && monthClosed(old.period)) {
+  if (old && monthClosed(old.period, coOf(old))) {
     const ks = {}; Object.keys(old).concat(Object.keys(nw)).forEach(k => { ks[k] = 1 });
     if (Object.keys(ks).some(k => PAYSLIP_AFTER_CLOSE.indexOf(k) < 0 && canon(old[k]) !== canon(nw[k]))) return "This month is closed, so its payslips stay as they are.";
     return "";
   }
-  if (monthClosed(nw.period)) return "This month is closed, so its payslips stay as they are.";
+  if (monthClosed(nw.period, coOf(nw))) return "This month is closed, so its payslips stay as they are.";
   return "";
 }
 
-module.exports = { canDo, advRefusal, monthClosed, payslipFrozen, validate, hrMerge, STAFF, COLS, PERSONAL, parse, getDoc, listCol, me, view, canWrite, broadcast, canon, pick, omit, audit, changedPersonal, reqMiss, assignMiss };
+module.exports = { coLimit, coOf, coOfDoc, coExists, coHears, coSees, CO_OWN, canDo, advRefusal, monthClosed, payslipFrozen, validate, hrMerge, STAFF, COLS, PERSONAL, parse, getDoc, listCol, me, view, canWrite, broadcast, canon, pick, omit, audit, changedPersonal, reqMiss, assignMiss };

@@ -32,9 +32,10 @@ function profile(id) {
            [...new Set([w.projectId, ...D.rates.filter(x => x.workerId === id).map(x => x.projectId)])]
              .filter(Boolean)
              .map(pid => {
-               const rt = rateOf(id, pid);
+               const M = marginOf(id, pid),
+                 rt = M.rt;
                const pr = by('projects', pid);
-               return `<div><div><div class="t">${e(pr?.name)} · ${e(cname(pr?.clientId))}</div><small>${perm('see.billrates') ? `Client pays ${eur(rt.bill)}/h` : ''}${perm('see.billrates') && perm('see.wages') ? ' · ' : ''}${perm('see.wages') ? `${e(w.first)} gets ${payTxt(id, pid)}` : ''}${rt.r ? '' : ' · default rates'}</small></div><span style="display:flex;gap:8px;align-items:center">${perm('see.billrates') && perm('see.wages') && rt.bill ? `<span class="pill g">${Math.round(((rt.bill - rt.pay * (1 + TAX.emp)) / rt.bill) * 100)}% margin</span>` : ''}${perm('rates.edit') ? `<button class="sm" data-a="editRate" data-w="${e(id)}" data-p="${e(pid)}">Edit</button>` : ''}</span></div>`;
+               return `<div><div><div class="t">${e(pr?.name)} · ${e(cname(pr?.clientId))}</div><small>${perm('see.billrates') ? `Client pays ${eur(rt.bill)}/h` : ''}${perm('see.billrates') && perm('see.wages') ? ' · ' : ''}${perm('see.wages') ? `${e(w.first)} gets ${payOff(id, pid)}` : ''}${rt.r ? '' : ' · default rates'}</small></div><span style="display:flex;gap:8px;align-items:center">${perm('see.billrates') && perm('see.wages') && !M.why ? `<span class="pill ${M.mg < 0 ? 'r' : 'g'}">${Math.round(M.pct)}% margin</span>` : ''}${perm('rates.edit') ? `<button class="sm" data-a="editRate" data-w="${e(id)}" data-p="${e(pid)}">Edit</button>` : ''}</span></div>`;
              })
              .join('') || '<div class="note">Not assigned to a project.</div>'
          }</div>`

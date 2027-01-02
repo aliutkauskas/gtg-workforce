@@ -12,6 +12,11 @@ function payTxt(wid, pid) {
   const rt = rateOf(wid, pid || w?.projectId);
   return t === 'daily' ? eur(rt.payDay) + '/day' : eur(rt.pay) + '/h';
 }
+// The same for the office: a posted worker is paid a salary and a daily allowance, so an hourly or day rate says nothing.
+const payOff = (wid, pid) => {
+  const w = by('workers', wid);
+  return profOf(w) === 'a1' ? eur(a1Avg(w).gross) + '/month' : payTxt(wid, pid);
+};
 function payToggle() {
   const s = $('#fld-payType');
   if (!s) return;
@@ -66,7 +71,9 @@ function wkCountry(w) {
 const wkVals = cur =>
   cur
     ? { ...cur, taxProfile: profOf(cur), wType: wkTy(profOf(cur)), workC: wkCountry(cur) }
-    : { taxProfile: 'a1', wType: 'posted', workC: '' };
+    : coIsLT(coDef())
+      ? { taxProfile: 'a1', wType: 'posted', workC: '' }
+      : { taxProfile: CP_OWN[coCtry(coDef())] || 'std', wType: 'emp', workC: coCtry(coDef()) };
 // Each field that depends on the worker: shown only when its rule says so (ty emp|sub, c country, v tax profile).
 const WK_SHOW = {
   workC: x => !!x.ty,
@@ -99,6 +106,14 @@ function profToggle() {
   const tp = $('#fld-taxProfile'),
     f = $('#mf');
   if (!tp || !f) return;
+  // Posting with an A1 is paid by Lithuanian rules, so only a Lithuanian company offers it; others use country payroll.
+  const cf = $('#fld-co'),
+    po = f.querySelector('input[name="wType"][value="posted"]');
+  if (po && cf) {
+    const ok = coIsLT(cf.value);
+    po.closest('label').style.display = ok ? '' : 'none';
+    if (!ok && po.checked) f.querySelector('input[name="wType"][value="emp"]').checked = true;
+  }
   const ty = (f.querySelector('input[name="wType"]:checked') || {}).value || '';
   const cs = $('#fld-workC');
   let c = cs ? cs.value : '';
@@ -217,6 +232,18 @@ document.addEventListener('keydown', ev => {
 document.addEventListener('change', ev => {
   if (ev.target.id === 'fld-payType') payToggle();
   if (ev.target.id === 'fld-taxProfile' || ev.target.id === 'fld-workC' || ev.target.name === 'wType') profToggle();
+  // Another employer: an employee is employed in that company's country, unless the office picks another.
+  if (ev.target.id === 'fld-co' && $('#fld-workC')) {
+    profToggle();
+    const k = coCtry(ev.target.value),
+      c = $('#fld-workC');
+    if (
+      (document.querySelector('#mf input[name="wType"]:checked') || {}).value === 'emp' &&
+      [...c.options].some(o => o.value === k)
+    )
+      c.value = k;
+    profToggle();
+  }
   // Picking a project abroad fills in the country when it is still empty.
   if (ev.target.id === 'fld-projectId' && $('#fld-workC') && !$('#fld-workC').value) {
     const p = by('projects', ev.target.value);
