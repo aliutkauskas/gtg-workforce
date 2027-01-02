@@ -38,6 +38,8 @@ window.__gtg = {
   ltDays,
   taxChecks,
   subTax,
+  marginOf,
+  a1Avg,
   ltPcOk,
   postDays,
   taxPack,

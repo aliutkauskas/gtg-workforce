@@ -17,10 +17,13 @@ P.rates = () => {
   }
   L.sort((a, b) => cname(cOfP(a[1])).localeCompare(cname(cOfP(b[1]))) || wname(a[0]).localeCompare(wname(b[0])));
   const rows = L.map(([wid, pid]) => {
-    const rt = rateOf(wid, pid);
-    const p = by('projects', pid);
-    const mg = rt.bill - costHr(by('workers', wid), rt.pay);
-    return `<tr><td>${wlink(wid)}</td><td>${e(p?.name)}<small>${e(cname(p?.clientId))}</small></td>${sb ? (!rt.bill && ptype(p) === 'subcontracting' ? `<td class="num"><b>—</b><small>In the budget</small></td>` : `<td class="num"><b>${eur(rt.bill)}</b></td>`) : ''}${sw ? `<td class="num"><b>${payTxt(wid, pid)}</b></td>` : ''}${sb && sw ? (!rt.bill && ptype(p) === 'subcontracting' ? '<td class="num">—</td>' : `<td class="num"><b${mg < 0 ? ' class="neg"' : ''}>${eur(mg)}</b><small>${pct(rt.bill ? (mg / rt.bill) * 100 : 0)} after taxes</small></td>`) : ''}<td>${rt.r ? '<span class="pill b">Own rate</span>' : '<span class="pill n">Default</span>'}</td><td><div class="acts">${ed ? `<button class="sm" data-a="editRate" data-w="${e(wid)}" data-p="${e(pid)}">Edit</button>` : ''}</div></td></tr>`;
+    const M = marginOf(wid, pid),
+      rt = M.rt;
+    const w = by('workers', wid),
+      p = by('projects', pid);
+    const inBudget = !rt.bill && ptype(p) === 'subcontracting';
+    const none = t => `<td class="num">—${t ? `<small>${t}</small>` : ''}</td>`;
+    return `<tr><td>${wlink(wid)}</td><td>${e(p?.name)}<small>${e(cname(p?.clientId))}</small></td>${sb ? (inBudget ? none('In the budget') : rt.bill ? `<td class="num"><b>${eur(rt.bill)}</b></td>` : none('Client rate not set')) : ''}${sw ? (M.noCost === 'Pay not set' ? none('Pay not set') : `<td class="num"><b>${payOff(wid, pid)}</b>${profOf(w) === 'a1' ? '<small>Salary + allowance</small>' : ''}</td>`) : ''}${sb && sw ? (M.noCost ? none(M.noCost === 'Pay not set' ? '' : M.noCost) : `<td class="num">${eur(M.cost)}</td>`) + (M.why ? none() : `<td class="num"><b${M.mg < 0 ? ' class="neg"' : ''}>${eur(M.mg)}</b><small>${pct(M.pct)}</small></td>`) : ''}<td>${rt.r ? '<span class="pill b">Own rate</span>' : '<span class="pill n">Default</span>'}</td><td><div class="acts">${ed ? `<button class="sm" data-a="editRate" data-w="${e(wid)}" data-p="${e(pid)}">Edit</button>` : ''}</div></td></tr>`;
   });
   return (
     head(
@@ -41,13 +44,16 @@ P.rates = () => {
         'Project & client',
         ...(sb ? ['#Client pays /h'] : []),
         ...(sw ? ['#Worker gets'] : []),
-        ...(sb && sw ? ['#Our margin /h'] : []),
+        ...(sb && sw ? ['#Costs us /h', '#Our margin /h'] : []),
         'Type',
         ''
       ],
       rows
     ) +
-    `<p class="note">“Default” means no personal rate is set yet, so the project's client rate and the worker's default pay are used. Rates apply to new invoices and payslips; ones already created keep their amounts.</p>`
+    `<p class="note">“Default” means no personal rate is set yet, so the project's client rate and the worker's default pay are used. Rates apply to new invoices and payslips; ones already created keep their amounts.</p>` +
+    (sb && sw
+      ? `<p class="note">Our margin = client pays − costs us. “Costs us” is the pay plus employer contributions. For posted workers (A1) it is the salary, daily allowance and contributions of an average month this year, divided by its working hours. Housing, cars and flights are not in it; see Budgets for those.</p>`
+      : '')
   );
 };
 
@@ -67,11 +73,13 @@ Object.assign(A, {
           ? [{ k: 'bill', t: 'number', l: 'Client pays €/h (optional on subcontracting projects)' }]
           : []),
         ...(perm('see.wages')
-          ? payT(w) === 'daily'
-            ? [{ k: 'payDay', t: 'number', l: 'Worker gets €/day gross', req: 1 }]
-            : payT(w) === 'monthly'
-              ? []
-              : [{ k: 'pay', t: 'number', l: payTL(w), req: 1 }]
+          ? profOf(w) === 'a1' && w
+            ? []
+            : payT(w) === 'daily'
+              ? [{ k: 'payDay', t: 'number', l: 'Worker gets €/day gross', req: 1 }]
+              : payT(w) === 'monthly'
+                ? []
+                : [{ k: 'pay', t: 'number', l: payTL(w), req: 1 }]
           : [])
       ],
       { workerId: wid, projectId: pid || w?.projectId, bill: ex?.bill, pay: ex?.pay, payDay: ex?.payDay },
