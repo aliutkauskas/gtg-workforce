@@ -67,8 +67,6 @@ function form(title, fields, vals, save, extra = '', wide, btn = 'Save') {
               `<label class="segc"><input type="radio" name="${f.k}" value="${e(ov)}"${String(v) === String(ov) ? ' checked' : ''}${f.req ? ' required' : ''}><span><b>${e(ol)}</b>${sub ? `<small>${e(sub)}</small>` : ''}</span></label>`
           )
           .join('')}</fieldset>`;
-      // A VAT rate saved earlier stays in the list, also when it is not a rate of this company's country.
-      if (f.k === 'vatRate' && v && !f.o.some(x => String(x[0]) === String(v))) f.o = [[String(v), v + '%'], ...f.o];
       if (f.t === 'select') inp = `<select id="${id}" name="${f.k}"${f.req ? ' required' : ''}>${opt(f.o, v, f.blank)}</select>`;
       else if (f.t === 'checks') {
         const sel = Array.isArray(v) ? v : [];

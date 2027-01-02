@@ -9,12 +9,7 @@ function certDraft(b) {
   const x = bx(b),
     dr = invDraft(b),
     c = by('clients', dr.clientId) || { vat: x.clientVat };
-  const co = dr.projectId ? coOfP(dr.projectId) : billCo(b);
-  const vatRate = vatList(co, '', '').some(v => v[0] === x.vatRate && v[0] !== '0')
-    ? x.vatRate
-    : rcDef(c, co)
-      ? 'rc'
-      : String(vatStd(co));
+  const vatRate = ['21', '9', '5', 'rc'].includes(x.vatRate) ? x.vatRate : rcDef(c) ? 'rc' : '21';
   return { ...dr, net: x.net, vatRate, ready: !!(dr.clientId && +x.net > 0) };
 }
 // The invoice already made from this certificate, or the claim on this project that already asks for the same money.
@@ -83,13 +78,11 @@ async function certInvoice(b) {
     clientId = c.id;
   }
   const c = by('clients', clientId) || {},
-    rc = dr.vatRate === 'rc',
-    co = dr.projectId ? coOfP(dr.projectId) : billCo(b);
+    rc = dr.vatRate === 'rc';
   const i = {
     id: uid('inv'),
-    co,
     ...certBody(x, dr.net),
-    number: nextInvNo(co),
+    number: nextInvNo(),
     clientId,
     projectId: dr.projectId || '',
     period: (x.periodStart || x.date || today).slice(0, 7),
@@ -149,7 +142,7 @@ async function certUpload(file) {
   let b;
   try {
     const st = await storeFile(file);
-    const rec = { fileUrl: st.fileUrl, fileName: file.name, fileType: st.fileType || file.type || '', as: 'cert', co: coDef() };
+    const rec = { fileUrl: st.fileUrl, fileName: file.name, fileType: st.fileType || file.type || '', as: 'cert' };
     if (aiSrv()) b = await GTG_SERVER.api('/api/gtg/bills/read', { method: 'POST', json: rec });
     else {
       b = {

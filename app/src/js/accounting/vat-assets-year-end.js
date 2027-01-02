@@ -395,7 +395,7 @@ function glYear() {
     m => m < today.slice(0, 7) && E.some(x => x.date.startsWith(m))
   );
   const open = ms.filter(m => !closeDoc(m).closedAt);
-  const st = by('settings', setKey('ye-' + y)) || {};
+  const st = by('settings', 'ye-' + y) || {};
   const inc = -sum(
       Object.keys(R).filter(a => a[0] === '5'),
       a => v(R, a)
@@ -519,24 +519,24 @@ Object.assign(A, {
   faNew: () => faForm(null),
   faEdit: d => faForm((D.assets || []).find(a => a.id === d.id)),
   yeBank: d => {
-    const c = by('settings', setKey('ye-' + d.y)) || { id: setKey('ye-' + d.y) };
+    const c = by('settings', 'ye-' + d.y) || { id: 'ye-' + d.y };
     form(
       'Bank balance on 31 December ' + d.y,
       [{ k: 'bankStmt', t: 'number', l: 'Balance on the Luminor statement €', req: 1 }],
       c,
       async o => {
-        await put('settings', { ...c, id: setKey('ye-' + d.y), bankStmt: o.bankStmt });
+        await put('settings', { ...c, id: 'ye-' + d.y, bankStmt: o.bankStmt });
         toast('Saved');
       }
     );
   },
   yeSent: d => {
-    const c = by('settings', setKey('ye-' + d.y)) || { id: setKey('ye-' + d.y) };
-    put('settings', { ...c, id: setKey('ye-' + d.y), sent: today });
+    const c = by('settings', 'ye-' + d.y) || { id: 'ye-' + d.y };
+    put('settings', { ...c, id: 'ye-' + d.y, sent: today });
     toast('Marked sent');
   },
   ptEdit: d => {
-    const c = by('settings', setKey('ye-' + d.y)) || { id: setKey('ye-' + d.y) };
+    const c = by('settings', 'ye-' + d.y) || { id: 'ye-' + d.y };
     const [std, small] = PTR(d.y);
     form(
       'Profit tax ' + d.y,
@@ -557,7 +557,7 @@ Object.assign(A, {
       ],
       c,
       async o => {
-        await put('settings', { ...c, id: setKey('ye-' + d.y), ptRate: o.ptRate, ptNonDed: o.ptNonDed, ptLoss: o.ptLoss });
+        await put('settings', { ...c, id: 'ye-' + d.y, ptRate: o.ptRate, ptNonDed: o.ptNonDed, ptLoss: o.ptLoss });
         toast('Saved');
       }
     );

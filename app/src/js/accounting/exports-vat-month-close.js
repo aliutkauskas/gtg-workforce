@@ -56,12 +56,18 @@ async function saveText(name, text, type = 'text/csv') {
     1
   );
 }
-const VATR = co => vatList(co || coDef(), '0% / not VAT registered', 'Reverse charge (0%, self-assessed)');
+const VATR = [
+  ['21', '21%'],
+  ['9', '9%'],
+  ['5', '5%'],
+  ['0', '0% / not VAT registered'],
+  ['rc', 'Reverse charge (0%, self-assessed)']
+];
 const cVat = c => {
-  const r = String(c.vatRate ?? vatStd(coOf(c)));
+  const r = String(c.vatRate ?? '21');
   const net = +c.amount || 0;
   return r === 'rc'
-    ? { rc: true, rate: 0, net, vat: 0, self: (net * vatStd(coOf(c))) / 100 }
+    ? { rc: true, rate: 0, net, vat: 0, self: net * 0.21 }
     : { rc: false, rate: +r, net, vat: (net * +r) / 100, self: 0 };
 };
 const invMonth = i => (i.issued || '').slice(0, 7);
@@ -178,10 +184,9 @@ function vatOf(m) {
     rcVat = sum(co, x => x.self);
   return { sNet, sVat, pNet, pVat, rcNet, rcVat, pay: sVat + rcVat - pVat - rcVat, n: inv.length, c: co.length };
 }
-// co: the company whose month it is; the picked one when not given.
-const closeDoc = (m, co) => by('settings', setKey('close-' + m, co)) || {};
+const closeDoc = m => by('settings', 'close-' + m) || {};
 function markClose(k, m) {
   m = m || F.cm || prevMonth;
   const d = closeDoc(m);
-  put('settings', { ...d, id: setKey('close-' + m), done: { ...(d.done || {}), [k]: today } });
+  put('settings', { ...d, id: 'close-' + m, done: { ...(d.done || {}), [k]: today } });
 }

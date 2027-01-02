@@ -144,7 +144,7 @@ function ctForm(wid) {
           return false;
         }
       }
-      const body = `WORK CONTRACT\n\nEmployer: ${COMP(coOf(w)).name || 'GTGlobal Engineering'}\nWorker: ${wn(w)}\nPosition: ${o.cPos || w.position || ''}\nWork starts: ${fd(o.cStart)}\nContract: ${o.cType === 'fixed' ? 'fixed-term' + (o.cEnd ? ', until ' + fd(o.cEnd) : '') : 'open-ended'}\n\n${ESM() ? 'The full contract is attached above. You sign the PDF itself with Smart-ID, Mobile-ID or an ID card, through the link Dokobit emails you.' : (st.fileUrl ? 'The full contract is attached above. ' : '') + 'By signing here you confirm that you have read the contract and agree to it.'}`;
+      const body = `WORK CONTRACT\n\nEmployer: ${COMP().name || 'GTGlobal Engineering'}\nWorker: ${wn(w)}\nPosition: ${o.cPos || w.position || ''}\nWork starts: ${fd(o.cStart)}\nContract: ${o.cType === 'fixed' ? 'fixed-term' + (o.cEnd ? ', until ' + fd(o.cEnd) : '') : 'open-ended'}\n\n${ESM() ? 'The full contract is attached above. You sign the PDF itself with Smart-ID, Mobile-ID or an ID card, through the link Dokobit emails you.' : (st.fileUrl ? 'The full contract is attached above. ' : '') + 'By signing here you confirm that you have read the contract and agree to it.'}`;
       const rid = uid('rq');
       await put('requests', {
         id: rid,

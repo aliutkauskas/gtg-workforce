@@ -48,7 +48,6 @@ Object.assign(A, {
     form(
       cur ? 'Edit tool' : 'Add tool',
       [
-        ...coField(),
         { k: 'name', l: 'Tool / equipment', req: 1, full: 1 },
         {
           k: 'category',

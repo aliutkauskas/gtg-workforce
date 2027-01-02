@@ -18,7 +18,7 @@ P.payslips = () => {
   const rows = L.map(p => {
     const c = pay(p),
       iv = c.prof === 'sub';
-    return `<tr>${fin ? `<td>${wlink(p.workerId)}${coTag(coOf(p))}${iv ? `<small>Invoice ${e(docNoOf(p))}</small>` : ''}</td>` : `<td>${fm(p.period)}${iv ? `<small>Invoice ${e(docNoOf(p))}</small>` : ''}</td>`}<td class="num">${c.lt ? `${num(c.lt.days)} days` : iv ? `${num(pHrs(p))} h` : `${num(Math.round(((+p.hours || 0) / DAYH) * 100) / 100)} days`}</td><td class="num">${eur(c.gross)}</td><td class="num">${iv ? (c.gpm ? eur(c.gpm) + `<small>Income tax withheld ${Math.round(c.wh * 100)}%</small>` : c.vat ? eur(c.vat) + '<small>VAT</small>' : '—<small>Self-employed invoice</small>') : eur(c.tax) + `<small>${e(profName(c.prof, c.ctry))}</small>`}</td><td class="num">${c.ded ? eur(c.ded) : '—'}<small>${c.ded ? ((p.deds || []).length ? 'housing and other' : 'housing') : ''}</small></td><td class="num"><b>${eur(c.net)}</b></td><td>${pill(p.status)}${p.paidOn ? `<small class="nw">${fd(p.paidOn)}</small>` : ''}</td><td><div class="acts">${pm && p.status !== 'paid' ? `<button class="sm ok" data-a="payPaid" data-id="${e(p.id)}">Mark paid</button>` : ''}${pm ? `<button class="sm" data-a="payEdit" data-id="${e(p.id)}">Edit</button>` : ''}<button class="sm" data-a="viewPay" data-id="${e(p.id)}">View</button>${payDelOk(p) ? `<button class="sm btx" data-a="payDel" data-id="${e(p.id)}" title="Delete" aria-label="Delete">${ic('trash')}</button>` : ''}</div></td></tr>`;
+    return `<tr>${fin ? `<td>${wlink(p.workerId)}${iv ? `<small>Invoice ${e(docNoOf(p))}</small>` : ''}</td>` : `<td>${fm(p.period)}${iv ? `<small>Invoice ${e(docNoOf(p))}</small>` : ''}</td>`}<td class="num">${c.lt ? `${num(c.lt.days)} days` : iv ? `${num(pHrs(p))} h` : `${num(Math.round(((+p.hours || 0) / DAYH) * 100) / 100)} days`}</td><td class="num">${eur(c.gross)}</td><td class="num">${iv ? (c.gpm ? eur(c.gpm) + `<small>Income tax withheld ${Math.round(c.wh * 100)}%</small>` : c.vat ? eur(c.vat) + '<small>VAT</small>' : '—<small>Self-employed invoice</small>') : eur(c.tax) + `<small>${e(profName(c.prof, c.ctry))}</small>`}</td><td class="num">${c.ded ? eur(c.ded) : '—'}<small>${c.ded ? ((p.deds || []).length ? 'housing and other' : 'housing') : ''}</small></td><td class="num"><b>${eur(c.net)}</b></td><td>${pill(p.status)}${p.paidOn ? `<small class="nw">${fd(p.paidOn)}</small>` : ''}</td><td><div class="acts">${pm && p.status !== 'paid' ? `<button class="sm ok" data-a="payPaid" data-id="${e(p.id)}">Mark paid</button>` : ''}${pm ? `<button class="sm" data-a="payEdit" data-id="${e(p.id)}">Edit</button>` : ''}<button class="sm" data-a="viewPay" data-id="${e(p.id)}">View</button>${payDelOk(p) ? `<button class="sm btx" data-a="payDel" data-id="${e(p.id)}" title="Delete" aria-label="Delete">${ic('trash')}</button>` : ''}</div></td></tr>`;
   });
   const per = [...new Set([thisMonth, prevMonth, ...D.payslips.map(p => p.period)])].sort().reverse();
   const meSub = r === 'worker' && isSub(by('workers', S.id));
@@ -64,7 +64,7 @@ P.payslips = () => {
 Object.assign(A, {
   genPay: () =>
     form('Generate payslips', [{ k: 'period', t: 'month', l: 'Month', d: F.period, req: 1 }], {}, async o => {
-      if (closeDoc(o.period, coCur()).closedAt) {
+      if (closeDoc(o.period).closedAt) {
         toast(`${fm(o.period)} is closed, so its payslips and invoices stay as they are`, 'bad');
         return false;
       }
@@ -80,21 +80,12 @@ Object.assign(A, {
         unchk = {};
       // Basic country payroll: the official exchange rates of the month, asked once per country before the payslips are made.
       const FX = {};
-      for (const c of new Set(
-        ownWs()
-          .filter(w => profOf(w) === 'std')
-          .map(w => w.workC || '')
-      )) {
+      for (const c of new Set(D.workers.filter(w => profOf(w) === 'std').map(w => w.workC || ''))) {
         const R = cpRule(c);
         FX[c] = cpSet(R) ? await cpFx(R, o.period) : null;
       }
-      const shut = new Set();
-      ownWs().forEach(w0 => {
+      D.workers.forEach(w0 => {
         if (ex.has(w0.id)) return;
-        if (closeDoc(o.period, coOf(w0)).closedAt) {
-          shut.add(coOf(w0));
-          return;
-        }
         let w = w0;
         const t = payT(w),
           pf = profOf(w);
@@ -204,11 +195,6 @@ Object.assign(A, {
         out.push(advOnPayslip(x));
       });
       F.period = o.period;
-      if (shut.size)
-        setTimeout(
-          () => toast(`${fm(o.period)} is closed for ${[...shut].map(coName).join(', ')}, so no payslips were made there`, 'bad'),
-          400
-        );
       await putMany('payslips', out);
       const ns = out.filter(y => y.profile === 'sub').length;
       const np = out.length - ns;
@@ -265,7 +251,7 @@ Object.assign(A, {
       toast('This one is marked as paid. Only the owner, an admin or the accountant can delete it.', 'bad');
       return;
     }
-    if (closeDoc(p.period, coOf(p)).closedAt) {
+    if (closeDoc(p.period).closedAt) {
       toast(`${fm(p.period)} is closed, so its payslips and invoices stay as they are`);
       return;
     }

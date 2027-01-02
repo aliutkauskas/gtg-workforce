@@ -106,7 +106,6 @@ const IC = {
 const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n] || ''}</svg>`;
 const PIC = {
   quotes: 'file',
-  companies: 'building',
   cvar: 'edit',
   ledger: 'book',
   privacy: 'shield',
@@ -163,7 +162,6 @@ const PGRP = {
   money: 'Office',
   privacy: 'Office',
   sodra: 'Office',
-  companies: 'Office',
   logins: 'Office',
   email: 'Office',
   perms: 'Office'

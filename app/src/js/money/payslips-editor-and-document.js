@@ -140,7 +140,7 @@ document.addEventListener('submit', ev => {
 });
 const sinvNo = (per, k) => {
   const pre = 'SB-' + per.replace('-', '') + '-';
-  const used = RAW.payslips.filter(p => (p.docNo || '').startsWith(pre)).map(p => +p.docNo.slice(pre.length) || 0);
+  const used = D.payslips.filter(p => (p.docNo || '').startsWith(pre)).map(p => +p.docNo.slice(pre.length) || 0);
   return pre + String(Math.max(0, ...used) + 1 + k).padStart(3, '0');
 };
 const docNoOf = p =>
@@ -159,7 +159,7 @@ const payWord = p => (isInvP(p) ? 'Invoice' : pay(p).svc ? 'Payment statement' :
 function sinvDoc(p) {
   const w = by('workers', p.workerId) || {};
   const c = pay(p);
-  const co = COMP(coOf(p));
+  const co = COMP();
   const pr = by('projects', p.projectId || w.projectId);
   const row = (a, b, cc, d, cl = '') =>
     `<tr class="${cl}"><td>${a}</td><td class="am">${b}</td><td class="am">${cc}</td><td class="am">${d}</td></tr>`;
@@ -209,7 +209,7 @@ function payDoc(p, emp) {
   const w = by('workers', p.workerId) || {};
   const c = pay(p);
   if (c.prof === 'sub' && !c.svc) return sinvDoc(p);
-  const co = COMP(coOf(p));
+  const co = COMP();
   const row = (l, v, cl = '') => `<tr class="${cl}"><td>${l}</td><td class="am">${v}</td></tr>`;
   const pm = perm('payslips.manage');
   const sub_ = c.prof === 'sub',
@@ -288,7 +288,7 @@ Object.assign(A, {
   payEdit: d => {
     const p = by('payslips', d.id);
     if (!p) return;
-    if (closeDoc(p.period, coOf(p)).closedAt) {
+    if (closeDoc(p.period).closedAt) {
       toast(`${fm(p.period)} is closed, so its payslips and invoices stay as they are`, 'bad');
       return;
     }

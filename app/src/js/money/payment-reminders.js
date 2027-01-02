@@ -14,9 +14,9 @@ function chaseSync(force) {
     CHK = '';
     return;
   }
-  const U = RAW.invoices.filter(i => i.status === 'sent');
-  const k = JSON.stringify([S.role, U.map(i => [i, by('clients', i.clientId)]), coAll()]);
-  if (S.cos || CHB || (!force && k === CHK)) return; // reminders run for all companies together
+  const U = D.invoices.filter(i => i.status === 'sent');
+  const k = JSON.stringify([S.role, U.map(i => [i, by('clients', i.clientId)]), COMP()]);
+  if (CHB || (!force && k === CHK)) return;
   CHK = k;
   CHB = 1;
   return chaseGet().finally(() => {

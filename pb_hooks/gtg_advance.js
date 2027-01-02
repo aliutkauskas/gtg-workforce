@@ -32,7 +32,7 @@ function afterSave(u, key, old, nw) {
     const X = require(`${__hooks}/gtg_push.js`), amt = eur(nw.amount), tag = "adv-" + key;
     const note = nw.answer ? " " + String(nw.answer).slice(0, 120) : "";
     const wd = L.getDoc("workers", nw.workerId), name = wd ? [wd.data.first, wd.data.last].filter(Boolean).join(" ") : "";
-    const office = (act) => $app.findAllRecords("users").filter((r) => r.id !== u.id && !r.getBool("disabled") && !r.getBool("readOnly") && L.canDo({ role: r.getString("role") }, act) && L.coHears(r.id, "", nw.workerId)).map((r) => r.id);
+    const office = (act) => $app.findAllRecords("users").filter((r) => r.id !== u.id && !r.getBool("disabled") && !r.getBool("readOnly") && L.canDo({ role: r.getString("role") }, act)).map((r) => r.id);
     const worker = (m) => X.toUsers(X.workerUsers(nw.workerId), Object.assign({ url: "#advances", tag }, m));
     if (is === "requested") X.toUsers(office("advances.approve"), { title: "Advance to approve", body: name + " asks for " + amt, url: "#advances", tag, lt: { title: "Patvirtinkite avansą", body: name + " prašo " + amt } });
     if (is === "approved" && was !== "paid") {

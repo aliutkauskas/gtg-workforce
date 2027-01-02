@@ -36,8 +36,7 @@ const SHORT = {
   housing: 'Housing',
   budget: 'Budgets',
   costs: 'Bills',
-  close: 'Month-end',
-  companies: 'Companies'
+  close: 'Month-end'
 };
 const TABPRI = {
   worker: ['wdash', 'mywork', 'hours', 'docs', 'flights', 'payslips'],

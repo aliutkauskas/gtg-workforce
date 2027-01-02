@@ -53,12 +53,10 @@ async function put(col, obj) {
     obj = { ...obj };
     delete obj._override;
   }
-  const i = RAW[col].findIndex(x => x.id === obj.id);
-  const prev = i < 0 ? undefined : RAW[col][i];
-  coStamp(col, obj, i < 0);
-  if (i < 0) RAW[col].push(obj);
-  else RAW[col][i] = obj;
-  SCV = {};
+  const i = D[col].findIndex(x => x.id === obj.id);
+  const prev = i < 0 ? undefined : D[col][i];
+  if (i < 0) D[col].push(obj);
+  else D[col][i] = obj;
   schedule();
   if (mode === 'live' || mode === 'slow') {
     try {
@@ -69,10 +67,10 @@ async function put(col, obj) {
       if (SUB) SUB.ok++;
     } catch (er) {
       // Not saved: put the screen back as it was, so nothing looks saved that is not.
-      const j = RAW[col].findIndex(x => x === obj);
+      const j = D[col].findIndex(x => x === obj);
       if (j >= 0) {
-        if (prev === undefined) RAW[col].splice(j, 1);
-        else RAW[col][j] = prev;
+        if (prev === undefined) D[col].splice(j, 1);
+        else D[col][j] = prev;
       }
       schedule();
       toast(saveMsg(er), 'bad');
@@ -86,16 +84,16 @@ async function putMany(col, objs) {
   for (const o of objs) await put(col, o);
 }
 async function del(col, id) {
-  const i = RAW[col].findIndex(x => x.id === id),
-    prev = i < 0 ? null : RAW[col][i];
-  D[col] = RAW[col].filter(x => x.id !== id);
+  const i = D[col].findIndex(x => x.id === id),
+    prev = i < 0 ? null : D[col][i];
+  D[col] = D[col].filter(x => x.id !== id);
   schedule();
   if (db && mode !== 'preview') {
     try {
       await db.collection(col).doc(id).delete();
     } catch (er) {
-      if (prev && !RAW[col].some(x => x.id === id)) {
-        RAW[col].splice(Math.min(i, RAW[col].length), 0, prev);
+      if (prev && !D[col].some(x => x.id === id)) {
+        D[col].splice(Math.min(i, D[col].length), 0, prev);
         schedule();
       }
       toast('Not deleted. ' + (er && er.message ? er.message : 'Check the connection and try again.'), 'bad');

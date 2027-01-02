@@ -62,7 +62,7 @@ function keep(e, colName, id, d, files) {
 // A phone reminder to the people in the office who answer these.
 function tell(act, id, body, title, lt) {
   try {
-    require(`${__hooks}/gtg_push.js`).toUsers($app.findAllRecords("users").filter((r) => !r.getBool("disabled") && L.canDo({ role: r.getString("role") }, act) && !L.coLimit(r.id).length).map((r) => r.id),
+    require(`${__hooks}/gtg_push.js`).toUsers($app.findAllRecords("users").filter((r) => !r.getBool("disabled") && L.canDo({ role: r.getString("role") }, act)).map((r) => r.id),
       { title, body, url: "#recruit", tag: "cand-" + id, lt: { title: lt, body } });
   } catch (x) { console.log("application message failed", x) }
 }

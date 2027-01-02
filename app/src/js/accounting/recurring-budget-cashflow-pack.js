@@ -10,7 +10,7 @@
  *   payouts, budget and the i.SAF files, for the accountant.
  */
 // ---------- repeating invoices and bills ----------
-const recSet = () => by('settings', setKey('ye-recur')) || { id: setKey('ye-recur'), items: [] };
+const recSet = () => by('settings', 'ye-recur') || { id: 'ye-recur', items: [] };
 const recItems = () => recSet().items || [];
 const mAdd = (m, n) => {
   let [y, mo] = m.split('-').map(Number);
@@ -47,7 +47,7 @@ async function recMake(r, m) {
       date: d,
       due: addDays(d, +r.terms || 14),
       amount: r2(+r.amount || 0),
-      vatRate: r.vatRate ?? String(vatStd(coDef())),
+      vatRate: r.vatRate ?? '21',
       status: 'unpaid',
       projectId: r.projectId || '',
       recurId: r.id,
@@ -57,12 +57,11 @@ async function recMake(r, m) {
   }
   const c = by('clients', r.clientId);
   if (!c) return false;
-  const rco = r.projectId ? coOfP(r.projectId) : coDef();
-  const rc = rcDef(c, rco);
+  const rc = rcDef(c);
   await put('invoices', {
     id: uid('inv'),
     kind: 'items',
-    number: nextInvNo(rco),
+    number: nextInvNo(),
     clientId: r.clientId,
     projectId: r.projectId || '',
     period: m,
@@ -70,7 +69,7 @@ async function recMake(r, m) {
     due: addDays(d, +c.terms || 30),
     periodTxt: fm(m),
     status: 'draft',
-    vatRate: rc ? 0 : r.vatRate != null && r.vatRate !== '' ? +r.vatRate : vatStd(rco),
+    vatRate: rc ? 0 : r.vatRate != null && r.vatRate !== '' ? +r.vatRate : 21,
     rc,
     lines: (r.lines || []).map(l => ({ desc: l.desc, qty: +l.qty || 1, unit: l.unit || '', price: +l.price || 0 })),
     attn: c.contact || '',
@@ -91,14 +90,7 @@ async function recMakeAll() {
   render();
 }
 function recForm(r, kind) {
-  const x = r || {
-    kind: kind || 'inv',
-    from: thisMonth,
-    day: 1,
-    every: 1,
-    vatRate: String(vatStd(coDef())),
-    lines: [{ qty: 1 }]
-  };
+  const x = r || { kind: kind || 'inv', from: thisMonth, day: 1, every: 1, vatRate: '21', lines: [{ qty: 1 }] };
   const k = x.kind;
   const v = { ...x, off: x.off ? '1' : '', every: String(x.every || 1) };
   (x.lines || []).forEach((l, i) => {
@@ -112,13 +104,13 @@ function recForm(r, kind) {
           { k: 'supplier', l: 'Supplier', req: 1 },
           { k: 'category', t: 'select', l: 'Category', o: BCATS.map(c => [c, c]) },
           { k: 'amount', t: 'number', l: 'Amount € excl. VAT', req: 1 },
-          { k: 'vatRate', t: 'select', l: 'VAT', o: VATR() },
+          { k: 'vatRate', t: 'select', l: 'VAT', o: VATR },
           { k: 'terms', t: 'number', l: 'Days to pay', d: 14 },
           { k: 'supplierCode', l: 'Supplier company code' }
         ]
       : [
           { k: 'clientId', t: 'select', l: 'Client', o: D.clients.map(c => [c.id, c.name]), req: 1 },
-          { k: 'vatRate', t: 'select', l: 'VAT (reverse charge is set by the client)', o: VATR() },
+          { k: 'vatRate', t: 'select', l: 'VAT (reverse charge is set by the client)', o: VATR },
           ...[0, 1, 2].flatMap(i => [
             { t: 'h', l: 'Line ' + (i + 1) },
             { k: 'd' + i, l: 'Description', full: 1, req: !i },
@@ -202,7 +194,7 @@ function recForm(r, kind) {
       }
       const cur = recSet();
       const items = (cur.items || []).filter(z => z.id !== it.id).concat(it);
-      await put('settings', { ...cur, id: setKey('ye-recur'), items });
+      await put('settings', { ...cur, id: 'ye-recur', items });
       toast('Saved');
     },
     r ? `<button type="button" class="no" data-a="recDel" data-id="${e(r.id)}" style="margin-right:auto">Delete</button>` : '',
@@ -347,7 +339,7 @@ const BGR = [
   ['off', 'Office, insurance and bank fees', a => ['6110', '6120', '6130'].includes(a)],
   ['oth', 'Other costs', a => a[0] === '6']
 ];
-const budSet = y => by('settings', setKey('ye-budget-' + y)) || { id: setKey('ye-budget-' + y), rows: {} };
+const budSet = y => by('settings', 'ye-budget-' + y) || { id: 'ye-budget-' + y, rows: {} };
 const bgOf = a => BGR.find(g => g[2](a));
 // Actual by group and month (euros) for the year.
 function budActual(E, y) {
@@ -429,7 +421,7 @@ function budForm(g, y) {
         return false;
       }
       const arr = Array.from({ length: 12 }, (_, i) => r2(all ? +all : +o['m' + i] || 0));
-      await put('settings', { ...cur, id: setKey('ye-budget-' + y), rows: { ...(cur.rows || {}), [g]: arr } });
+      await put('settings', { ...cur, id: 'ye-budget-' + y, rows: { ...(cur.rows || {}), [g]: arr } });
       toast('Plan saved');
     },
     '',
@@ -441,7 +433,7 @@ async function budCopy(y) {
   const rows = {};
   BGR.forEach(g => (rows[g[0]] = A_[g[0]].map(v => Math.round(v))));
   const cur = budSet(y);
-  await put('settings', { ...cur, id: setKey('ye-budget-' + y), rows });
+  await put('settings', { ...cur, id: 'ye-budget-' + y, rows });
   toast(`Plan ${y} filled from ${+y - 1}. Change what will be different.`);
 }
 function budRows(E, y) {
@@ -651,7 +643,7 @@ Object.assign(A, {
   recEdit: d => recForm(recItems().find(r => r.id === d.id)),
   recDel: async d => {
     const cur = recSet();
-    await put('settings', { ...cur, id: setKey('ye-recur'), items: (cur.items || []).filter(r => r.id !== d.id) });
+    await put('settings', { ...cur, id: 'ye-recur', items: (cur.items || []).filter(r => r.id !== d.id) });
     close();
     toast('Deleted. Documents already made stay.');
   },

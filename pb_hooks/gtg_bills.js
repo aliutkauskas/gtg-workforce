@@ -418,16 +418,12 @@ function tidyDoc(raw) {
   return { isDocument: r.is_document !== false, type: DOCTYPES.indexOf(r.doc_type) >= 0 ? r.doc_type : "Other", title: clean(r.title, 100), holder: clean(r.holder, 80), number: clean(r.number, 40), issued: okDay(r.issued), expires: okDay(r.expires), country: clean(r.country, 60), note: clean(r.note, 200) };
 }
 // Our own company, from Company details: the reader is told who we are, and tidy() uses it to tell sent from received.
-function ourId(data) {
-  const c = data ? null : L.getDoc("settings", "company"), d = data || (c ? c.data || {} : {});
+function ourId() {
+  const c = L.getDoc("settings", "company"); const d = c ? c.data || {} : {};
   return { name: String(d.legalName || d.name || "").slice(0, 120), alt: /^trading as\s+/i.test(String(d.tagline || "")) ? String(d.tagline).replace(/^trading as\s+/i, "").slice(0, 120) : "", code: String(d.code || "").slice(0, 20), vat: String(d.vat || "").slice(0, 20), iban: String(d.iban || "").slice(0, 40) };
 }
-// All our companies (branches in other countries too), each with its id.
-function ours() { return [Object.assign(ourId(), { id: "main" })].concat(L.listCol("settings").filter((s) => /^co-/.test(s.id)).map((s) => Object.assign(ourId(s), { id: s.id.slice(3) }))) }
 function ourLine() {
-  return ours().filter((d) => d.name).map(oneLine).join("; also our own company: ");
-}
-function oneLine(d) {
+  const d = ourId(); if (!d.name) return "";
   return d.name + (d.code ? ", company code " + d.code : "") + (d.vat ? ", VAT code " + d.vat : "") + (d.alt ? ", trading as " + d.alt : "");
 }
 function errText(res) {
@@ -483,7 +479,6 @@ const FORMS = /\b(uab|mb|ab|vsi|ii|oy|oyj|gmbh|ltd|llc|sia|as|ou|plc|inc|co|comp
 const nameKey = (v) => String(v == null ? "" : v).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, " ").replace(FORMS, " ").replace(/\s+/g, " ").trim();
 function isUs(p, us) {
   if (!us) return false;
-  if (Array.isArray(us)) return us.some((x) => isUs(p, x));
   const vat = (v) => idKey(v).replace(/^[A-Z]{2}/, "");
   if (us.code && idKey(p.code) && idKey(p.code) === idKey(us.code)) return true;
   if (us.vat && idKey(p.vat) && vat(p.vat) === vat(us.vat)) return true;
@@ -504,9 +499,7 @@ function tidy(raw, us, as) {
   if (as === "cert" && buyerUs && !sellerUs) { const t = seller; seller = buyer; buyer = Object.assign({ address: "" }, t); sellerUs = true; buyerUs = false }
   // We issued it: an invoice to a client. Otherwise it is a bill from the seller.
   const sale = cert || (sellerUs && !buyerUs);
-  const mine = Array.isArray(us) && us.length > 1 ? us.filter((c) => isUs(sale ? seller : buyer, c))[0] : null; // which of our companies
   const x = {
-    ...(mine ? { our: mine.id } : {}),
     isInvoice: r.is_invoice !== false, docType: cert ? "payment_certificate" : ["invoice", "credit_note", "receipt", "proforma", "statement", "payment_certificate", "other"].indexOf(r.doc_type) >= 0 ? r.doc_type : "invoice",
     dir: sale ? "sale" : "buy",
     supplier: sale ? "" : seller.name, supplierCode: sale ? "" : seller.code, supplierVat: sale ? "" : seller.vat, supplierIban: sale ? "" : seller.iban,
@@ -576,7 +569,7 @@ function newKey() { return "b" + Date.now().toString(36) + $security.randomStrin
 
 // What can be read: who may ask, the instructions, the answer shape and the clean-up for each.
 const KINDS = {
-  bill: { roles: READERS, schema: SCHEMA, system: () => system(ourLine()), tidy: (raw, as) => tidy(raw, ours(), as) },
+  bill: { roles: READERS, schema: SCHEMA, system: () => system(ourLine()), tidy: (raw, as) => tidy(raw, ourId(), as) },
   flight: { roles: L.STAFF, schema: FSCHEMA, system: fsystem, tidy: tidyFlight },
   doc: { roles: L.STAFF, schema: DSCHEMA, system: dsystem, tidy: tidyDoc }
 };
@@ -615,8 +608,6 @@ function read(auth, body) {
   if (rec.getString("owner") !== auth.id && READERS.indexOf(auth.getString("role")) < 0) throw new ForbiddenError("This is not your file.");
   const name = clean(body.fileName || rec.getString("file"), 120) || "bill", now = new Date().toISOString();
   const bill = { status: "new", src: "upload", fileUrl: "/_blob/" + rec.id, fileName: name, fileType: clean(body.fileType, 80), by: clean(auth.getString("name") || auth.email(), 80), at: now, x: {}, err: "" };
-  const u0 = L.me(auth), co = L.coExists(body.co) && (!u0.COS || u0.COS.indexOf(body.co) >= 0) ? body.co : u0.COS ? u0.COS[0] : "main"; if (co !== "main") bill.co = co;
-  const own = (x) => { if (x && x.our && L.coExists(x.our) && (!u0.COS || u0.COS.indexOf(x.our) >= 0)) { if (x.our === "main") delete bill.co; else bill.co = x.our } };
   const as = body.as === "cert" ? "cert" : ""; if (as) bill.as = as; // uploaded as a payment certificate
   const want = /^b[a-z0-9]{6,30}$/.test(String(body.id || "")) ? String(body.id) : "", was = want ? L.getDoc("bills", want) : null;
   const again = !!was && was.data.fileUrl === bill.fileUrl && (was.data.status === "failed" || (was.data.status === "new" && (was.data.x || {}).v !== 2));
@@ -627,9 +618,9 @@ function read(auth, body) {
   const u = u8(bytes); bill.hash = $security.sha256(String(u.length) + ":" + b64(u.subarray(0, Math.min(u.length, 300000))));
   // The same file again: answer with what is already known, and spend nothing.
   const same = L.listCol("bills").find((b) => b.hash && b.hash === bill.hash && b.status !== "failed" && (b.x || {}).v === 2 && (!as || (b.x || {}).cert) && b.id !== key);
-  if (same && !again) { bill.dupOf = same.id; bill.x = same.x || {}; own(bill.x); bill.kind = same.kind || ""; bill.read = same.read || ""; return saveBill(key, bill) }
+  if (same && !again) { bill.dupOf = same.id; bill.x = same.x || {}; bill.kind = same.kind || ""; bill.read = same.read || ""; return saveBill(key, bill) }
   let r; try { r = readFile(u, name, KINDS.bill, as) } catch (x) { return fail(noKey(x) ? "nokey" : (x && x.message) || String(x)) }
-  bill.kind = r.kind; bill.x = r.x; own(bill.x); bill.read = r.at; bill.model = r.model;
+  bill.kind = r.kind; bill.x = r.x; bill.read = r.at; bill.model = r.model;
   return saveBill(key, bill);
 }
 

@@ -27,7 +27,6 @@ P.close = () => {
   const co = D.costs.filter(c => (c.date || '').startsWith(m));
   const noBill = co.filter(c => !c.receiptUrl);
   const rem = D.invoices.filter(remDue);
-  const lt = coIsLT(); // GPM and Sodra only in Lithuania
   const items = [
     [
       'hours',
@@ -103,7 +102,7 @@ P.close = () => {
       !rem.length,
       'invoices'
     ],
-    lt && [
+    [
       'taxes',
       'GPM and Sodra filed and paid',
       (() => {
@@ -120,7 +119,7 @@ P.close = () => {
       !!dn.export,
       ''
     ]
-  ].filter(Boolean);
+  ];
   const ok = items.filter(x => x[3]).length;
   const v = vatOf(m);
   const ms = [];
@@ -141,8 +140,8 @@ P.close = () => {
     ) +
     `<div class="grid c2"><div class="card"><div class="ch"><h2>Checklist</h2><span class="pill ${ok === items.length ? 'g' : 'a'}">${ok} of ${items.length} done</span></div><div class="track" style="margin:12px 0 4px"><i style="width:${(ok / items.length) * 100}%"></i></div><div class="list checklist">${items.map(([k, l, s, done, go]) => `<div><div class="li"><span class="ib ${done ? 'g' : 'a'}">${ic(done ? 'check' : 'clock')}</span><div><div class="t">${l}</div><small>${e(s)}</small></div></div>${!done && go ? `<button class="sm" data-a="go" data-p="${go}">Open</button>` : ''}</div>`).join('')}</div>
  ${d.closedAt ? `<p class="note" style="margin-top:12px">${'Closed ' + fd(d.closedAt) + ' by ' + e(d.closedBy || '')}. Its payslips stay as they are.</p>${S.role !== 'manager' ? `<button data-a="reopenMonth" data-m="${m}">Reopen ${fm(m)}</button>` : ''}` : ok === items.length ? `<p class="note" style="margin-top:12px"></p><button class="pri" data-a="closeMonth" data-m="${m}">Close ${fm(m)}</button>` : ''}</div>
- ${lt ? taxCard(m) : ''}${pm ? payCheckCard(m) : ''}<div class="card"><h2>VAT summary · ${fm(m)}</h2><p class="note" style="margin:4px 0 12px">By invoice date. Reverse charge is added to both sides, so it nets to zero.</p>
- <table class="vt"><tbody><tr><td>Sales, ${v.n} invoices (net)</td><td class="num">${eur(v.sNet)}</td></tr><tr><td>Output VAT</td><td class="num">${eur(v.sVat)}</td></tr><tr><td>Purchases with VAT (net)</td><td class="num">${eur(v.pNet)}</td></tr><tr><td>Input VAT</td><td class="num">− ${eur(v.pVat)}</td></tr><tr><td>Reverse charge purchases (subcontractors)</td><td class="num">${eur(v.rcNet)}</td></tr><tr><td>Reverse charge VAT ${vatStd(coDef())}%: output and input</td><td class="num">+ ${eur(v.rcVat)} / − ${eur(v.rcVat)}</td></tr><tr class="tot"><td><b>VAT to pay</b></td><td class="num"><b>${eur(v.pay)}</b></td></tr></tbody></table>
+ ${taxCard(m)}${pm ? payCheckCard(m) : ''}<div class="card"><h2>VAT summary · ${fm(m)}</h2><p class="note" style="margin:4px 0 12px">By invoice date. Reverse charge is added to both sides, so it nets to zero.</p>
+ <table class="vt"><tbody><tr><td>Sales, ${v.n} invoices (net)</td><td class="num">${eur(v.sNet)}</td></tr><tr><td>Output VAT</td><td class="num">${eur(v.sVat)}</td></tr><tr><td>Purchases with VAT (net)</td><td class="num">${eur(v.pNet)}</td></tr><tr><td>Input VAT</td><td class="num">− ${eur(v.pVat)}</td></tr><tr><td>Reverse charge purchases (subcontractors)</td><td class="num">${eur(v.rcNet)}</td></tr><tr><td>Reverse charge VAT 21%: output and input</td><td class="num">+ ${eur(v.rcVat)} / − ${eur(v.rcVat)}</td></tr><tr class="tot"><td><b>VAT to pay</b></td><td class="num"><b>${eur(v.pay)}</b></td></tr></tbody></table>
  <p class="note" style="margin-top:10px">Estimate for the accountant to check before filing.</p></div></div>
  <div class="card sec"><h2>Export for the accountant</h2><p class="note" style="margin:4px 0 14px">CSV files with semicolons, which open straight in Excel and import into Rivilė and most accounting programs.</p><div class="acts">
  <button data-a="exp" data-k="payroll" data-m="${m}">${ic('wallet')}Payroll ${fm(m)}</button><button data-a="exp" data-k="sales" data-m="${m}">${ic('receipt')}Sales invoices</button><button data-a="exp" data-k="purch" data-m="${m}">${ic('coins')}Supplier bills</button></div></div>`
@@ -198,7 +197,7 @@ Object.assign(A, {
   },
   closeMonth: d => {
     const c = closeDoc(d.m);
-    put('settings', { ...c, id: setKey('close-' + d.m), closedAt: today, closedBy: whoName() });
+    put('settings', { ...c, id: 'close-' + d.m, closedAt: today, closedBy: whoName() });
     toast(fm(d.m) + ' closed');
   },
   // A closed month keeps its payslips as they are. Reopening lets them be corrected; the month is then closed again.
@@ -208,14 +207,7 @@ Object.assign(A, {
     confirmBox(
       `Reopen ${fm(d.m)}? Its payslips can be changed again until you close the month again.`,
       async () => {
-        await put('settings', {
-          ...c,
-          id: setKey('close-' + d.m),
-          closedAt: '',
-          closedBy: '',
-          reopenedAt: today,
-          reopenedBy: whoName()
-        });
+        await put('settings', { ...c, id: 'close-' + d.m, closedAt: '', closedBy: '', reopenedAt: today, reopenedBy: whoName() });
         if (!window.GTG_SERVER) audit('change', '', 'Reopened ' + d.m);
         toast(fm(d.m) + ' reopened');
       },

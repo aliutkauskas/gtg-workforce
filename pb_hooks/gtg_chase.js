@@ -37,16 +37,14 @@ function sig(i, client, co) {
   const own = L.omit(i, ["id", "status", "history", "reminders", "paidAmt", "paidOn", "mailFiles", "emailedAt", "check"]);
   return $security.sha256(L.canon([own, L.pick(client || {}, ["name", "code", "vat", "address"]), co || {}]));
 }
-const coDet = (id) => { const d = L.getDoc("settings", id === "main" ? "company" : "co-" + id); return d ? d.data : {} };
 // The unpaid invoices with what happens to them next. today: YYYY-MM-DD in Vilnius.
 function plan(today) {
-  const all = L.listCol("invoices"), C = {}, credited = {}, CO = {};
+  const all = L.listCol("invoices"), C = {}, credited = {}, cd = L.getDoc("settings", "company"), co = cd ? cd.data : {};
   L.listCol("clients").forEach((c) => { C[c.id] = c });
   all.forEach((i) => { if (i.creditOf && i.status !== "draft") credited[i.creditOf] = 1 });
-  const coD = (id) => CO[id] || (CO[id] = coDet(id)); // the company that sent the invoice
   return all.filter((i) => i.status === "sent" && !i.creditOf && i.number && /^\d{4}-\d\d-\d\d$/.test(i.due || "")).map((i) => {
     const c = C[i.clientId] || {}, sent = i.reminders || [], late = between(i.due, today), to = String(c.billingEmail || c.email || "").trim(), left = open(i);
-    const x = { id: i.id, number: i.number, clientId: i.clientId, client: c.name || "", contact: c.contact || "", to, due: i.due, late, n: sent.length + 1, amount: money(left, i.cur), cur: i.cur || "EUR", left, co: L.coOf(i), sig: sig(i, c, coD(L.coOf(i))) };
+    const x = { id: i.id, number: i.number, clientId: i.clientId, client: c.name || "", contact: c.contact || "", to, due: i.due, late, n: sent.length + 1, amount: money(left, i.cur), cur: i.cur || "EUR", left, sig: sig(i, c, co) };
     x.why = c.noChase === "1" ? "off" : credited[i.id] ? "credit" : left <= 0.01 ? "zero" : sent.length >= STEPS.length ? "done" : !MAIL.test(to) ? "email" : "";
     if (!x.why) {
       const at = [new Date(Date.parse(i.due + "T00:00:00Z") + STEPS[sent.length] * 864e5)];
@@ -98,18 +96,18 @@ function mail(items, co, pp) {
   next(0);
 }
 function run(trigger) {
-  const today = ymd(local()), s0 = sysGet(), pp = papers(), P = plan(today);
+  const today = ymd(local()), s0 = sysGet(), pp = papers(), P = plan(today), cd = L.getDoc("settings", "company"), co = cd ? cd.data : {};
   const out = { at: new Date().toISOString(), date: today, trigger, sent: [], failed: [], wait: [] };
   // The day is marked first: a restart in the middle can't send the same emails twice.
   put("_sys", "chase", Object.assign({}, s0.data, { lastRun: today }));
   const G = {};
   P.filter((x) => x.ready).forEach((x) => {
     if (!pp[x.id] || pp[x.id].sig !== x.sig) { out.wait.push(x.number); return }
-    const k = x.clientId + "|" + x.co; (G[k] = G[k] || []).push(x);
+    const k = x.clientId; (G[k] = G[k] || []).push(x);
   });
   Object.keys(G).forEach((k) => {
     const items = G[k].slice(0, PER), who = items[0].client + " (" + items.map((x) => x.number).join(", ") + ")";
-    try { mail(items, coDet(items[0].co), pp) } catch (e) { out.failed.push(who + ": " + String(e && e.message || e).slice(0, 160)); return }
+    try { mail(items, co, pp) } catch (e) { out.failed.push(who + ": " + String(e && e.message || e).slice(0, 160)); return }
     out.sent.push(who);
     items.forEach((x) => {
       const d = L.getDoc("invoices", x.id); if (!d) return; const i = d.data;
@@ -128,5 +126,5 @@ function tick(now) {
   run("schedule");
 }
 // The people who may see and use this: those who handle invoices.
-function guard(auth) { const u = L.me(auth); if (!u || ROLES.indexOf(u.role) < 0 || !L.canDo(u, "invoices.manage") || u.COS) throw new ForbiddenError("Only people who handle invoices can do that."); return u }
+function guard(auth) { const u = L.me(auth); if (!u || ROLES.indexOf(u.role) < 0 || !L.canDo(u, "invoices.manage")) throw new ForbiddenError("Only people who handle invoices can do that."); return u }
 module.exports = { state, turn, paper, run, tick, guard };

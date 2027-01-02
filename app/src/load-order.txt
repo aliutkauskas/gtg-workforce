@@ -5,7 +5,6 @@
 
 core/actions.js
 core/data-and-helpers.js
-core/companies.js
 core/session-pages-permissions.js
 core/lookups.js
 payroll/tax-rules-and-pay.js
@@ -61,7 +60,6 @@ money/supplier-bills-page.js
 money/bank-statement-import.js
 money/bank-open-banking-and-page.js
 admin/personal-data.js
-admin/companies-page.js
 admin/permissions-page.js
 money/rates-page.js
 core/render.js

@@ -9,7 +9,7 @@ P.money = () => grpPage('money');
 P.cars = () => {
   const rows = D.cars.map(
     c =>
-      `<tr><td><b>${e(c.plate)}</b>${coTag(coOf(c))}<small>${e(c.model)} · ${e(c.year)}</small></td><td>${c.workerId ? wlink(c.workerId) : '<span class="pill n">Unassigned</span>'}</td><td>${exp(c.insurance)}</td><td>${exp(c.inspection)}</td><td class="num">${num(c.mileage)} km</td><td class="num">${eur(c.monthly)}</td><td><div class="acts">${perm('cars.edit') ? `<button class="sm" data-a="assignCar" data-id="${e(c.id)}">${c.workerId ? 'Reassign' : 'Assign'}</button><button class="sm" data-a="editCar" data-id="${e(c.id)}">Edit</button>` : ''}</div></td></tr>`
+      `<tr><td><b>${e(c.plate)}</b><small>${e(c.model)} · ${e(c.year)}</small></td><td>${c.workerId ? wlink(c.workerId) : '<span class="pill n">Unassigned</span>'}</td><td>${exp(c.insurance)}</td><td>${exp(c.inspection)}</td><td class="num">${num(c.mileage)} km</td><td class="num">${eur(c.monthly)}</td><td><div class="acts">${perm('cars.edit') ? `<button class="sm" data-a="assignCar" data-id="${e(c.id)}">${c.workerId ? 'Reassign' : 'Assign'}</button><button class="sm" data-a="editCar" data-id="${e(c.id)}">Edit</button>` : ''}</div></td></tr>`
   );
   return (
     head(
@@ -25,7 +25,7 @@ P.housing = () => {
     .map(h => {
       const cur = D.stays.filter(s => s.houseId === h.id && stayOn(s, today));
       const up = D.stays.filter(s => s.houseId === h.id && s.checkIn > today);
-      return `<div class="card hcard"><div style="display:flex;justify-content:space-between;gap:8px"><div><h2>${e(h.name)}${coTag(coOf(h))}</h2><p class="note" style="margin:4px 0 0">${e(h.address)}</p></div><b>${cur.length}/${e(h.beds)} beds</b></div><div class="track" style="margin:12px 0"><i style="width:${Math.min(100, (cur.length / h.beds) * 100)}%"></i></div>
+      return `<div class="card hcard"><div style="display:flex;justify-content:space-between;gap:8px"><div><h2>${e(h.name)}</h2><p class="note" style="margin:4px 0 0">${e(h.address)}</p></div><b>${cur.length}/${e(h.beds)} beds</b></div><div class="track" style="margin:12px 0"><i style="width:${Math.min(100, (cur.length / h.beds) * 100)}%"></i></div>
  <div class="list">${cur.map(s => `<div><div><div class="t">${e(wname(s.workerId))}</div><small>In since ${fd(s.checkIn)}${s.checkOut ? ' · out ' + fd(s.checkOut) : ''}</small></div>${m ? `<button class="sm" data-a="checkout" data-id="${e(s.id)}">Check out</button>` : ''}</div>`).join('')}${up.map(s => `<div><div><div class="t">${e(wname(s.workerId))}</div><small>Arrives ${fd(s.checkIn)}</small></div>${pill('upcoming')}</div>`).join('')}${!cur.length && !up.length ? '<div class="note">Empty</div>' : ''}</div>
  <p class="note" style="margin:12px 0 0">Rent ${eur(h.rent)}/month · ${e(h.landlord)}</p>${m ? `<div class="acts" style="margin-top:10px"><button class="sm" data-a="editHouse" data-id="${e(h.id)}">Edit</button><button class="sm pri" data-a="checkin" data-h="${e(h.id)}">Check in worker</button></div>` : ''}</div>`;
     })

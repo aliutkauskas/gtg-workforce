@@ -49,20 +49,8 @@ const COLS = [
   'cands',
   'regs'
 ];
-// RAW holds every record; D is what the picked company sees of it (core/companies.js). Add and remove records in RAW.
-const RAW = {};
 const D = {};
-COLS.forEach(c => {
-  RAW[c] = [];
-  Object.defineProperty(D, c, {
-    enumerable: true,
-    get: () => scoped(c),
-    set: v => {
-      RAW[c] = v;
-      SCV = {};
-    }
-  });
-});
+COLS.forEach(c => (D[c] = []));
 let db = null,
   mode = 'loading';
 // Simplified Lithuanian payroll estimate (beta): check rates with the accountant
@@ -129,7 +117,7 @@ const fm = s => {
   );
 };
 const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const by = (col, id) => RAW[col].find(x => x.id === id);
+const by = (col, id) => D[col].find(x => x.id === id);
 // Work done once per drawing of the page: cleared whenever the page is drawn again (render.js), so a value is never
 // older than the data on screen. Used for sums the dashboard and the bell both need.
 let RM = {};

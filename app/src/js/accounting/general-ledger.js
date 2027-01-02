@@ -171,7 +171,7 @@ function glBuild() {
     if (c.prof === 'sub') {
       const rc = c.vm === 'rc',
         vat = c.vat || 0,
-        self = rc ? r2((c.gross * vatStd(coDef())) / 100) : 0;
+        self = rc ? r2((c.gross * (+COMP().vatRate || 21)) / 100) : 0;
       E.push(
         glEntry(d, 'pay', p.id, `${p.docNo || 'Self-billing'} · ${nm}`, [
           ['6004', c.gross, 0],

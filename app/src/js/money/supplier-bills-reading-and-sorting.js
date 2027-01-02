@@ -308,7 +308,7 @@ function billDraft(b) {
     fr = fx && own !== '' && own != null ? fxNow(x.currency, x.date || today) : null;
   const amt = fx ? (fr ? r2(own / fr.rate) : '') : own,
     has = amt !== '' && amt != null;
-  const vatRate = gross ? '0' : x.vatRate || (m && m.vatRate != null ? String(m.vatRate) : String(vatStd(billCo(b))));
+  const vatRate = gross ? '0' : x.vatRate || (m && m.vatRate != null ? String(m.vatRate) : '21');
   const category =
     sel.category || (m && BCATS.includes(m.category) ? m.category : BCATS.includes(x.category) ? x.category : 'Other');
   const projectId =
@@ -378,16 +378,7 @@ function billNotes(b, dr) {
 }
 // The reading as the person sorted it: when they turn a sent invoice into a received bill (or the other way round),
 // the other party moves to the supplier or client side.
-// A company outside Lithuania: the VAT on the paper is checked against the rates of its own country.
-function coVatX(b, x) {
-  const co = billCo(b);
-  if (coIsLT(co) || ['rc', '0'].includes(x.vatRate) || x.onlyTotal || !+x.net || x.vat === '' || x.vat == null) return x;
-  const p = (x.vat / x.net) * 100,
-    hit = vatList(co, '', '').find(v => v[0] !== 'rc' && Math.abs(+v[0] - p) < 0.35);
-  return { ...x, vatRate: hit ? hit[0] : 'other' };
-}
-const bx = b => coVatX(b, bx0(b));
-function bx0(b) {
+function bx(b) {
   const x = b.x || {},
     f = ((F.bsel || {})[b.id] || {}).dir;
   if (f === 'buy' && x.dir === 'sale')
@@ -398,19 +389,9 @@ function bx0(b) {
 }
 // ---------- invoices we sent: the reader found our own company as the seller ----------
 // Our company as a party on a document: company code or VAT code, or the name when the party has no codes.
-const ourCo = (name, code, vat) => !!ourCoId(name, code, vat);
-function ourCoId(name, code, vat) {
-  return (coAll().find(c => coIsParty(c, name, code, vat)) || { id: '' }).id;
-}
-// Which of our companies a bill or a sent invoice belongs to: the one named on it, else where it was added.
-function billCo(b) {
-  const x = b.x || {};
-  const buy = ourCoId(x.client, x.clientCode, x.clientVat),
-    sell = ourCoId(x.supplier, x.supplierCode, x.supplierVat);
-  return b.co || x.our || (billSale(b) ? sell || buy : buy || sell) || (b.id ? MAIN_CO : coDef());
-}
-function coIsParty(c, name, code, vat) {
-  const k = bKey,
+function ourCo(name, code, vat) {
+  const c = COMP(),
+    k = bKey,
     v = x => k(x).replace(/^[A-Z]{2}/, '');
   if (c.code && k(code) && k(code) === k(c.code)) return true;
   if (c.vat && k(vat) && v(vat) === v(c.vat)) return true;
@@ -505,9 +486,9 @@ function invDraft(b) {
     sel = (F.bsel || {})[b.id] || {},
     m = invMatch(x);
   const clientId = sel.clientId !== undefined ? sel.clientId : m ? m.id : x.client ? 'new' : '';
-  const P = D.projects.filter(p => p.clientId === clientId && coOf(p) === billCo(b));
+  const P = D.projects.filter(p => p.clientId === clientId);
   const last = [...D.invoices]
-    .filter(i => i.clientId === clientId && i.projectId && coOfP(i.projectId) === billCo(b))
+    .filter(i => i.clientId === clientId && i.projectId)
     .sort((a, c) => ((a.issued || '') < (c.issued || '') ? 1 : -1))[0];
   const projectId =
     sel.projectId !== undefined
@@ -520,7 +501,7 @@ function invDraft(b) {
   const fx = !!x.currency && x.currency !== 'EUR',
     fr = fx ? fxNow(x.currency, x.date || today) : null,
     net = x.onlyTotal ? '' : x.net;
-  const vatRate = x.vatRate === 'rc' ? 'rc' : vatList(billCo(b), '', '').some(v => v[0] === x.vatRate) ? x.vatRate : '';
+  const vatRate = x.vatRate === 'rc' ? 'rc' : ['21', '9', '5', '0'].includes(x.vatRate) ? x.vatRate : '';
   return {
     clientId,
     projectId,
@@ -625,7 +606,6 @@ async function invSave(b, o) {
   }
   const i = {
     id: uid('inv'),
-    co: o.projectId ? coOfP(o.projectId) : billCo(b),
     ...body,
     number: o.number || '',
     clientId,
@@ -700,7 +680,7 @@ function billRow(b) {
   const meta = [x.ref ? e(x.ref) : '', x.date ? fd(x.date) : '', x.due ? 'due ' + fd(x.due) : '', x.desc ? e(x.desc) : '']
     .filter(Boolean)
     .join(' · ');
-  return `<div class="bt">${fbtn}<div class="btm"><b>${e(x.supplier || b.fileName || 'Unknown supplier')}</b>${coTag(billCo(b))}<small>${meta || e(b.fileName || '')}</small></div>
+  return `<div class="bt">${fbtn}<div class="btm"><b>${e(x.supplier || b.fileName || 'Unknown supplier')}</b><small>${meta || e(b.fileName || '')}</small></div>
   <div class="bta">${dr.amount !== '' ? `<b>${eur(dr.amount)}</b><small>${dr.vatRate === 'rc' ? 'reverse charge' : 'VAT ' + eur(vat)}</small>` : `<b>${x.total !== '' && x.total != null ? e(x.currency || '') + ' ' + num(x.total) : '—'}</b><small>amount to check</small>`}</div>
   ${N.length ? `<div class="btw">${N.map(([c, t]) => `<span class="${c}">${e(t)}</span>`).join('')}</div>` : ''}
   ${fl ? `<div class="btw"><span class="b">Already on the Flights page: ${e(wname(fl.workerId))} · ${e(fl.from || '')} → ${e(fl.to || '')} · ${fd(fl.date)}</span></div>` : ''}
@@ -742,21 +722,19 @@ function billsCard() {
 }
 // Saves without losing track: false when the server refuses, and the local copy is put back as it was.
 async function putOk(col, obj) {
-  const i = RAW[col].findIndex(x => x.id === obj.id),
-    old = i < 0 ? null : RAW[col][i];
-  coStamp(col, obj, i < 0);
-  if (i < 0) RAW[col].push(obj);
-  else RAW[col][i] = obj;
-  SCV = {};
+  const i = D[col].findIndex(x => x.id === obj.id),
+    old = i < 0 ? null : D[col][i];
+  if (i < 0) D[col].push(obj);
+  else D[col][i] = obj;
   schedule();
   if (mode === 'live' || mode === 'slow') {
     try {
       await db.collection(col).doc(obj.id).set(strip(obj));
     } catch (er) {
-      const j = RAW[col].findIndex(x => x.id === obj.id);
+      const j = D[col].findIndex(x => x.id === obj.id);
       if (j >= 0) {
-        if (old) RAW[col][j] = old;
-        else RAW[col].splice(j, 1);
+        if (old) D[col][j] = old;
+        else D[col].splice(j, 1);
       }
       schedule();
       toast(er && er.code === '400' && er.message ? er.message : 'Could not save: ' + ((er && er.code) || 'error'));
@@ -768,7 +746,6 @@ async function putOk(col, obj) {
 async function billSave(b, o) {
   const c = {
     id: uid('c'),
-    co: o.projectId ? coOfP(o.projectId) : billCo(b),
     category: BCATS.includes(o.category) ? o.category : 'Other',
     supplier: o.supplier || '',
     supplierCode: o.supplierCode || '',
@@ -777,7 +754,7 @@ async function billSave(b, o) {
     date: o.date || today,
     due: o.due || '',
     amount: +o.amount || 0,
-    vatRate: o.vatRate || String(vatStd(billCo(b))),
+    vatRate: o.vatRate || '21',
     ...(isFx(o.fxCur) && +o.fxNet ? fxCost(o) : {}),
     status: o.status || 'unpaid',
     projectId: o.projectId || '',
@@ -801,10 +778,9 @@ async function billSave(b, o) {
   return true;
 }
 const billUp = b => {
-  const i = RAW.bills.findIndex(x => x.id === b.id);
-  if (i < 0) RAW.bills.push(b);
-  else RAW.bills[i] = b;
-  SCV = {};
+  const i = D.bills.findIndex(x => x.id === b.id);
+  if (i < 0) D.bills.push(b);
+  else D.bills[i] = b;
 };
 async function billFiles(files) {
   const L = [...files].slice(0, 40);
@@ -831,7 +807,7 @@ async function billFiles(files) {
         if (aiSrv()) {
           const b = await GTG_SERVER.api('/api/gtg/bills/read', {
             method: 'POST',
-            json: { fileUrl: st.fileUrl, fileName: q.f.name, fileType: st.fileType || q.f.type || '', co: coDef() }
+            json: { fileUrl: st.fileUrl, fileName: q.f.name, fileType: st.fileType || q.f.type || '' }
           });
           billUp(b);
           if (b.status === 'failed') bad++;
@@ -965,9 +941,9 @@ Object.assign(A, {
     try {
       const r = await GTG_SERVER.api('/api/gtg/bills/read', {
         method: 'POST',
-        json: { id: b.id, fileUrl: b.fileUrl, fileName: b.fileName, fileType: b.fileType || '', as: b.as || '', co: coOf(b) }
+        json: { id: b.id, fileUrl: b.fileUrl, fileName: b.fileName, fileType: b.fileType || '', as: b.as || '' }
       });
-      if (r.id !== b.id) D.bills = RAW.bills.filter(x => x.id !== b.id);
+      if (r.id !== b.id) D.bills = D.bills.filter(x => x.id !== b.id);
       billUp(r);
       toast(
         r.status === 'failed'
@@ -996,10 +972,7 @@ Object.assign(A, {
   billCheck: d => {
     const b = by('bills', d.id);
     if (!b) return;
-    const dr =
-      b.status === 'new'
-        ? billDraft(b)
-        : { category: 'Other', vatRate: String(vatStd(billCo(b))), status: 'unpaid', projectId: '' };
+    const dr = b.status === 'new' ? billDraft(b) : { category: 'Other', vatRate: '21', status: 'unpaid', projectId: '' };
     form(
       b.status === 'new' ? 'Check the bill' : 'Add the bill by hand',
       FORMS.cost().filter(f => f.k !== 'receipt'),
@@ -1094,7 +1067,7 @@ Object.assign(A, {
     try {
       r = await GTG_SERVER.api('/api/gtg/bills/read', {
         method: 'POST',
-        json: { fileUrl: i.fileUrl, fileName: i.fileName || 'invoice', fileType: i.fileType || '', co: coOf(i) }
+        json: { fileUrl: i.fileUrl, fileName: i.fileName || 'invoice', fileType: i.fileType || '' }
       });
     } catch (er) {
       toast((er && er.message) || 'It could not be read');
@@ -1163,7 +1136,7 @@ Object.assign(A, {
         { k: 'due', t: 'date', l: 'Due date' },
         { k: 'net', t: 'number', l: `Amount ${dr.cur || '€'} excl. VAT`, req: 1 },
         ...(dr.cur ? [{ k: 'rate', t: 'number', l: `Exchange rate: ${dr.cur} for 1 euro`, req: 1 }] : []),
-        { k: 'vatRate', t: 'select', l: 'VAT', o: VATR(billCo(b)).map(v => (v[0] === 'rc' ? ['rc', 'Reverse charge (0%)'] : v)) },
+        { k: 'vatRate', t: 'select', l: 'VAT', o: VATR.map(v => (v[0] === 'rc' ? ['rc', 'Reverse charge (0%)'] : v)) },
         { k: 'desc', l: 'What it was for', full: 1 },
         {
           k: 'status',
@@ -1175,7 +1148,7 @@ Object.assign(A, {
           ]
         }
       ],
-      { ...dr, issued: dr.issued || today, vatRate: dr.vatRate || String(vatStd(billCo(b))) },
+      { ...dr, issued: dr.issued || today, vatRate: dr.vatRate || '21' },
       async o => {
         const dup = D.invoices.find(i => bKey(i.number) === bKey(o.number));
         if (dup) {
