@@ -5,6 +5,7 @@
  */
 const FORMS = {
   worker: () => [
+    ...coField('Company that employs them'),
     { t: 'h', l: 'Worker type and country' },
     {
       k: 'wType',
@@ -165,6 +166,7 @@ const FORMS = {
     { k: 'notes', t: 'textarea', l: 'Notes', full: 1 }
   ],
   project: () => [
+    ...coField('Company that does the work'),
     { k: 'name', l: 'Project name', req: 1, full: 1 },
     { k: 'clientId', t: 'select', l: 'Client', o: D.clients.map(c => [c.id, c.name]), req: 1 },
     { k: 'site', l: 'Site / address' },
@@ -254,6 +256,7 @@ const FORMS = {
     { k: 'notes', t: 'textarea', l: 'Notes', full: 1 }
   ],
   car: () => [
+    ...coField(),
     { k: 'plate', l: 'Plate', req: 1 },
     { k: 'model', l: 'Make & model', req: 1 },
     { k: 'year', t: 'number', l: 'Year' },
@@ -264,6 +267,7 @@ const FORMS = {
     { k: 'monthly', t: 'number', l: 'Monthly cost €' }
   ],
   house: () => [
+    ...coField(),
     { k: 'name', l: 'Name', req: 1 },
     { k: 'address', l: 'Address', req: 1, full: 1 },
     {
@@ -350,7 +354,8 @@ const FORMS = {
     { k: 'fxNet', t: 'number', l: 'Amount on the bill, excl. VAT' },
     { k: 'fxRate', t: 'number', l: 'Exchange rate: units for 1 euro' },
     { k: 'amount', t: 'number', l: 'Amount € excl. VAT', req: 1 },
-    { k: 'vatRate', t: 'select', l: 'VAT', o: VATR },
+    ...coField('Company that pays it'),
+    { k: 'vatRate', t: 'select', l: 'VAT', o: VATR() },
     {
       k: 'status',
       t: 'select',
@@ -375,6 +380,8 @@ const delBtn = (col, id) =>
   id
     ? `<button type="button" class="no" data-a="del" data-col="${col}" data-id="${e(id)}" style="margin-right:auto">Delete</button>`
     : '';
+// An older record has no company written on it: it is the main company's.
+const coVal = cur => (cur && coMany() ? { co: coOf(cur) } : {});
 const editor =
   (col, key, title, wide) =>
   ({ id, cand, reg }) => {
@@ -384,7 +391,9 @@ const editor =
     form(
       (cur ? 'Edit ' : col === 'workers' || col === 'clients' ? 'Register ' : 'Add ') + title,
       FORMS[key](),
-      col === 'workers' ? { ...wkVals(cur), ...(from ? candVals(from) : {}), ...(rg ? regVals(rg, cur) : {}) } : cur,
+      col === 'workers'
+        ? { ...wkVals(cur), ...(from ? candVals(from) : {}), ...(rg ? regVals(rg, cur) : {}), ...coVal(cur) }
+        : cur && { ...cur, ...coVal(cur) },
       o => {
         const rec = { ...(cur || {}), ...o, id: cur ? cur.id : uid(key[0]) };
         // The type buttons only steer the form; the tax profile already says the same.

@@ -70,10 +70,11 @@ function qeOpen(id, copy) {
     ? { ...cur, sections: (cur.sections || []).map(s => ({ ...s })) }
     : {
         type: 'subcontracting',
+        co: coDef(),
         date: today,
         validUntil: addDays(today, 30),
         labourRate: 20,
-        retention: +COMP().retention || 5,
+        retention: +COMP(coDef()).retention || 5,
         payDays: 30,
         status: 'draft',
         sections: [{ name: '', value: '', hours: '', materials: '' }]
@@ -102,6 +103,7 @@ function qeRender() {
     `<div class="ie-top"><div><h2>${q.id ? 'Edit quote ' + e(q.no) : 'New quote'}</h2><p class="note">Price the job section by section. The client sees the sections and prices, never your hours, materials or margin.</p></div></div>
  <form id="qef" autocomplete="off"><div class="qgrid">
  <label class="full">What is the job?<input name="title" value="${e(q.title || '')}" placeholder="e.g. Fire alarm and smoke control, Hall C"></label>
+ ${coMany() ? `<label class="full">Company that gives the price<select name="co">${opt(coOpts(), coOf(q))}</select></label>` : ''}
  <label>Client<select name="clientId">${opt(
    D.clients.map(c => [c.id, c.name]),
    q.clientId || '',
@@ -198,7 +200,7 @@ document.addEventListener('submit', async ev => {
 // the client's copy
 function qDoc(q, forFile) {
   const c = q.clientId ? by('clients', q.clientId) || {} : { name: q.prospect };
-  const co = COMP();
+  const co = COMP(coOf(q));
   const x = qCalc(q);
   const nm = co.name || (BR().name && BR().name + ' Engineering') || 'GTGlobal Engineering';
   const ln = (...a) => a.filter(Boolean).map(e).join('<br>');
@@ -248,6 +250,7 @@ async function qWin(q) {
   const pid = uid('p');
   await put('projects', {
     id: pid,
+    co: coOf(q),
     name: q.title,
     clientId: cid,
     site: q.site || '',

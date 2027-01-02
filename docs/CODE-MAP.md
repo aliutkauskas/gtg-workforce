@@ -65,6 +65,7 @@ The engine: data, who is signed in, pages and permissions, saving, drawing the p
 | `actions.js` | The action table (A). A button with data-a="name" runs A.name. This file holds the actions used everywhere (go to a page, close a dialog, delete, copy); every section adds its own actions at the end of its own file. |
 | `boot.js` | Start-up: first draw, then connect to the saved data. |
 | `data-and-helpers.js` | The collections the app keeps, the in-memory copy of the data (D), and small helpers used everywhere: dates, numbers, money, names. |
+| `companies.js` | Companies in different countries: which records belong to which company, the company switch, VAT rates by country. Same rules on the server: `coSees` in `pb_hooks/gtg_lib.js`. |
 | `lookups.js` | Small look-ups on the data: where a worker stays, which car, next flight, invoice and document status, the rate for a worker on a project. |
 | `project-types-and-visibility.js` | Project types (recruitment or subcontracting) and what a client user may see. |
 | `render.js` | Drawing the page: render() rebuilds the open page after every change. |
@@ -259,6 +260,7 @@ Logins, email settings, permissions and brand, personal data (GDPR).
 |---|---|
 | `email-settings.js` | Email settings (server only, super admin). |
 | `logins.js` | Logins (server only): list, add, edit, invite, reset someone's two-step sign-in; the Security window (change password, two-step sign-in: new backup codes, move to a new phone, turn on/off where optional). |
+| `companies-page.js` | The Companies page: add, edit and delete a company. |
 | `permissions-page.js` | The Permissions page. |
 | `personal-data.js` | Personal data (GDPR): the audit log, the privacy notice, data requests, export and erase, and their pages. |
 
@@ -291,6 +293,7 @@ file of its page; if it must win over an earlier rule, put it in a later file.
 | `20-later-additions.css` | Added later: section warnings, retention, tax reports, month timesheet calendar, ledger, e-sign, privacy text, table fine-tuning. |
 | `21-design-refresh.css` | Design refresh of 16 Dec 2026 (Figma file "GTG Workforce – design refresh"): side menu headings and active mark, page head sizes, table headers, quiet row buttons (soft green Approve, plain Reject/Edit/View), desktop box sizes. Loaded last, so it overrides the files above. Menu headings come from `PGRP` in ui/labels-and-icons.js (office roles only). |
 | `22-security.css` | The Security window (two-step status box and its buttons). The sign-in code boxes themselves are in `web/shim.css`. |
+| `32-companies.css` | The company switch, the country tag and the company picker. |
 | `js/ui/top-tools.js` | Top bar tools (16 Dec 2026): quick search panel (Ctrl/⌘ K or /; people, projects, clients, pages, actions), alerts bell (uses `attList()` from dashboard/dashboard.js, count filled in just after drawing), light/dark switch (localStorage `gtg-theme`, sets `data-theme`). Panels live outside #app. |
 | `js/dashboard/dash-charts.js` | `dashViz()`: dashboard cards "Days worked, last 8 weeks" (approved/waiting bars) and "Crew on site" (avatars, ring = share of this month's days approved). |
 

@@ -93,7 +93,7 @@ document.addEventListener('change', async ev => {
 function invMailForm(i) {
   MF = { inv: i, files: mailFOf(i), busy: 0 };
   const c = by('clients', i.clientId) || {};
-  const co = COMP();
+  const co = COMP(coOf(i));
   const t = invCalcN(i);
   const to = c.billingEmail || c.email || '';
   const txt = `Hello${c.contact ? ' ' + c.contact.split(' ')[0] : ''},\n\nPlease find attached invoice ${i.number} for ${cMoney(t.total, i.cur)}, due on ${fd(i.due)}.${co.iban ? `\n\nPayment to ${co.name || 'GTGlobal Engineering'}, IBAN ${co.iban}${co.bic ? ', BIC ' + co.bic : ''}, reference ${i.number}.` : ''}\n\nKind regards,\n${whoName()}\n${co.name || 'GTGlobal Engineering'}`;
@@ -154,7 +154,7 @@ function invMailForm(i) {
 }
 function payMailForm(p) {
   const w = by('workers', p.workerId) || {};
-  const co = COMP();
+  const co = COMP(coOf(p));
   const pw = payWord(p),
     pl = pw.toLowerCase();
   form(
@@ -227,8 +227,8 @@ async function payMailAll() {
     async () => {
       let n = 0,
         bad = [];
-      const co = COMP();
       for (const p of ok) {
+        const co = COMP(coOf(p));
         const w = by('workers', p.workerId);
         try {
           const r = await mailDoc({

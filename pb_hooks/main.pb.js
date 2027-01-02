@@ -25,6 +25,21 @@ routerUse((e) => {
   throw new ForbiddenError("This login can only look. Ask the owner if something needs changing.");
 });
 
+// A login limited to some companies uses only what is checked record by record. Group-wide tools (bank connection, payment
+// reminders, buying flights, keys) need a login for all companies.
+routerUse((e) => {
+  const a = e.auth; let path = ""; try { path = decodeURIComponent(String(e.request.url.path || "")) } catch (_) { path = String(e.request.url.path || "") }
+  if (!a || path.indexOf("/api/gtg/") !== 0 || ["manager", "accountant"].indexOf(a.getString("role")) < 0) return e.next();
+  const L = require(`${__hooks}/gtg_lib.js`); if (!L.coLimit(a.id).length) return e.next();
+  if (/^\/api\/gtg\/(all|env|me|me\/lang|password|session|pdf|mail\/doc|2fa|2fa\/.*|push|push\/.*|fx|ai|read|bills\/read|geocode|audit|doc\/.*)$/.test(path)) return e.next();
+  const m = path.match(/^\/api\/gtg\/(?:(esign)\/(?:send|check)|(var)\/send)\/([^/]+)$/) || path.match(/^\/api\/gtg\/(handover)()\/([^/]+)\/(?:request|paper)$/);
+  if (m) {
+    const col = m[1] === "esign" ? "requests" : m[1] === "handover" ? "projects" : "variations", d = L.getDoc(col, m[3]);
+    if (d && L.coSees(L.me(a), col, Object.assign(d.data, { id: m[3] }), true)) return e.next();
+  }
+  throw new ForbiddenError("This needs a login for all companies. Ask the owner.");
+});
+
 // Everything this person may see, grouped by collection.
 routerAdd("GET", "/api/gtg/all", (e) => {
   const L = require(`${__hooks}/gtg_lib.js`);
@@ -59,7 +74,12 @@ routerAdd("PUT", "/api/gtg/doc/{col}/{key}", (e) => {
   const u = L.me(e.auth), ex = L.getDoc(col, key);
   const old = ex ? Object.assign(ex.data, { id: key }) : null;
   if (col === "clocks") { const C = require(`${__hooks}/gtg_clock.js`); C.SRV.forEach((k) => { if (old && old[k] !== undefined) nw[k] = old[k]; else delete nw[k] }) } // location checks: server only
-  if (!L.canWrite(u, col, old, nw)) throw new ForbiddenError("You can't change this.");
+  if (L.CO_OWN.indexOf(col) >= 0 && u.role !== "worker" && u.role !== "client") { // the company it belongs to must exist
+    if (nw.co === "" || nw.co === null || nw.co === "main") delete nw.co;
+    if (nw.co !== undefined && !L.coExists(nw.co)) throw new BadRequestError("Choose the company.");
+    if (u.COS && old && L.coOf(old) !== L.coOf(nw)) throw new ForbiddenError("Only a login for all companies can move a record to another company.");
+  }
+  if (!L.canWrite(u, col, old, nw)) throw new ForbiddenError(u.COS ? "This belongs to a company your login doesn't cover, or you can't change it." : "You can't change this.");
   if (col === "clocks" && old && !old.out && nw.out && u.role === "worker") { // clock out only on site (Alan, 19 Dec)
     const C = require(`${__hooks}/gtg_clock.js`), p = L.getDoc("projects", old.projectId);
     const why = C.clockOutRefusal(p && p.data, nw.outLoc);
@@ -138,7 +158,7 @@ routerAdd("PUT", "/api/gtg/doc/{col}/{key}", (e) => {
       const esc = (x) => String(x == null ? "" : x).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
       const pn = p ? p.data.name || "" : "", tn = t ? (t.data.from || t.data.name || "") : "";
       const url = String($app.settings().meta.appURL || "").replace(/\/+$/, "") + "/#progress";
-      const to = $app.findRecordsByFilter("users", "role = 'superadmin' || role = 'admin' || role = 'manager'", "", 30, 0).map((r) => r.email()).filter((x) => /@/.test(x));
+      const to = $app.findRecordsByFilter("users", "role = 'superadmin' || role = 'admin' || role = 'manager'", "", 30, 0).filter((r) => L.coHears(r.id, nw.projectId)).map((r) => r.email()).filter((x) => /@/.test(x));
       to.forEach((a) => { try { M.send(a, "Problem on site: " + String(nw.title || "").slice(0, 100) + (pn ? " · " + pn : ""), M.shell("Problem reported on " + esc(pn), [esc(nw.raisedBy || u.name) + " reported: <b>" + esc(nw.title) + "</b>" + (tn ? " (" + esc(tn) + ")" : ""), nw.note ? esc(nw.note) : "", (nw.photos || []).length ? (nw.photos.length + " photo" + (nw.photos.length > 1 ? "s" : "") + " in the app.") : ""].filter(Boolean), "Open in the app", url)) } catch (_) {} });
     } catch (_) {}
   }
@@ -151,12 +171,16 @@ routerAdd("DELETE", "/api/gtg/doc/{col}/{key}", (e) => {
   if (L.COLS.indexOf(col) < 0) throw new BadRequestError("Unknown collection");
   const ex = L.getDoc(col, key); if (!ex) return e.json(200, { ok: true });
   if (!L.canWrite(L.me(e.auth), col, Object.assign(ex.data, { id: key }), null)) throw new ForbiddenError("You can't delete this.");
+  if (col === "settings" && key.indexOf("co-") === 0) { // a company with records stays
+    const id = key.slice(3);
+    if (L.CO_OWN.some((c) => L.listCol(c).some((d) => d.co === id))) throw new ForbiddenError("This company has records. Move or delete them first.");
+  }
   if (col === "invoices" && ex.data.status && ex.data.status !== "draft") throw new ForbiddenError("Only a draft invoice can be deleted. Make a credit note instead.");
   if (col === "variations" && ex.data.clientSign) throw new ForbiddenError("The client has signed or answered this variation, so it is kept as a record.");
   if (col === "payslips") { // a wrong payslip can be deleted (Alan, 15 Dec), but not in a month that is closed
     // ... and once it is marked paid, not by our own manager: only the owner, an admin or the accountant (Alan, 15 Dec)
     if (ex.data.status === "paid" && L.me(e.auth).role === "manager") throw new ForbiddenError("This payslip is marked as paid. Only the owner, an admin or the accountant can delete it.");
-    if (L.monthClosed(ex.data.period)) throw new ForbiddenError("This month is closed, so its payslips stay as they are.");
+    if (L.monthClosed(ex.data.period, L.coOf(ex.data))) throw new ForbiddenError("This month is closed, so its payslips stay as they are.");
   }
   $app.delete(ex.rec);
   if (col === "cands" || col === "regs") require(`${__hooks}/gtg_recruit.js`).dropFiles(ex.data, key);
@@ -178,6 +202,7 @@ routerAdd("GET", "/api/gtg/me", (e) => {
   const a = e.auth, role = a.getString("role");
   const s = { role: role };
   if (a.getBool("readOnly")) s.ro = true;
+  if (role === "manager" || role === "accountant") { const cs = require(`${__hooks}/gtg_lib.js`).coLimit(a.id); if (cs.length) s.cos = cs }
   if (role === "worker") s.id = a.getString("workerId");
   if (role === "client") { s.id = a.getString("clientId"); s.u = a.getString("cuserId"); }
   const L = require(`${__hooks}/gtg_lib.js`), lg = L.getDoc("_sys", "langs");
@@ -218,7 +243,7 @@ routerAdd("GET", "/_blob/{id}", (e) => {
   const id = e.request.pathValue("id"); if (!/^[a-z0-9]{15}$/.test(id)) throw new NotFoundError("File not found");
   let f; try { f = $app.findRecordById("files", id) } catch (_) { throw new NotFoundError("File not found") }
   const u = L.me(a);
-  let ok = L.STAFF.indexOf(u.role) >= 0 || f.getString("owner") === a.id;
+  let ok = (L.STAFF.indexOf(u.role) >= 0 && !u.COS) || f.getString("owner") === a.id;
   if (!ok) {
     const R = $app.findRecordsByFilter("docs", "data ~ {:x}", "", 50, 0, { x: "/_blob/" + id });
     ok = R.some(r => { const v = L.view(u, r.getString("col"), Object.assign(L.parse(r), { id: r.getString("key") })); return !!v && JSON.stringify(v).indexOf("/_blob/" + id) >= 0 }); // the link must be in what this person may see, not only in the record
@@ -259,7 +284,7 @@ routerAdd("DELETE", "/api/gtg/session", (e) => {
 // Logins admin (super admin and admin).
 routerAdd("GET", "/api/gtg/users", (e) => {
   const role = e.auth.getString("role"); if (role !== "superadmin" && role !== "admin") throw new ForbiddenError("Admins only");
-  const out = $app.findAllRecords("users").map(r => ({ id: r.id, email: r.email(), name: r.getString("name"), role: r.getString("role"), workerId: r.getString("workerId"), cuserId: r.getString("cuserId"), clientId: r.getString("clientId"), disabled: r.getBool("disabled"), readOnly: r.getBool("readOnly"), created: r.getString("created"), mfa: require(`${__hooks}/gtg_2fa.js`).status(r) }));
+  const out = $app.findAllRecords("users").map(r => ({ id: r.id, email: r.email(), name: r.getString("name"), role: r.getString("role"), workerId: r.getString("workerId"), cuserId: r.getString("cuserId"), clientId: r.getString("clientId"), disabled: r.getBool("disabled"), readOnly: r.getBool("readOnly"), cos: require(`${__hooks}/gtg_lib.js`).coLimit(r.id), created: r.getString("created"), mfa: require(`${__hooks}/gtg_2fa.js`).status(r) }));
   return e.json(200, out);
 }, $apis.requireAuth("users"));
 
@@ -289,7 +314,19 @@ routerAdd("POST", "/api/gtg/users", (e) => {
   if (!isNew && ro && !r.getBool("readOnly")) r.refreshTokenKey(); // made read-only: signed out, so the page knows at the next sign-in
   r.set("readOnly", ro);
   if (b.password) { if (String(b.password).length < 10) throw new BadRequestError("Passwords need at least 10 characters"); r.setPassword(String(b.password)) }
+  // Which companies this login covers (none = all). Changed: signed out, so the page starts again with the right records.
+  let cos = null;
+  if (b.cos !== undefined || ["manager", "accountant"].indexOf(b.role) < 0) {
+    cos = ["manager", "accountant"].indexOf(b.role) >= 0 && Array.isArray(b.cos) ? b.cos.map(String).filter((x, i, a) => a.indexOf(x) === i) : [];
+    if (cos.some((x) => !L.coExists(x))) throw new BadRequestError("Choose the companies");
+    if (!isNew && L.canon(L.coLimit(r.id)) !== L.canon(cos)) r.refreshTokenKey();
+  }
   $app.save(r);
+  if (cos) {
+    const cur = L.getDoc("_sys", "companies"), all = Object.assign({}, cur ? cur.data : {});
+    if (cos.length) all[r.id] = cos; else delete all[r.id];
+    if (cur || cos.length) { const q = cur ? cur.rec : new Record($app.findCollectionByNameOrId("docs")); q.set("col", "_sys"); q.set("key", "companies"); q.set("data", all); $app.save(q) }
+  }
   let mailed = false, mailError = "";
   if (isNew && b.welcome) { try { require(`${__hooks}/gtg_mail.js`).welcome(r); mailed = true } catch (x) { mailError = String(x && x.message || x) } }
   return e.json(200, { id: r.id, mailed: mailed, mailError: mailError });
@@ -520,13 +557,6 @@ routerAdd("GET", "/api/gtg/geocode", (e) => {
   return e.json(200, require(`${__hooks}/gtg_clock.js`).geocode(e.request.url.query().get("q")) || {});
 }, $apis.requireAuth("users"));
 
-// Open shifts on pinned sites with no location check for a while: ask the worker, then tell the office (gtg_clock.js).
-cronAdd("gtg_clock_checks", "*/15 * * * *", () => { try { require(`${__hooks}/gtg_clock.js`).checks() } catch (x) { console.log("clock checks failed", x) } });
-routerAdd("POST", "/api/gtg/clock/checks", (e) => { // test copy only: run the checks now, optionally at another time
-  if (e.auth.getString("role") !== "superadmin" || String($os.getenv("GTG_ENV") || "").toLowerCase() !== "test") throw new ForbiddenError("Test copy, super admin only");
-  const at = String((e.requestInfo().body || {}).at || "");
-  return e.json(200, require(`${__hooks}/gtg_clock.js`).checks(/^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d)?Z$/.test(at) ? new Date(at) : null));
-}, $apis.requireAuth("users"));
 // A worker's phone reports where it is while clocked in (only while the app is open; phones don't allow more).
 routerAdd("POST", "/api/gtg/clock/ping", (e) => {
   const L = require(`${__hooks}/gtg_lib.js`);

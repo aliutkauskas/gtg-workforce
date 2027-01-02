@@ -7,7 +7,7 @@ const varClientSigners = p => D.cusers.filter(u => u.clientId === p.clientId && 
 function vDoc(v, forFile) {
   const p = by('projects', v.projectId) || {};
   const c = by('clients', p.clientId) || {};
-  const co = COMP();
+  const co = COMP(coOf(p));
   const nm = co.name || (BR().name && BR().name + ' Engineering') || 'GTGlobal Engineering';
   const ln = (...a) => a.filter(Boolean).map(e).join('<br>');
   const cv = +p.contractValue || 0;

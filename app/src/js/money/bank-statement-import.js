@@ -184,7 +184,7 @@ function parseBankCsv(txt) {
   if (!lines.length) throw new Error('No payments found in this CSV.');
   return { lines, bal: [] };
 }
-const bkRules = () => (by('settings', 'bankRules') || {}).rules || [];
+const bkRules = () => (by('settings', setKey('bankRules')) || {}).rules || [];
 // An invoice in another currency never brings in exactly the euros booked: within 5% it is paid in full, and the
 // difference is an exchange gain or loss.
 const bkFxFull = (i, got) => !!i.fxCur && Math.abs(got - invCalc(i).total) <= invCalc(i).total * 0.05;
@@ -368,12 +368,12 @@ async function bkLines(r, src, fname) {
   });
   await putMany('bank', out);
   if (r.bal.length) {
-    const s0 = by('settings', 'bankBal') || { id: 'bankBal' };
+    const s0 = by('settings', setKey('bankBal')) || { id: setKey('bankBal') };
     const last = {};
     r.bal.forEach(b => {
       if (b.type === 'CLBD' || b.type === 'CLAV' || !last[b.acct]) last[b.acct] = b;
     });
-    put('settings', { ...s0, id: 'bankBal', bal: { ...(s0.bal || {}), ...last } });
+    put('settings', { ...s0, id: setKey('bankBal'), bal: { ...(s0.bal || {}), ...last } });
   }
   return { n: out.length, mt, cat, dup, rev: out.length - mt - cat };
 }

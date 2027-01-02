@@ -59,23 +59,29 @@ const invFxTags = i => (invFx(i) ? { fxCur: i.cur, fxAmt: invCalcN(i).total } : 
 const invFxNote = i =>
   invFx(i) && invCalc(i).vat ? `VAT in euros: ${eur(invCalc(i).vat)} · ${fxTxt(i.cur, i.rate, i.rateOn)}` : '';
 const invNet = i => invCalc(i).net;
-const COMP = () => by('settings', 'company') || {};
-const rcDef = c => !!(c && c.vat && !/^LT/i.test(String(c.vat).trim()));
+// The details of a company: of the one given, else of the one picked in the menu.
+const COMP = id => coDoc(id || coDef());
+// Reverse charge by default when the client's VAT code is from another country than our company.
+const rcDef = (c, co) => {
+  const k = coCtry(co || coDef()),
+    pre = k === 'GR' ? 'EL' : k;
+  return !!(c && c.vat && pre && !String(c.vat).trim().toUpperCase().startsWith(pre));
+};
 const vatLbl = i => (i.rc ? 'VAT 0%, reverse charge' : `VAT ${+i.vatRate || 0}%`);
 // Invoice numbers: GTG-<year>-0001 by default. When "Next invoice number" is set in the company details (for example
 // 00280, to carry on the numbering of invoices made before the app), plain numbers are used and padded to the same width.
-const nextInvNo = () => {
-  const st = String(COMP().invNext || '').trim();
+// Each company has its own numbers; a company in another country starts with its country code (or what is typed for it).
+const nextInvNo = co0 => {
+  const co = co0 || coDef(),
+    INV = RAW.invoices.filter(i => coOf(i) === co);
+  const st = String(COMP(co).invNext || '').trim();
   if (/^\d+$/.test(st)) {
-    const top = Math.max(0, ...D.invoices.filter(i => /^\d+$/.test(String(i.number || '').trim())).map(i => +i.number));
+    const top = Math.max(0, ...INV.filter(i => /^\d+$/.test(String(i.number || '').trim())).map(i => +i.number));
     return String(Math.max(+st, top + 1)).padStart(st.length, '0');
   }
   const yr = today.slice(0, 4);
-  const nmax = Math.max(
-    0,
-    ...D.invoices.filter(i => String(i.number).includes(yr)).map(i => +String(i.number).split('-').pop() || 0)
-  );
-  return `GTG-${yr}-${String(nmax + 1).padStart(4, '0')}`;
+  const nmax = Math.max(0, ...INV.filter(i => String(i.number).includes(yr)).map(i => +String(i.number).split('-').pop() || 0));
+  return `${co === MAIN_CO ? 'GTG' : String(COMP(co).invPre || coCtry(co)).trim() || 'INV'}-${yr}-${String(nmax + 1).padStart(4, '0')}`;
 };
 const claimsOf = (pid, exId) =>
   (pid ? D.invoices : [])
@@ -104,8 +110,8 @@ function claimFromProgress(pid) {
     pct: Math.round(sum(T, t => cPct(t, g.S_)) / T.length)
   }));
 }
-function hoursLines(clientId, period, pid) {
-  const ids = pid ? [pid] : D.projects.filter(p => p.clientId === clientId).map(p => p.id);
+function hoursLines(clientId, period, pid, co) {
+  const ids = pid ? [pid] : D.projects.filter(p => p.clientId === clientId && (!co || coOf(p) === co)).map(p => p.id);
   const hs = D.hours.filter(h => h.status === 'approved' && (h.date || '').startsWith(period) && ids.includes(h.projectId));
   const g = {};
   hs.forEach(h => {
@@ -151,9 +157,9 @@ const crText = i => {
     : '';
 };
 function invDoc(i, forFile) {
-  if (COMP().invLook !== 'modern') return invDocClassic(i, forFile);
+  if (COMP(coOf(i)).invLook !== 'modern') return invDocClassic(i, forFile);
   const c = by('clients', i.clientId) || {};
-  const co = COMP();
+  const co = COMP(coOf(i));
   const p = i.projectId && by('projects', i.projectId);
   const eur = v => cMoney(v, i.cur);
   const x = invCalcN(i);
@@ -202,7 +208,7 @@ function invDoc(i, forFile) {
 const dmy = d => (/^\d{4}-\d{2}-\d{2}/.test(d || '') ? d.slice(8, 10) + '.' + d.slice(5, 7) + '.' + d.slice(0, 4) : d || '');
 function invDocClassic(i, forFile) {
   const c = by('clients', i.clientId) || {};
-  const co = COMP();
+  const co = COMP(coOf(i));
   const eur = v => cMoney(v, i.cur);
   const x = invCalcN(i);
   const k = invKind(i);
@@ -310,7 +316,7 @@ const histBox = L =>
 function viewInvoice(i) {
   if (!i) return;
   const fin = perm('invoices.manage');
-  const co = COMP();
+  const co = COMP(coOf(i));
   const miss = fin ? [!co.code && 'company code', !co.iban && 'bank account (IBAN)'].filter(Boolean) : [];
   const dl = (i.lines || []).some(l => l.desc === 'Difference to the invoice total');
   const chk =

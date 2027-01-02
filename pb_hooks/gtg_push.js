@@ -182,7 +182,7 @@ function toUsers(uids, msg) {
 }
 function usersWhere(test) { return $app.findAllRecords("users").filter(u => !u.getBool("disabled") && test(u)).map(u => u.id) }
 const workerUsers = wid => usersWhere(u => u.getString("role") === "worker" && u.getString("workerId") === wid);
-const staffUsers = () => usersWhere(u => ["superadmin", "admin", "manager"].indexOf(u.getString("role")) >= 0);
+const staffUsers = pid => usersWhere(u => ["superadmin", "admin", "manager"].indexOf(u.getString("role")) >= 0 && L.coHears(u.id, pid));
 const anyDevices = () => $app.countRecords("docs", $dbx.hashExp({ col: "_push" })) > 0;
 
 // ---------- reminders when something happens (called after a save; never blocks it) ----------
@@ -198,7 +198,7 @@ function afterSave(u, col, old, nw) {
     if (col === "snags" && nw && nw.assignee && (!old || old.assignee !== nw.assignee) && nw.status !== "closed")
       toUsers(workerUsers(nw.assignee), { title: "Snag to fix", body: String(nw.title || "A snag was given to you"), url: "#mywork", tag: "snag-" + nw.id, lt: { title: "Defektas pataisyti", body: String(nw.title || "Jums priskirtas defektas") } });
     if (col === "issues" && nw && !old && u.role === "worker")
-      toUsers(staffUsers(), { title: "Problem on site", body: (nw.raisedBy || u.name || "A worker") + ": " + String(nw.title || ""), url: "#progress", tag: "issue-" + nw.id, lt: { title: "Problema objekte" } });
+      toUsers(staffUsers(nw.projectId), { title: "Problem on site", body: (nw.raisedBy || u.name || "A worker") + ": " + String(nw.title || ""), url: "#progress", tag: "issue-" + nw.id, lt: { title: "Problema objekte" } });
     if (col === "hours" && nw && old && nw.status === "rejected" && old.status !== "rejected" && u.role !== "worker")
       toUsers(workerUsers(nw.workerId), { title: "Hours sent back", body: "Your hours for " + fd(nw.date) + " need a change" + (nw.note ? ": " + String(nw.note).slice(0, 120) : "."), url: "#hours", tag: "hrs-" + nw.date, lt: { title: "Valandos grąžintos", body: fdl(nw.date) + " valandas reikia pataisyti" + (nw.note ? ": " + String(nw.note).slice(0, 120) : ".") } });
     if (col === "flights" && nw && nw.workerId && (!old || old.date !== nw.date || old.to !== nw.to))
@@ -237,6 +237,24 @@ function tick(now) {
     const age = (nowMin - Date.parse(c.in.slice(0, 16) + ":00Z")) / 36e5;
     if (age < 11 || age > 48) return;
     once("co:" + c.id, () => { out.clock += toUsers(workerUsers(c.workerId), { title: "Still clocked in?", body: "You clocked in at " + c.in.slice(11, 16) + ". Clock out so your hours are right.", url: "#wdash", tag: "clock", lt: { title: "Vis dar dirbate?", body: "Atvykimą pažymėjote " + c.in.slice(11, 16) + ". Pažymėkite išvykimą, kad valandos būtų teisingos." } }) });
+  });
+
+  // 1b. Location checks during the shift (Alan, 19 Dec). A phone only reports where it is while the app is open, so a
+  //     worker on a pinned site whose phone has not checked in for 90 minutes is asked to open the app (it checks on
+  //     opening). After 3 hours without a check the office is told once.
+  const PJ = {}; L.listCol("projects").forEach(p => { PJ[p.id] = p });
+  const nowMs = (now || new Date()).getTime(), sOff = nowMin - nowMs; // phone local time (about Vilnius) minus UTC
+  L.listCol("clocks").forEach(c => {
+    if (c.out || !c.in || !/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(c.in)) return;
+    const p = PJ[c.projectId]; if (!p || p.lat === undefined || p.lat === "") return;
+    const inMs = Date.parse(c.in.slice(0, 16) + ":00Z") - sOff, age = (nowMs - inMs) / 6e4;
+    if (age < 60 || age > 11 * 60) return;
+    const last = c.seen && c.seen.at ? Date.parse(c.seen.at) : inMs, quiet = (nowMs - last) / 6e4;
+    if (quiet >= 90) once("cc:" + c.id + ":" + Math.floor(age / 90), () => { out.clock += toUsers(workerUsers(c.workerId), { title: "Still on site?", body: "Open the app so it can check you are at " + (p.name || "the site") + ". Clock out on site when you leave.", url: "#wdash", tag: "clkchk", lt: { title: "Vis dar objekte?", body: "Atidarykite programėlę, kad ji patikrintų, ar esate objekte " + (p.name || "") + ". Išvykdami pažymėkite išvykimą objekte." } }) });
+    if (quiet >= 180) once("cn:" + c.id + ":" + Math.floor(quiet / 180), () => {
+      const w = W[c.workerId], nm = w ? ((w.first || "") + " " + (w.last || "")).trim() : "A worker", since = c.seen && c.seen.t ? c.seen.t.slice(11, 16) : c.in.slice(11, 16);
+      out.staff += toUsers(staffUsers(c.projectId), { title: "No location check", body: nm + " (" + (p.name || "") + ") has not been checked on site since " + since + ". The app on their phone is closed or location is off.", url: "#clock", tag: "nochk-" + c.id, lt: { title: "Nėra vietos patikros", body: nm + " (" + (p.name || "") + ") nepatikrintas objekte nuo " + since + "." } });
+    });
   });
 
   // 2. Timesheets. Weekly people (subcontractors): Friday 15:00 for this week, and 09:00 Monday to Wednesday if last
