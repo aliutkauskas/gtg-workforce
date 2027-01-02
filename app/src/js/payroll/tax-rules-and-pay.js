@@ -474,23 +474,43 @@ function a1Calc({ per, share, ot = 0, adds = 0, w, base, dnDays = 0, dnRate, sic
   };
 }
 const a1OtRate = (w, per, b) => r2((b ?? a1Base(w, per)) / workHrs(per));
+// A posted worker (A1) in an average month of this year. Pay is salary + daily allowance whatever the month, but working hours
+// are not (160 to 184), so one month's figure would move the margin every month with no rate changed.
+function a1Avg(w) {
+  const y = thisMonth.slice(0, 4);
+  let gross = 0,
+    cost = 0,
+    hrs = 0;
+  for (let i = 1; i <= 12; i++) {
+    const per = y + '-' + String(i).padStart(2, '0'),
+      c = a1Calc({ per, share: 1, w, dnDays: dim(per) });
+    gross += c.taxable + c.allow;
+    cost += c.cost;
+    hrs += workHrs(per);
+  }
+  return { gross: gross / 12, cost: cost / 12, hr: cost / hrs };
+}
+// What one hour of this worker costs us: pay plus what the employer pays on top.
 const costHr = (w, pay) => {
   const pr = profOf(w);
   if (pr === 'sub') return pay;
-  if (pr === 'a1') {
-    const H = workHrs(thisMonth);
-    return a1Calc({ per: thisMonth, share: 1, w, dnDays: dim(thisMonth) }).cost / H;
-  }
+  if (pr === 'a1') return a1Avg(w).hr;
   return pay * (1 + empRate(w));
 };
-const payTL = w =>
-  profOf(w) === 'lt'
-    ? 'Hourly rate €/h (LT: only for cost estimates, pay is the monthly salary)'
-    : profOf(w) === 'a1'
-      ? 'Hourly rate €/h (A1: only for cost estimates, pay is salary + allowance)'
-      : profOf(w) === 'sub'
-        ? 'Worker gets €/h, full amount (invoices us)'
-        : 'Worker gets €/h gross';
+// Our margin on an hour of a worker on a project, the same on the Rates page and the worker profile.
+// why: what is missing, so that no margin is shown from a zero.
+function marginOf(wid, pid) {
+  const w = by('workers', wid),
+    rt = rateOf(wid, pid),
+    pr = profOf(w);
+  const noCost =
+    pr === 'std' && !cpSet(cpRule(w && w.workC)) ? 'Country payroll not set' : pr !== 'a1' && !(rt.pay > 0) ? 'Pay not set' : '';
+  const cost = noCost ? null : costHr(w, rt.pay);
+  const why = noCost || (rt.bill > 0 ? '' : 'Client rate not set');
+  const mg = why ? null : rt.bill - cost;
+  return { rt, cost, noCost, why, mg, pct: why ? null : (mg / rt.bill) * 100 };
+}
+const payTL = w => (profOf(w) === 'sub' ? 'Worker gets €/h, full amount (invoices us)' : 'Worker gets €/h gross');
 const empRate = w => {
   const p = profOf(w);
   if (p === 'sub') return 0;

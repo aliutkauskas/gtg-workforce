@@ -1,4 +1,13 @@
 {
+"Housing, cars and flights are not in it; see Budgets for those.": "Būstas, automobiliai ir skrydžiai neįskaičiuoti – žr. „Biudžetai“.",
+"For posted workers (A1) it is the salary, daily allowance and contributions of an average month this year, divided by its working hours.": "Komandiruotiems darbuotojams (A1) – vidutinio šių metų mėnesio alga, dienpinigiai ir įmokos, padalyti iš darbo valandų.",
+"“Costs us” is the pay plus employer contributions.": "„Mums kainuoja“ – tai atlygis ir darbdavio įmokos.",
+"Our margin = client pays − costs us.": "Mūsų marža = kliento mokama suma − mūsų sąnaudos.",
+"Salary + allowance": "Alga + dienpinigiai",
+"Country payroll not set": "Šalies atlyginimų taisyklės nenustatytos",
+"Pay not set": "Atlygis nenustatytas",
+"Client rate not set": "Kliento įkainis nenustatytas",
+"Costs us /h": "Mums kainuoja /val.",
 "% done": "% atlikta",
 "% set by hand": "% nustatyta rankiniu būdu",
 "(price, timing, went to another contractor…)": "(kaina, terminai, pasirinko kitą rangovą…)",

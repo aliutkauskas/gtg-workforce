@@ -12,6 +12,11 @@ function payTxt(wid, pid) {
   const rt = rateOf(wid, pid || w?.projectId);
   return t === 'daily' ? eur(rt.payDay) + '/day' : eur(rt.pay) + '/h';
 }
+// The same for the office: a posted worker is paid a salary and a daily allowance, so an hourly or day rate says nothing.
+const payOff = (wid, pid) => {
+  const w = by('workers', wid);
+  return profOf(w) === 'a1' ? eur(a1Avg(w).gross) + '/month' : payTxt(wid, pid);
+};
 function payToggle() {
   const s = $('#fld-payType');
   if (!s) return;

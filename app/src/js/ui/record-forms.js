@@ -91,7 +91,7 @@ const FORMS = {
       req: 1,
       d: 'hourly'
     },
-    { k: 'wage', t: 'number', l: 'Hourly rate €/h (subcontractor: full amount; A1: for estimates only)' },
+    { k: 'wage', t: 'number', l: 'Hourly rate €/h (subcontractor: full amount; A1: not used, pay is salary + allowance)' },
     { k: 'dayRate', t: 'number', l: 'Day rate €/day gross' },
     { k: 'salary', t: 'number', l: 'Monthly salary €/month gross' },
     {
